@@ -118,6 +118,8 @@ install-cli: all build-lib
 	# the recipe reader a consumer's completeness proof imports (omx-contract#227); run from here it reads <recipesdir>
 	install -m 0755 tools/kernel-recipe.mjs $(DESTDIR)$(CLIDIR)/tools/
 	install -m 0644 schema/omx-contract.schema.json schema/domain.schema.json $(DESTDIR)$(CLIDIR)/schema/
+	# the naming standard's table (docs/naming.md), read by check-names beside the command
+	install -D -m 0644 naming/modules.json $(DESTDIR)$(CLIDIR)/naming/modules.json
 	cd data && find . -name '*.json' | LC_ALL=C sort | while read -r f; do install -D -m 0644 "$$f" "$(DESTDIR)$(CLIDIR)/data/$$f" || exit 1; done
 	install -m 0644 contract.d/contract/contract.json $(DESTDIR)$(CLIDIR)/contract.d/contract/
 	install -m 0644 contract.d/param/param.json $(DESTDIR)$(CLIDIR)/contract.d/param/

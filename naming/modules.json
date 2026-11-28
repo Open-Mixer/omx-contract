@@ -1,0 +1,17 @@
+{
+  "description": "The naming standard as data (docs/naming.md): one module per package, the include directory it installs its headers under (none for the base), the pkg-config names it installs and the contract directories (<contractdir>/<dir>/) it owns. `omx-contract check-names <repo dir>` reads this table.",
+  "modules": [
+    { "module": "omx-contract", "repo": "omx-contract", "base": true, "pc": ["omx-contract", "omx-contract-domain"], "contractDirs": ["omx-contract", "contract", "param"] },
+    { "module": "omx-dsp", "repo": "omx-dsp", "pc": ["omx-dsp", "omx-dsp-contracts", "omx-dsp-tsan"], "contractDirs": ["omx-dsp"] },
+    { "module": "omx-clap", "repo": "omx-clap-core", "pc": ["omx-clap", "omx-clap-lv2"], "contractDirs": ["omx-clap", "clap", "hosting", "omx-clap-scale", "omx-param-contract", "scan"] },
+    { "module": "omx-panel", "repo": "omx-panel", "pc": ["omx-panel-render", "omx-panel-ui", "omx-panel-window", "omx-panel-store"], "contractDirs": ["panel", "gestures"] },
+    { "module": "omx-plugins", "repo": "omx-plugins", "pc": ["omx-plugins"], "contractDirs": ["omx-plugins", "omx-plugin-labels"] },
+    { "module": "plugin-db", "repo": "plugin-db", "pc": ["plugin-db"], "contractDirs": ["plugin-db", "format", "lv2", "plugin-feature"] },
+    { "module": "plugin-qualification-db", "repo": "plugin-db-qualification", "pc": ["plugin-qualification-db"], "contractDirs": [] },
+    { "module": "plugin-hostd", "repo": "plugin-hostd", "pc": ["plugin-hostd"], "contractDirs": ["plugin-hostd", "machine", "qualification"] },
+    { "module": "plugin-hostd-protocol", "repo": "plugin-hostd-protocol", "pc": ["plugin-hostd-protocol"], "contractDirs": ["plugin-hostd-protocol", "estimate", "host", "hosting-verb", "pin", "probe"] },
+    { "module": "plugin-qualify", "repo": "plugin-qualify", "pc": [], "contractDirs": ["qualify"] },
+    { "module": "diginet", "repo": "libdiginet", "pc": ["diginet", "diginet-transport", "diginet-emu"], "contractDirs": [] },
+    { "module": "openmixer", "repo": "openmixer", "pc": [], "contractDirs": ["openmixer"] }
+  ]
+}

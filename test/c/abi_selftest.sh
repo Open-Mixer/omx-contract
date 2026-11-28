@@ -16,7 +16,7 @@ arm() { # arm <name> <extra symbol> <its definition>
   { while read -r f; do echo "void $f(void) {}"; done < abi/libomx-domain.abi; echo "$3"; } > "$d/stand-in.c"
   { echo "OMX_DOMAIN_0 { global:"; sed 's/$/;/' abi/libomx-domain.abi; echo "$2;"; echo "local: *; };"; } > "$d/stand-in.map"
   $cc -fPIC -shared -Wl,-soname,libomx-domain.so.0 -Wl,--version-script="$d/stand-in.map" "$d/stand-in.c" -o "$d/libomx-domain.so.0" || { echo "FAIL: $1: the stand-in does not build" >&2; fail=1; return; }
-  if make -s -o src/c/omx_domain.c -o include/omxcontract/omx_domain.h -o abi/libomx-domain.map check-abi CBUILD="$d" >"$d/out" 2>&1; then
+  if make -s -o src/c/omx_domain.c -o include/omx_domain.h -o abi/libomx-domain.map check-abi CBUILD="$d" >"$d/out" 2>&1; then
     echo "FAIL: $1: an extra exported $2 is not caught by check-abi" >&2; fail=1
   elif grep -q "^+$2\$" "$d/out"; then echo "ok: $1: check-abi names $2"
   else echo "FAIL: $1: check-abi failed without naming $2" >&2; cat "$d/out" >&2; fail=1; fi

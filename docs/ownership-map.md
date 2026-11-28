@@ -330,7 +330,7 @@ and nothing is dropped. Each module splits between plugin-db and its particular 
 | `contract.d/formats/common` | `FORMAT_TERM_KINDS`, `FORMAT_TERM_STATUSES` | plugin-db, a `format` domain (the words every format's terms use; omx-clap-core reads them downward) |
 | `contract.d/formats/lv2` | the 24 `LV2_*_TERMS`, `LV2_UNITS_TERMS` included | plugin-db `lv2` (V27a), with F1 |
 | `contract.d/formats/clap` | the 58 CLAP term items | omx-clap-core `clap` (V27b), with F2 |
-| `include/omxcontract/omx_formats.h`, `share/omx-formats/omx_formats.py`, `ts/formats.js`, `ts/formats.d.ts` | the renders | rendered by each new owner for its own items (`render --check` byte for byte per item) |
+| `include/omx_formats.h`, `share/omx-formats/omx_formats.py`, `ts/formats.js`, `ts/formats.d.ts` | the renders | rendered by each new owner for its own items (`render --check` byte for byte per item) |
 | `test/golden/terms.digest`, `tools/terms-digest.mjs`, `tools/check.sh` | the term digest and its checks | split per module into each new owner's tests |
 | its open PR on the item prefixes | the prefix change | carried into the plugin-db and omx-clap-core move PRs |
 | packaging, CI, CHANGELOG, catalogs | the package `omx-formats` and `libomx-formats-dev` | retired; the catalogs move with their modules |

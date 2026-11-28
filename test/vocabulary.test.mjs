@@ -88,7 +88,7 @@ cpSync(join(ROOT, 'contract.d/param'), join(SCRATCH, 'contract.d/param'), { recu
 const withCodes = resolveData(loadData(join(SCRATCH, 'data')));
 
 test('the C render defines every code and word once, by its code and by its item', () => {
-  const h = renderC(withCodes).find((f) => f.path === 'omxcontract/omx_vocabulary.h').text;
+  const h = renderC(withCodes).find((f) => f.path === 'omx_vocabulary.h').text;
   assert.match(h, /^#define OMX_HOSTING_COST_SPIKY_TAIL "hosting\.cost\.spiky-tail"$/m, 'a code by its code');
   assert.doesNotMatch(h, /OMX_HOSTING_COST_COST_SPIKY|OMX_HOSTING_COST_SPIKY /, 'never by its key');
   assert.match(h, /^#define OMX_QUALIFICATION_MEASUREMENT_LATENCY_METHODS_NOTE_ONSET "note-onset" \/\/\/< /m);
@@ -101,7 +101,7 @@ test('the C render defines every code and word once, by its code and by its item
 // word's place in the declared order and NAME the suffix of its own macro. A table built from it follows the contract
 // with no edit in the consumer.
 test('every words item renders an X-macro, X(code, "word", NAME), in its declared order', () => {
-  const h = renderC(withCodes).find((f) => f.path === 'omxcontract/omx_vocabulary.h').text;
+  const h = renderC(withCodes).find((f) => f.path === 'omx_vocabulary.h').text;
   assert.match(h, /^#define OMX_QUALIFICATION_MEASUREMENT_VOICE_BASES\(X\) \\\n {4}X\(0u, "declared", DECLARED\) X\(1u, "probe", PROBE\)$/m);
   for (const r of [...withCodes.values()].filter((x) => x.kind === 'words')) {
     // omx-clap's code sheet header omx_param_units.h owns OMX_PARAM_UNITS(X): the words item's is _WORDS (omx-contract#151)
@@ -141,7 +141,7 @@ test('the ts render exports each words item\'s words in order', () => {
 test('an owner\'s codes item, in a file with its own render word, stays out of the vocabulary renders', () => {
   const union = resolveData(loadData(null, texts()));
   assert.ok(union.has('HOSTING_CODES'), 'the owners\' fixture carries omx-clap-core\'s HOSTING_CODES');
-  const h = renderC(union).find((f) => f.path === 'omxcontract/omx_vocabulary.h').text;
+  const h = renderC(union).find((f) => f.path === 'omx_vocabulary.h').text;
   assert.doesNotMatch(h, /HOSTING_CODES \(/);
   assert.equal(JSON.parse(renderJson(union, '0.0.0').find((x) => x.path === 'omx-vocabulary.schema.json').text).$defs.HOSTING_CODES, undefined);
 });
@@ -152,8 +152,8 @@ test('an owner\'s codes item, in a file with its own render word, stays out of t
 // OMX_PARAM_UNITS_WORDS, never OMX_PARAM_UNITS.
 test('the PARAM_UNITS X-macro is OMX_PARAM_UNITS_WORDS with the code sheet moved out', () => {
   const files = renderC(resolveData(loadData(null, texts())));
-  assert.ok(!files.some((f) => f.path === 'omxcontract/omx_param_units.h'), 'positive control: no sheet header is rendered here');
-  const h = files.find((f) => f.path === 'omxcontract/omx_vocabulary.h').text;
+  assert.ok(!files.some((f) => f.path === 'omx_param_units.h'), 'positive control: no sheet header is rendered here');
+  const h = files.find((f) => f.path === 'omx_vocabulary.h').text;
   assert.match(h, /^#define OMX_PARAM_UNITS_WORDS\(X\) \\$/m);
   assert.doesNotMatch(h, /^#define OMX_PARAM_UNITS\(X\)/m);
 });

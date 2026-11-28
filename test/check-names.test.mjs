@@ -167,3 +167,8 @@ test('a tree that is no module of the table is refused, and a usage error exits 
   assert.equal(cli().status, 2);
   assert.equal(cli(join(SCRATCH, 'missing')).status, 2);
 });
+
+test('omx-contract itself follows the naming standard', () => {
+  const r = cli(ROOT);
+  assert.equal(r.status, 0, r.stderr);
+});

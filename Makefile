@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 #
-# Installs the committed renders (include/omxcontract/, share/omx-contract/omx-contract.json), the hand-written C of
-# include/omxcontract/omx_json_write.h (hand-written, the one JSON string writer) beside them, the
+# Installs the committed renders (include/, share/omx-contract/omx-contract.json), the hand-written C of
+# include/omx_json_write.h (hand-written, the one JSON string writer) beside them, the
 # schema, omx-contract.pc, and data/ as the package omx-contract of the contract directory
 # (CONTRACTDIR/omx-contract/, docs/contract-dir.md: no schema-major level) with tools/install-contract-dir.sh, which is
 # installed beside the schema for the packages that install their own definitions. No node runs here: a release build (RPM, deb) installs what
@@ -52,7 +52,7 @@ lib/codes.mjs: $(wildcard src/lib/*.mts) tsconfig.lib.json
 
 # The headers compile on their own, warnings as errors: the committed renders and the verbs fixture's (test/golden/verbs/).
 check: all
-	printf '#include <omxcontract/omx_contract.h>\n#include <omxcontract/omx_vocabulary.h>\n#include <omxcontract/omx_resource_hints.h>\n#include <omxcontract/omx_json_write.h>\nint main(void) { return OMX_STANDARD_SAMPLE_RATES_COUNT > 0u && OMX_DECLARED_RATE_COUNT > 0 && OMX_PARAM_SCALES_LINEAR < OMX_PARAM_SCALES_COUNT && OMX_RESOURCE_HINT_COUNT > 0u && omx_json_string(0, 0, "a") == 3 ? 0 : 1; }\n' > check-headers.c
+	printf '#include <omx_contract.h>\n#include <omx_vocabulary.h>\n#include <omx_resource_hints.h>\n#include <omx_json_write.h>\nint main(void) { return OMX_STANDARD_SAMPLE_RATES_COUNT > 0u && OMX_DECLARED_RATE_COUNT > 0 && OMX_PARAM_SCALES_LINEAR < OMX_PARAM_SCALES_COUNT && OMX_RESOURCE_HINT_COUNT > 0u && omx_json_string(0, 0, "a") == 3 ? 0 : 1; }\n' > check-headers.c
 	$(CC) -std=c11 -Wall -Wextra -Werror -Wno-unused-function -Iinclude -Isrc check-headers.c -o check-headers
 	./check-headers
 	printf '#include "omx_host_verbs.h"\n#include "c/verbs_fixture_host_verbs.h"\n#include "c/verbs_fixture_vocabulary.h"\nint main(void) { return omx_host_verb_level(OMX_VERB_CHAIN, OMX_HOST_VERB_HOST_PLUGIN_HOSTD) == OMX_HOST_VERB_REQUIRED && verbs_fixture_host_verb_find(OMX_VERB_PARAM_INFO) != NULL ? 0 : 1; }\n' > check-headers.c
@@ -76,8 +76,8 @@ install-python:
 	for f in share/omx-contract/omx_contract_*_shape.py; do n=$$(basename "$$f" _shape.py | sed 's/^omx_contract_//'); install -m 0644 "$$f" $(DESTDIR)$(PYTHONDIR)/omx_contract/shapes/$$n.py || exit 1; done
 
 install: all
-	install -d $(DESTDIR)$(INCLUDEDIR)/omxcontract $(DESTDIR)$(DATADIR)/omx-contract $(DESTDIR)$(PKGCONFIGDIR)
-	install -m 0644 $(filter-out $(DOMAIN_HEADERS),$(wildcard include/omxcontract/*.h)) $(DESTDIR)$(INCLUDEDIR)/omxcontract/
+	install -d $(DESTDIR)$(INCLUDEDIR) $(DESTDIR)$(DATADIR)/omx-contract $(DESTDIR)$(PKGCONFIGDIR)
+	install -m 0644 $(filter-out $(DOMAIN_HEADERS),$(wildcard include/*.h)) $(DESTDIR)$(INCLUDEDIR)/
 	install -m 0644 share/omx-contract/omx-contract.json share/omx-contract/omx-vocabulary.schema.json share/omx-contract/omx-resource-hints.ttl share/omx-contract/omx_contract_catalog.py share/omx-contract/omx_contract_scale.py share/omx-contract/languages.json share/omx-contract/clap-kind-vectors.json schema/omx-contract.schema.json schema/domain.schema.json data/scale-vectors.json $(DESTDIR)$(DATADIR)/omx-contract/
 	install -m 0755 tools/install-contract-dir.sh $(DESTDIR)$(DATADIR)/omx-contract/
 	# the kernel recipe a consumer's contract tools read (omx-contract#227): <datadir>/omx-contract/recipes/, the .pc's recipesdir
@@ -141,7 +141,7 @@ install-cli: all build-lib
 test:
 	npm test
 
-# The C domain loader (docs/runtime-data.md "The C loader"): libomx-domain, its header include/omxcontract/omx_domain.h,
+# The C domain loader (docs/runtime-data.md "The C loader"): libomx-domain, its header include/omx_domain.h,
 # and the command omx-domain, on the distribution's jansson. A start-up library, never linked into an audio thread.
 # The library's exports are exactly abi/libomx-domain.abi (abi/libomx-domain.map is the linker's view of it); `make
 # check-abi` compares them. `make test-c` builds it against the fixtures of test/fixtures/domain/ (as the installed
@@ -155,7 +155,7 @@ CONTRACT_FORMAT_MAJOR := $(shell sed -n 's/^  "x-omx-schema-version": "\([0-9]*\
 DOMAIN_CFLAGS = -std=c11 -Wall -Wextra -Werror -Wpedantic -Iinclude $(JANSSON_CFLAGS)
 CBUILD ?= build/c
 
-$(CBUILD)/$(DOMAIN_SO): src/c/omx_domain.c include/omxcontract/omx_domain.h abi/libomx-domain.map
+$(CBUILD)/$(DOMAIN_SO): src/c/omx_domain.c include/omx_domain.h abi/libomx-domain.map
 	@mkdir -p $(CBUILD)
 	$(CC) $(DOMAIN_CFLAGS) $(CFLAGS) -O2 -fPIC -shared -Wl,-soname,$(DOMAIN_SO) -Wl,--version-script=abi/libomx-domain.map $(LDFLAGS) \
 	  -DOMX_CONTRACTDIR='"$(CONTRACTDIR)"' -DOMX_CONTRACT_FORMAT_MAJOR=$(CONTRACT_FORMAT_MAJOR) src/c/omx_domain.c -o $@ $(JANSSON_LIBS)
@@ -167,23 +167,23 @@ $(CBUILD)/omx-domain: src/c/omx_domain_cli.c $(CBUILD)/$(DOMAIN_SO)
 
 build-c: $(CBUILD)/omx-domain
 
-# The library, its symlink, its headers, its ABI list, libomx-domain.pc and the omx-domain command: the package of the C
+# The library, its symlink, its headers, its ABI list, omx-contract-domain.pc and the omx-domain command: the package of the C
 # loader (an arch-dependent package, its -devel beside it), apart from `install`, which installs what needs no compiler.
 # CONTRACTDIR is compiled into the library: the installed directory omx_domain_open reads. CFLAGS and LDFLAGS are the
 # package build's own.
-DOMAIN_HEADERS = include/omxcontract/omx_domain.h include/omxcontract/omx_contract_codes.h
+DOMAIN_HEADERS = include/omx_domain.h include/omx_contract_codes.h
 CPKGCONFIGDIR ?= $(LIBDIR)/pkgconfig
 install-c: build-c
-	install -d $(DESTDIR)$(LIBDIR) $(DESTDIR)$(BINDIR) $(DESTDIR)$(INCLUDEDIR)/omxcontract $(DESTDIR)$(CPKGCONFIGDIR) $(DESTDIR)$(DATADIR)/omx-contract/abi $(DESTDIR)$(MANDIR)/man1
+	install -d $(DESTDIR)$(LIBDIR) $(DESTDIR)$(BINDIR) $(DESTDIR)$(INCLUDEDIR) $(DESTDIR)$(CPKGCONFIGDIR) $(DESTDIR)$(DATADIR)/omx-contract/abi $(DESTDIR)$(MANDIR)/man1
 	install -m 0755 $(CBUILD)/$(DOMAIN_SO) $(DESTDIR)$(LIBDIR)/
 	ln -sf $(DOMAIN_SO) $(DESTDIR)$(LIBDIR)/libomx-domain.so
 	install -m 0755 $(CBUILD)/omx-domain $(DESTDIR)$(BINDIR)/
 	install -m 0644 man/omx-domain.1 $(DESTDIR)$(MANDIR)/man1/
-	install -m 0644 $(DOMAIN_HEADERS) $(DESTDIR)$(INCLUDEDIR)/omxcontract/
+	install -m 0644 $(DOMAIN_HEADERS) $(DESTDIR)$(INCLUDEDIR)/
 	install -m 0644 abi/libomx-domain.abi $(DESTDIR)$(DATADIR)/omx-contract/abi/
 	sed -e 's|@PREFIX@|$(PREFIX)|' -e 's|@LIBDIR@|$(LIBDIR)|' -e 's|@INCLUDEDIR@|$(INCLUDEDIR)|' -e 's|@DATADIR@|$(DATADIR)|' \
-	  -e 's|@CONTRACTDIR@|$(CONTRACTDIR)|' -e 's|@VERSION@|$(VERSION)|' libomx-domain.pc.in > $(DESTDIR)$(CPKGCONFIGDIR)/libomx-domain.pc
-	chmod 0644 $(DESTDIR)$(CPKGCONFIGDIR)/libomx-domain.pc
+	  -e 's|@CONTRACTDIR@|$(CONTRACTDIR)|' -e 's|@VERSION@|$(VERSION)|' omx-contract-domain.pc.in > $(DESTDIR)$(CPKGCONFIGDIR)/omx-contract-domain.pc
+	chmod 0644 $(DESTDIR)$(CPKGCONFIGDIR)/omx-contract-domain.pc
 
 # Every exported symbol, a function (T, W) or a global variable (D, B, R, V): a data export is ABI as much as a function.
 check-abi: $(CBUILD)/$(DOMAIN_SO)

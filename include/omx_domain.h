@@ -44,7 +44,7 @@
  * they were.
  */
 
-#include <omxcontract/omx_contract_codes.h>
+#include <omx_contract_codes.h>
 
 #ifdef __cplusplus
 extern "C" {

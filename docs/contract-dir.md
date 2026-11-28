@@ -484,7 +484,7 @@ and installing it; omx-contract changes for none of it.
 this way (track_info, remote_pages, param_info, chain) with the refusals they answer.
 
 A verb has one owner: one word declared twice, by one package or two, is refused. The renders carry every verb of the
-read: the C render writes `omxcontract/omx_host_verbs.h` (and `render --package` the package's own,
+read: the C render writes `omx_host_verbs.h` (and `render --package` the package's own,
 `<stem>_host_verbs.h`, docs/render.md) with `OMX_VERB_<VERB>` (the word), `OMX_VERB_<VERB>_FMT` (the format),
 `OMX_VERB_<VERB>_REPLY`, `OMX_VERB_<VERB>_CODES_INIT` (the refusals' `resp`, in order) and the table
 `<stem>_host_verbs()`, with `<stem>_host_verb_find()` and `<stem>_host_verb_level()`, which a host reads at run time; the ts

@@ -111,7 +111,7 @@ test('rendered from the installed directory: the C header, the package header (c
   const root = installed();
   const resolved = resolveData(loadContractDir({ dir: root }));
   const c = renderC(resolved);
-  const whole = c.find((f) => f.path === 'omxcontract/omx_host_verbs.h');
+  const whole = c.find((f) => f.path === 'omx_host_verbs.h');
   assert.ok(whole, 'the whole read renders omx_host_verbs.h');
   assert.equal(whole.text, readFileSync(join(GOLDEN, 'omx_host_verbs.h'), 'utf8'));
   for (const [macro, value] of [['OMX_VERB_TRACK_INFO', '"track_info"'], ['OMX_VERB_TRACK_INFO_FMT', '"track_info %i %s %s ..."'],

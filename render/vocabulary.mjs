@@ -3,7 +3,7 @@
 /**
  * The vocabulary's generic renders (docs/data-layout.md), by kind and never by item: every `codes` and `words` item
  * whose file carries no `render` word of its own (an owner's file renders its items itself, docs/render.md).
- * `omxcontract/omx_vocabulary.h` for C, `omx-vocabulary.schema.json` (a JSON Schema fragment, one `$defs` enum per
+ * `omx_vocabulary.h` for C, `omx-vocabulary.schema.json` (a JSON Schema fragment, one `$defs` enum per
  * item) for a schema that references the words, and `<ITEM>_WORDS` in the ts module. `render --package` spells one
  * package's vocabulary the same way, by kind (docs/render.md).
  */

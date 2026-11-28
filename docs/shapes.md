@@ -40,7 +40,7 @@ omx-panel's gesture shapes, adds that rule to [contract-dir.md](contract-dir.md)
 ```
 omx-contract render --target ts --shapes --out test/golden/ts        # shapes/<name>.d.ts
 omx-contract render --target py --shapes --out share/omx-contract    # omx_contract_<name>_shape.py
-omx-contract render --target c  --shapes --out include               # omxcontract/omx_<name>_shape.h
+omx-contract render --target c  --shapes --out include               # omx_<name>_shape.h
 ```
 
 | Target | Tool | What it writes |

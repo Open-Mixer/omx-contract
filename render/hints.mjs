@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /**
  * The carriers of the resource hints (docs/resource-hints.md), rendered from the one words item that declares an
- * `extension`: the CLAP draft as a C header (`omxcontract/omx_resource_hints.h`, the `c` target) and the LV2
+ * `extension`: the CLAP draft as a C header (`omx_resource_hints.h`, the `c` target) and the LV2
  * properties as Turtle (`omx-resource-hints.ttl`, the `lv2` target). Neither restates a hint: the order, the units,
  * the types and the prose are read from the item.
  */
@@ -14,7 +14,7 @@ const oneLine = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
 const ttlString = (s) => `"${oneLine(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
 
 /** The header's guard and file name. */
-export const HINTS_HEADER = 'omxcontract/omx_resource_hints.h';
+export const HINTS_HEADER = 'omx_resource_hints.h';
 export const HINTS_TURTLE = 'omx-resource-hints.ttl';
 
 /** The C header of the CLAP draft, or undefined when no item declares an extension. */

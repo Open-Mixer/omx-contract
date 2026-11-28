@@ -3,7 +3,7 @@
 # Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 #
 # c-loader-check.sh — the installed C loader packages (libomx-domain and its development package; deb libomx-domain0 and
-# libomx-domain-dev), checked from outside the checkout with nothing but what they installed: libomx-domain.pc resolves,
+# libomx-domain-dev), checked from outside the checkout with nothing but what they installed: omx-contract-domain.pc resolves,
 # a program written against omx_domain.h and omx_contract_codes.h builds and links with it, the installed library exports
 # exactly the ABI list the development package ships, and a missing domain is refused with the code and exit status 78.
 # Needs a C compiler and pkg-config. Exit 0 all hold, 1 a failure, 2 a missing tool.
@@ -13,11 +13,11 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 cd "$tmp"
 
-pkg-config --exists libomx-domain || { echo "c-loader-check: libomx-domain.pc does not resolve" >&2; exit 1; }
-abi=$(pkg-config --variable=abifile libomx-domain)
+pkg-config --exists omx-contract-domain || { echo "c-loader-check: omx-contract-domain.pc does not resolve" >&2; exit 1; }
+abi=$(pkg-config --variable=abifile omx-contract-domain)
 [ -f "$abi" ] || { echo "c-loader-check: no ABI list at $abi" >&2; exit 1; }
 cat > consumer.c <<'C'
-#include <omxcontract/omx_domain.h>
+#include <omx_domain.h>
 #include <stdio.h>
 int main(void) {
   omx_domain *d = NULL;
@@ -30,10 +30,10 @@ int main(void) {
 }
 C
 # shellcheck disable=SC2046
-cc -Wall -Werror consumer.c -o consumer $(pkg-config --cflags --libs libomx-domain) || { echo "c-loader-check: the consumer does not build" >&2; exit 1; }
+cc -Wall -Werror consumer.c -o consumer $(pkg-config --cflags --libs omx-contract-domain) || { echo "c-loader-check: the consumer does not build" >&2; exit 1; }
 out=$(./consumer) && [ "$out" = contract.dir.absent ] || { echo "c-loader-check: the consumer got \"$out\"" >&2; exit 1; }
 
-lib=$(pkg-config --variable=libdir libomx-domain)/libomx-domain.so.0
+lib=$(pkg-config --variable=libdir omx-contract-domain)/libomx-domain.so.0
 nm -D --defined-only "$lib" | awk '$2 == "T" { sub(/@@.*/, "", $3); print $3 }' | LC_ALL=C sort | diff -u "$abi" - || { echo "c-loader-check: the installed library exports differ from $abi" >&2; exit 1; }
 
 rc=0

@@ -15,7 +15,7 @@
 # /usr/lib/omx-contract and its man page; python3-omx-contract the package omx_contract (catalog and scale, the
 # share/omx-contract readers under their module names) in the interpreter's site-packages (RPM) or dist-packages (deb),
 # shown as /SITE with the bytecode left out; the C loader's two arch-dependent packages (libomx-domain, libomx-domain-devel; deb libomx-domain0, libomx-domain-dev) the library, and
-# its two headers, libomx-domain.pc, the ABI list and the omx-domain command. No file is in two packages, and the command, the development package and
+# its two headers, omx-contract-domain.pc, the ABI list and the omx-domain command. No file is in two packages, and the command, the development package and
 # each pack require omx-contract-data at their own version; the command requires node with no version and recommends
 # pkg-config; the build gave exactly these packages. Prints each package's list; exit 0 equal, 1 a difference, 2 usage.
 set -eu
@@ -52,9 +52,9 @@ cli=omx-contract py=python3-omx-contract
 # directory of the platform (/usr/lib64, or /usr/lib/<triplet>)
 if [ "$kind" = rpm ]; then dlib=libomx-domain ddev=libomx-domain-devel; else dlib=libomx-domain0 ddev=libomx-domain-dev; fi
 echo /LIB/libomx-domain.so.0 > "$tmp/want-$dlib"
-{ for h in omx_domain.h omx_contract_codes.h; do echo "/usr/include/omxcontract/$h"; done
+{ for h in omx_domain.h omx_contract_codes.h; do echo "/usr/include/$h"; done
   echo /LIB/libomx-domain.so
-  echo /LIB/pkgconfig/libomx-domain.pc
+  echo /LIB/pkgconfig/omx-contract-domain.pc
   echo /usr/share/omx-contract/abi/libomx-domain.abi
   echo /usr/bin/omx-domain
   echo /usr/share/man/man1/omx-domain.1; } | LC_ALL=C sort > "$tmp/want-$ddev"
@@ -75,9 +75,9 @@ for l in $langs; do packs="$packs $pack$l"; echo "/usr/share/omx-contract/catalo
   for f in ../shapes/*.schema.json; do echo "/usr/share/omx-contract/shapes/$(basename "$f")"; done
   echo /usr/share/omx-contract/omx-contract.schema.json; echo /usr/share/omx-contract/domain.schema.json) | LC_ALL=C sort > "$tmp/want-$data"
 # (the shapes' schemas, docs/shapes.md, beside the schema; the shapes' TypedDicts under omx_contract/shapes/)
-# the renders and the hand-written C (omx_json_write.h) both live in include/omxcontract; the RPM macros of the
+# the renders and the hand-written C (omx_json_write.h) both live in include; the RPM macros of the
 # contract directory are the RPM's alone (a deb has no rpm macros directory)
-(for h in include/omxcontract/*.h; do case $(basename "$h") in omx_domain.h|omx_contract_codes.h) ;; *) echo "/usr/include/omxcontract/$(basename "$h")" ;; esac; done
+(for h in include/*.h; do case $(basename "$h") in omx_domain.h|omx_contract_codes.h) ;; *) echo "/usr/include/$(basename "$h")" ;; esac; done
   echo /usr/share/omx-contract/install-contract-dir.sh
   for r in recipes/*.json; do echo "/usr/share/omx-contract/recipes/$(basename "$r")"; done
   echo /usr/share/pkgconfig/omx-contract.pc

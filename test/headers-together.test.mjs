@@ -12,10 +12,10 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const INCLUDE = join(ROOT, 'include');
-const headers = readdirSync(join(INCLUDE, 'omxcontract')).filter((f) => f.endsWith('.h')).sort();
+const headers = readdirSync(INCLUDE).filter((f) => f.endsWith('.h')).sort();
 
 const compile = (names) => {
-  const src = names.map((h) => `#include <omxcontract/${h}>\n`).join('');
+  const src = names.map((h) => `#include <${h}>\n`).join('');
   return spawnSync(process.env.CC || 'cc', ['-std=c11', '-Wall', '-Wextra', '-Werror', '-Wno-unused-function', '-fsyntax-only', `-I${INCLUDE}`, '-x', 'c', '-'], { input: src, encoding: 'utf8' });
 };
 

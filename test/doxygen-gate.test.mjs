@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Pau Aliagas
 /**
  * The documentation gate of the installed headers (tools/doxygen-gate.sh, docs/render.md "Documentation"): red first
- * on each defect it exists for, over a scratch copy of include/omxcontract/ and of the baseline. Skipped where doxygen
+ * on each defect it exists for, over a scratch copy of include/ and of the baseline. Skipped where doxygen
  * is not installed (a skip is reported, not a pass); CI installs doxygen and runs them.
  */
 import assert from 'node:assert/strict';
@@ -14,7 +14,7 @@ import { ROOT, scratchDir } from './helpers.mjs';
 
 const noDoxygen = spawnSync('doxygen', ['--version']).status !== 0 && 'no doxygen';
 const BASELINE = join(ROOT, 'docs/doxygen-baseline.txt');
-const HEADERS = join(ROOT, 'include/omxcontract');
+const HEADERS = join(ROOT, 'include');
 
 /** The gate's run from the repository root: `{ status, out }`, `out` both streams. */
 function gate(...args) {
@@ -135,7 +135,7 @@ test('tracked headers only: a stray undocumented header beside the installed one
   // written there, never into this tree, where the render checks of the parallel suites would read it as extra
   const dir = scratchDir('omx-doxygen-repo-');
   const git = (...a) => spawnSync('git', ['-C', dir, '-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { encoding: 'utf8' });
-  cpSync(HEADERS, join(dir, 'include/omxcontract'), { recursive: true });
+  cpSync(HEADERS, join(dir, 'include'), { recursive: true });
   cpSync(join(ROOT, 'tools/doxygen-gate.sh'), join(dir, 'tools/doxygen-gate.sh'));
   cpSync(join(ROOT, 'Doxyfile'), join(dir, 'Doxyfile'));
   cpSync(BASELINE, join(dir, 'docs/doxygen-baseline.txt'));
@@ -145,13 +145,13 @@ test('tracked headers only: a stray undocumented header beside the installed one
     const r = spawnSync('sh', ['tools/doxygen-gate.sh', ...args], { cwd: dir, encoding: 'utf8' });
     return { status: r.status, out: `${r.stdout}${r.stderr}` };
   };
-  const stray = join(dir, 'include/omxcontract/omx_stray_fixture.h');
+  const stray = join(dir, 'include/omx_stray_fixture.h');
   writeFileSync(stray, '/** @file\n * @brief A stray. */\n#ifndef OMX_STRAY_H\n#define OMX_STRAY_H\nstatic inline int omx_stray_undocumented(int a) { return a; }\n#endif\n');
   const r = inDir();
   assert.equal(r.status, 0, r.out);
   assert.doesNotMatch(inDir('--list').out, /omx_stray/);
   // the same header read through --input is seen: the tracked filter is the only thing that hid it
-  const seen = inDir('--input', join(dir, 'include/omxcontract'), '--baseline', join(dir, 'docs/doxygen-baseline.txt'));
+  const seen = inDir('--input', join(dir, 'include'), '--baseline', join(dir, 'docs/doxygen-baseline.txt'));
   assert.equal(seen.status, 1, seen.out);
   assert.match(seen.out, /omx_stray_undocumented/);
   assert.ok(!existsSync(join(HEADERS, 'omx_stray_fixture.h')), 'nothing was written into this tree');

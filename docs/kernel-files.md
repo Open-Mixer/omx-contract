@@ -77,7 +77,7 @@ Shapes a kernel file's items take beyond the sketch:
 - An item has one name and one C spelling. Schema 3.0.0 removed the two second names: a list's `formerly` (a former
   name kept for one release) and an item's `c.alias` (a travel's second C spelling, `OMX_<FACT>_<FIELD>_*`). A
   rename is a MAJOR of the owner, with its readers moved in the same batch; the schema refuses either word.
-- The repository commits its renders: `include/omxcontract/` (C), `share/omx-contract/` (JSON) and
+- The repository commits its renders: `include/` (C), `share/omx-contract/` (JSON) and
   `test/golden/ts/` (TypeScript). CI regenerates each with `render --check` and fails on any byte of difference,
   so a data change and its renders land in one commit.
 

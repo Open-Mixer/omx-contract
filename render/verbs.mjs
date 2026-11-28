@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /**
  * The verbs' C render (docs/contract-dir.md), by kind and never by item: every verb of every `verbs` item, as
- * `omxcontract/omx_host_verbs.h` for a whole read and `<stem>_host_verbs.h` for one package (`render --package`, the
+ * `omx_host_verbs.h` for a whole read and `<stem>_host_verbs.h` for one package (`render --package`, the
  * stem render/vocabulary.mjs names). A verb is `OMX_VERB_<VERB>`, its word, and `OMX_VERB_<VERB>_FMT`, its format;
  * what each host owes it is a table a host reads at run time. The ts and json renders carry the items as they carry
  * any other.
@@ -19,7 +19,7 @@ const oneLine = (s) => String(s ?? '').replace(/\*\//g, '* /').replace(/\s+/g, '
 export const LEVELS = ['unsupported', 'optional', 'required'];
 
 /** The header of a whole read. */
-export const VERBS_HEADER = 'omxcontract/omx_host_verbs.h';
+export const VERBS_HEADER = 'omx_host_verbs.h';
 
 /** A verb's C name: OMX_VERB_ and the word in upper snake case (track_info is OMX_VERB_TRACK_INFO). */
 export const verbMacro = (word) => `OMX_VERB_${constCase(word)}`;

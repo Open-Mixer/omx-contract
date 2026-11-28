@@ -58,9 +58,9 @@ test('the gate names the file and the domain of a render of one', () => {
   const saved = { ...MOVED };
   MOVED.scan = ['SCAN_DOCUMENTS'];
   try {
-    assert.deepEqual(nonCodeRenders(['include/x.h', 'include/omxcontract/omxdomain/scan_vocabulary.h'], read), [
+    assert.deepEqual(nonCodeRenders(['include/x.h', 'include/omxdomain/scan_vocabulary.h'], read), [
       'include/x.h: a render of scan that is not codes (SCAN_DOCUMENTS)',
-      'include/omxcontract/omxdomain/scan_vocabulary.h: a render of scan that is not codes',
+      'include/omxdomain/scan_vocabulary.h: a render of scan that is not codes',
     ]);
   } finally {
     for (const k of Object.keys(MOVED)) delete MOVED[k];

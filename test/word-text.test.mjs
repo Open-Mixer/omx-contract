@@ -61,7 +61,7 @@ test('the json render and the ts render carry text and args beside the word', ()
 
 test('the C vocabulary header and the vocabulary schema carry text and args beside the word', () => {
   const r = resolvedOf(texts((d) => { withText(d); }));
-  const h = renderC(r).find((f) => f.path === 'omxcontract/omx_vocabulary.h').text;
+  const h = renderC(r).find((f) => f.path === 'omx_vocabulary.h').text;
   assert.match(h, /^#define OMX_QUALIFICATION_MEASUREMENT_UNMEASURED_REASONS_NO_AUDIO_IN_TEXT_EN "\{plugin\} has no audio input, so there is nothing to drive\."$/m);
   assert.doesNotMatch(h, /_TEXT_CA/, 'no translation in a header');
   assert.match(h, /^#define OMX_QUALIFICATION_MEASUREMENT_UNMEASURED_REASONS_NO_AUDIO_IN_ARGS_COUNT 1u$/m);

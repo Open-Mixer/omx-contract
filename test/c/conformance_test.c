@@ -6,7 +6,7 @@
    one: ok, or the contract code and a message that names the member the refusal is about.
      conformance_test [cases-dir]              one line per case, `ok <case>` or `FAIL <case>: wanted ... got ...`; exit 1 on a FAIL
      conformance_test --verdicts [cases-dir]   one line per case, `<case> ok` or `<case> <code> <message>`, for the agreement test */
-#include <omxcontract/omx_domain.h>
+#include <omx_domain.h>
 
 #include <jansson.h>
 #include <stdio.h>

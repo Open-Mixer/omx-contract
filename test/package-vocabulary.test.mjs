@@ -16,7 +16,7 @@ import { DATA, ROOT, domainOwner } from './helpers.mjs';
 const SCRATCH = mkdtempSync(join(tmpdir(), 'omx-contract-vocabulary-'));
 after(() => rmSync(SCRATCH, { recursive: true, force: true }));
 let n = 0;
-const COMMITTED = readFileSync(join(ROOT, 'include/omxcontract/omx_vocabulary.h'), 'utf8');
+const COMMITTED = readFileSync(join(ROOT, 'include/omx_vocabulary.h'), 'utf8');
 
 const quiet = (fn) => {
   const { log, error } = console;
@@ -32,7 +32,7 @@ test('render --package omx-contract is omx_vocabulary.h byte for byte, and its t
   assert.equal(quiet(() => main(['render', '--target', 'c', '--package', 'omx-contract', '--out', out])), 0);
   assert.deepEqual(readdirSync(out), ['omx_vocabulary.h']);
   assert.equal(readFileSync(join(out, 'omx_vocabulary.h'), 'utf8'), COMMITTED);
-  assert.equal(quiet(() => main(['render', '--target', 'c', '--package', 'omx-contract', '--out', join(ROOT, 'include/omxcontract'), '--check'])), 0);
+  assert.equal(quiet(() => main(['render', '--target', 'c', '--package', 'omx-contract', '--out', join(ROOT, 'include'), '--check'])), 0);
   const ts = join(SCRATCH, `ts-${n++}`);
   assert.equal(quiet(() => main(['render', '--target', 'ts', '--package', 'omx-contract', '--out', ts])), 0);
   assert.deepEqual(readdirSync(ts).sort(), ['omx-vocabulary.d.ts', 'omx-vocabulary.js']);
@@ -77,6 +77,6 @@ test('a codes file of another package keeps its C names, under that package\'s o
   assert.doesNotMatch(own, /OMX_HOSTING_/);
   const whole = join(SCRATCH, `whole-${n++}`);
   assert.equal(quiet(() => main(['render', '--target', 'c', '--contract-dir', root, '--out', whole])), 0);
-  const all = readFileSync(join(whole, 'omxcontract/omx_vocabulary.h'), 'utf8');
+  const all = readFileSync(join(whole, 'omx_vocabulary.h'), 'utf8');
   assert.deepEqual(defines(all).sort(), [...defines(own), ...defines(theirs)].sort(), 'the whole read\'s defines are the two packages\', each once');
 });

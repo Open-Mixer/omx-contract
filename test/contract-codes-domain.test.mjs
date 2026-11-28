@@ -39,10 +39,10 @@ test('(a) the reader\'s CONTRACT_CODES holds the golden codes by key, and refuse
 
 test('(a) the C header render holds the golden rows: place from 1, the string, the enumerator', () => {
   const { path, text } = renderCodesFile();
-  assert.equal(path, 'omxcontract/omx_contract_codes.h');
+  assert.equal(path, 'omx_contract_codes.h');
   const rows = [...text.matchAll(/^ {2}X\((\w+), (\d+), "([^"]+)"\)/gm)].map((m) => ({ value: Number(m[2]), key: m[1], code: m[3] }));
   assert.deepEqual(rows, golden.map((g) => ({ value: g.value, key: upperSnake(g.key), code: g.code })));
-  assert.equal(text, readFileSync(join(ROOT, 'include/omxcontract/omx_contract_codes.h'), 'utf8'), 'byte for byte the committed header');
+  assert.equal(text, readFileSync(join(ROOT, 'include/omx_contract_codes.h'), 'utf8'), 'byte for byte the committed header');
 });
 
 test('(a) the domain document holds the golden words: x-name the key, const the code, x-code the place from 0, x-args the placeholders', () => {
@@ -82,7 +82,7 @@ test('(c) sabotage: a domain without contract.dir.absent leaves the reader witho
     assert.equal(Object.keys(table).length, 58);
     const out = join(dir, 'out');
     execFileSync(process.execPath, [join(dir, 'bin/omx-contract.mjs'), 'render', '--target', 'c', '--out', out], { encoding: 'utf8' });
-    const header = readFileSync(join(out, 'omxcontract/omx_contract_codes.h'), 'utf8');
+    const header = readFileSync(join(out, 'omx_contract_codes.h'), 'utf8');
     assert.ok(!header.includes('contract.dir.absent'), 'the header renders the domain');
     assert.match(header, /OMX_CONTRACT_CODE_LAST = 58 /);
   });

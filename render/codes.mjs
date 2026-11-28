@@ -48,13 +48,13 @@ ${blocks.join('\n\n')}
 }
 
 /**
- * The C header of CONTRACT_CODES (the `contract` domain, contract.d/contract/contract.json): `omxcontract/omx_contract_codes.h`. A code's
+ * The C header of CONTRACT_CODES (the `contract` domain, contract.d/contract/contract.json): `omx_contract_codes.h`. A code's
  * VALUE is its place in the table, from 1, in the file's order; a code is appended and never moved or reworded, so a
  * value a program compiled in keeps its meaning. The C loader (omx_domain.h) returns these values; the string a refusal
  * prints is the table's second column. Rendered from this tool's own domain, not from the data read, so a read of the
  * installed directory renders the same bytes.
  */
-export const CODES_HEADER = 'omxcontract/omx_contract_codes.h';
+export const CODES_HEADER = 'omx_contract_codes.h';
 
 const upperSnake = (name) => name.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toUpperCase();
 

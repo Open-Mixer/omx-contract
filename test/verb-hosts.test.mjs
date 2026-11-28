@@ -100,7 +100,7 @@ test('the fixture read takes the hosts from omx-clap\'s item and renders the com
   assert.ok(existsSync(join(root, 'omx-clap/hosting/verb-hosts.json')), 'installed as 3/omx-clap/hosting/verb-hosts.json');
   const data = loadContractDir({ dir: root });
   assert.equal(data.items.get(ITEM).pkg, 'omx-clap');
-  const whole = renderC(resolveData(data)).find((f) => f.path === 'omxcontract/omx_host_verbs.h');
+  const whole = renderC(resolveData(data)).find((f) => f.path === 'omx_host_verbs.h');
   assert.equal(whole.text, readFileSync(GOLDEN, 'utf8'));
 });
 

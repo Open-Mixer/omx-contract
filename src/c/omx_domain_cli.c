@@ -8,7 +8,7 @@
  * ruling 2) and passes it to omx_domain_open_at(); without it, it opens the installed directory. A refused domain
  * exits 78 (EX_CONFIG) with the code and the reason on stderr; a lookup that fails exits 1; no domain exits 64.
  */
-#include <omxcontract/omx_domain.h>
+#include <omx_domain.h>
 
 #include <stdio.h>
 #include <stdlib.h>

@@ -27,7 +27,7 @@ export function nonCodeRenders(files, read) {
   const bad = [];
   for (const f of files) {
     const text = read(f);
-    const dir = /(^|\/)omxdomain\/([^/]+)$/.exec(f);
+    const dir = /(^|\/)omx-panel\/([^/]+)$/.exec(f);
     const codes = dir ? /^(.+)_codes\.h$/.exec(dir[2]) : null;
     if (codes) {
       const hit = NOT_CODES.exec(text);
@@ -58,9 +58,9 @@ test('the gate names the file and the domain of a render of one', () => {
   const saved = { ...MOVED };
   MOVED.scan = ['SCAN_DOCUMENTS'];
   try {
-    assert.deepEqual(nonCodeRenders(['include/x.h', 'include/omxdomain/scan_vocabulary.h'], read), [
+    assert.deepEqual(nonCodeRenders(['include/x.h', 'include/omx-panel/scan_vocabulary.h'], read), [
       'include/x.h: a render of scan that is not codes (SCAN_DOCUMENTS)',
-      'include/omxdomain/scan_vocabulary.h: a render of scan that is not codes',
+      'include/omx-panel/scan_vocabulary.h: a render of scan that is not codes',
     ]);
   } finally {
     for (const k of Object.keys(MOVED)) delete MOVED[k];
@@ -70,12 +70,12 @@ test('the gate names the file and the domain of a render of one', () => {
 
 test('a domain\'s codes header passes, and one that carries more than codes is refused by name', () => {
   const codes = '#define OMX_SCAN_DOCUMENTS_PDF 0u\n#define OMX_SCAN_DOCUMENTS_COUNT 2u\n#define OMX_SCAN_DOCUMENTS(X) \\\n    X(OMX_SCAN_DOCUMENTS_PDF, PDF)\n';
-  const files = { 'include/omxdomain/scan_codes.h': codes, 'include/omxdomain/dsp_codes.h': `${codes}#define OMX_SCAN_DOCUMENTS_INIT { "pdf" }\n`, 'include/omxdomain/dsp_kernels_codes.h': `${codes}#define OMX_SCAN_DOCUMENTS_PDF_TEXT_EN "Pdf."\n`, 'include/omxdomain/scan_vocabulary.h': codes };
+  const files = { 'include/omx-panel/scan_codes.h': codes, 'include/omx-panel/dsp_codes.h': `${codes}#define OMX_SCAN_DOCUMENTS_INIT { "pdf" }\n`, 'include/omx-panel/dsp_kernels_codes.h': `${codes}#define OMX_SCAN_DOCUMENTS_PDF_TEXT_EN "Pdf."\n`, 'include/omx-panel/scan_vocabulary.h': codes };
   const bad = nonCodeRenders(Object.keys(files), (f) => files[f]);
   assert.deepEqual(bad.map((b) => b.split(' (')[0]), [
-    'include/omxdomain/dsp_codes.h: a render of dsp that is not codes',
-    'include/omxdomain/dsp_kernels_codes.h: a render of dsp_kernels that is not codes',
-    'include/omxdomain/scan_vocabulary.h: a render of scan that is not codes',
+    'include/omx-panel/dsp_codes.h: a render of dsp that is not codes',
+    'include/omx-panel/dsp_kernels_codes.h: a render of dsp_kernels that is not codes',
+    'include/omx-panel/scan_vocabulary.h: a render of scan that is not codes',
   ]);
 });
 

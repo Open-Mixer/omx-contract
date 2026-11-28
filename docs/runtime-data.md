@@ -234,7 +234,7 @@ The renders of docs/render.md that stop, and what replaces each:
 
 | Render that stops | Replaced by |
 |---|---|
-| The words, `_COUNT`, `_INIT`, `_TEXT_EN` and `_ARGS_*` macros of `omx_vocabulary.h` and of each `<stem>_vocabulary.h` / `omxdomain/<domain>_vocabulary.h` | The codes header keeps the values C branches on; the words, counts and sentences are read by `omx_domain_word`, `omx_domain_word_count` and `omx_domain_text`. |
+| The words, `_COUNT`, `_INIT`, `_TEXT_EN` and `_ARGS_*` macros of `omx_vocabulary.h` and of each `<stem>_vocabulary.h` / `omx-panel/<domain>_vocabulary.h` | The codes header keeps the values C branches on; the words, counts and sentences are read by `omx_domain_word`, `omx_domain_word_count` and `omx_domain_text`. |
 | `omx-vocabulary.schema.json`, the resolved JSON fragment of the words (`x-omx-texts` included) | The domain document itself, which is the installed JSON Schema; a schema that references a word references the domain by `$id`. |
 | The TypeScript `<stem>-vocabulary.js` and `.d.ts`, `<ITEM>_WORDS` | The installed JSON, a standard validator, and `FromSchema<typeof schema>`. |
 | The `numbers`, `scalars`, `limits` and `table` sections of an owner's headers (`clap_host_limits.h`, `omx_contract.h`, the `<table>(X)` X-macros) | `omx_domain_range` for a range, unit, default or limit read at start-up. A number the compiler needs (an array bound, a `static_assert`) is a code: it stays in the codes header. Only a limit that sizes an array or a buffer in C, the real-time kind, is a code; every other range is read at start-up (ruling 3). |

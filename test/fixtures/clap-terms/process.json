@@ -29,8 +29,8 @@
         "kind": "process-status",
         "status": "used",
         "by": [
-          "omx-clap-core:src/hosted_stage.h",
-          "omx-clap-core:src/clap_stage.h",
+          "omx-clap-core:include/omx-clap/hosted_stage.h",
+          "omx-clap-core:include/omx-clap/stage.h",
           "omx-clap-core:lv2/clap/lv2_clap.c"
         ]
       },

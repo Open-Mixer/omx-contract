@@ -334,8 +334,8 @@ Open-Mixer/omx-clap-core#171 builds against it.
   row itself:
 
   ```c
-  #include <omx-clap-host/omx_param_units.h>
-  #include <omx-clap-host/omx_param_unit_ids.h>
+  #include <omx-clap/param_units.h>
+  #include <omx-clap/param_unit_ids.h>
 
   static const char *unit_id(uint32_t code)
   {

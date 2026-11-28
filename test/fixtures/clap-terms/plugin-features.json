@@ -33,8 +33,8 @@
         "kind": "plugin-feature",
         "status": "used",
         "by": [
-          "omx-plugins:plugins/omx-chorus/generated/omx_chorus_params.h",
-          "omx-plugins:plugins/omx-comp/generated/omx_comp_params.h"
+          "omx-plugins:plugins/omx-chorus/generated/chorus_params.h",
+          "omx-plugins:plugins/omx-comp/generated/comp_params.h"
         ],
         "word": "features audio-effect"
       },
@@ -44,7 +44,7 @@
         "kind": "plugin-feature",
         "status": "used",
         "by": [
-          "omx-plugins:plugins/omx-chorus/generated/omx_chorus_params.h"
+          "omx-plugins:plugins/omx-chorus/generated/chorus_params.h"
         ]
       },
       "compressor": {
@@ -53,7 +53,7 @@
         "kind": "plugin-feature",
         "status": "used",
         "by": [
-          "omx-plugins:plugins/omx-comp/generated/omx_comp_params.h"
+          "omx-plugins:plugins/omx-comp/generated/comp_params.h"
         ]
       },
       "de-esser": {
@@ -62,7 +62,7 @@
         "kind": "plugin-feature",
         "status": "used",
         "by": [
-          "omx-plugins:plugins/omx-deesser/generated/omx_deesser_params.h"
+          "omx-plugins:plugins/omx-deesser/generated/deesser_params.h"
         ]
       },
       "delay": {
@@ -71,7 +71,7 @@
         "kind": "plugin-feature",
         "status": "used",
         "by": [
-          "omx-plugins:plugins/omx-delay/generated/omx_delay_params.h"
+          "omx-plugins:plugins/omx-delay/generated/delay_params.h"
         ]
       },
       "distortion": {
@@ -80,7 +80,7 @@
         "kind": "plugin-feature",
         "status": "used",
         "by": [
-          "omx-plugins:plugins/omx-drive/generated/omx_drive_params.h"
+          "omx-plugins:plugins/omx-drive/generated/drive_params.h"
         ]
       },
       "drum": {
@@ -107,8 +107,8 @@
         "kind": "plugin-feature",
         "status": "used",
         "by": [
-          "omx-plugins:plugins/omx-eq16/generated/omx_eq16_params.h",
-          "omx-plugins:plugins/omx-eq32/generated/omx_eq32_params.h"
+          "omx-plugins:plugins/omx-eq16/generated/eq16_params.h",
+          "omx-plugins:plugins/omx-eq32/generated/eq32_params.h"
         ]
       },
       "expander": {
@@ -127,7 +127,7 @@
         "kind": "plugin-feature",
         "status": "used",
         "by": [
-          "omx-plugins:plugins/omx-strip/generated/omx_strip_params.h"
+          "omx-plugins:plugins/omx-strip/generated/strip_params.h"
         ]
       },
       "flanger": {
@@ -136,7 +136,7 @@
         "kind": "plugin-feature",
         "status": "used",
         "by": [
-          "omx-plugins:plugins/omx-flanger/generated/omx_flanger_params.h"
+          "omx-plugins:plugins/omx-flanger/generated/flanger_params.h"
         ]
       },
       "frequency-shifter": {
@@ -154,8 +154,8 @@
         "kind": "plugin-feature",
         "status": "used",
         "by": [
-          "omx-plugins:plugins/omx-keyed-gate/generated/omx_gate_params.h",
-          "omx-plugins:plugins/omx-strip/generated/omx_strip_params.h"
+          "omx-plugins:plugins/omx-keyed-gate/generated/gate_params.h",
+          "omx-plugins:plugins/omx-strip/generated/strip_params.h"
         ]
       },
       "glitch": {
@@ -182,7 +182,7 @@
         "kind": "plugin-feature",
         "status": "used",
         "by": [
-          "omx-plugins:plugins/omx-test-sine-voice/generated/omx_test_sine_voice_decl.h"
+          "omx-plugins:plugins/omx-test-sine-voice/generated/test_sine_voice_decl.h"
         ],
         "word": "features instrument"
       },
@@ -192,7 +192,7 @@
         "kind": "plugin-feature",
         "status": "used",
         "by": [
-          "omx-plugins:plugins/omx-limiter/generated/omx_limiter_params.h"
+          "omx-plugins:plugins/omx-limiter/generated/limiter_params.h"
         ]
       },
       "mastering": {
@@ -210,7 +210,7 @@
         "kind": "plugin-feature",
         "status": "used",
         "by": [
-          "omx-plugins:plugins/omx-strip/generated/omx_strip_params.h"
+          "omx-plugins:plugins/omx-strip/generated/strip_params.h"
         ]
       },
       "mono": {
@@ -247,7 +247,7 @@
         "kind": "plugin-feature",
         "status": "used",
         "by": [
-          "omx-plugins:plugins/omx-test-note-echo/generated/omx_test_note_echo_decl.h"
+          "omx-plugins:plugins/omx-test-note-echo/generated/test_note_echo_decl.h"
         ],
         "word": "features note-effect"
       },
@@ -266,7 +266,7 @@
         "kind": "plugin-feature",
         "status": "used",
         "by": [
-          "omx-plugins:plugins/omx-phaser/generated/omx_phaser_params.h"
+          "omx-plugins:plugins/omx-phaser/generated/phaser_params.h"
         ]
       },
       "pitch-correction": {
@@ -284,7 +284,7 @@
         "kind": "plugin-feature",
         "status": "used",
         "by": [
-          "omx-plugins:plugins/omx-pitch/generated/omx_pitch_params.h"
+          "omx-plugins:plugins/omx-pitch/generated/pitch_params.h"
         ]
       },
       "restoration": {
@@ -302,7 +302,7 @@
         "kind": "plugin-feature",
         "status": "used",
         "by": [
-          "omx-plugins:plugins/omx-reverb/generated/omx_reverb_params.h"
+          "omx-plugins:plugins/omx-reverb/generated/reverb_params.h"
         ]
       },
       "sampler": {
@@ -320,8 +320,8 @@
         "kind": "plugin-feature",
         "status": "used",
         "by": [
-          "omx-plugins:plugins/omx-chorus/generated/omx_chorus_params.h",
-          "omx-plugins:plugins/omx-comp/generated/omx_comp_params.h"
+          "omx-plugins:plugins/omx-chorus/generated/chorus_params.h",
+          "omx-plugins:plugins/omx-comp/generated/comp_params.h"
         ]
       },
       "surround": {
@@ -339,7 +339,7 @@
         "kind": "plugin-feature",
         "status": "used",
         "by": [
-          "omx-plugins:plugins/omx-test-sine-voice/generated/omx_test_sine_voice_decl.h"
+          "omx-plugins:plugins/omx-test-sine-voice/generated/test_sine_voice_decl.h"
         ]
       },
       "transient-shaper": {
@@ -348,7 +348,7 @@
         "kind": "plugin-feature",
         "status": "used",
         "by": [
-          "omx-plugins:plugins/omx-transient/generated/omx_transient_params.h"
+          "omx-plugins:plugins/omx-transient/generated/transient_params.h"
         ]
       },
       "tremolo": {
@@ -357,7 +357,7 @@
         "kind": "plugin-feature",
         "status": "used",
         "by": [
-          "omx-plugins:plugins/omx-tremolo/generated/omx_tremolo_params.h"
+          "omx-plugins:plugins/omx-tremolo/generated/tremolo_params.h"
         ]
       },
       "utility": {
@@ -366,8 +366,8 @@
         "kind": "plugin-feature",
         "status": "used",
         "by": [
-          "omx-plugins:plugins/omx-test-note-echo/generated/omx_test_note_echo_decl.h",
-          "omx-plugins:plugins/omx-test-transport-probe/generated/omx_test_transport_probe_decl.h"
+          "omx-plugins:plugins/omx-test-note-echo/generated/test_note_echo_decl.h",
+          "omx-plugins:plugins/omx-test-transport-probe/generated/test_transport_probe_decl.h"
         ]
       }
     }

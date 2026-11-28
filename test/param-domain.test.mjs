@@ -127,7 +127,7 @@ test('(c) sabotage: a domain without log and dBu: the scales lack log, the rende
 
 // The meaning of each scale, as plugin-hostd-protocol's tools/param-scales-gen.py reads it (the word's `description`,
 // first letter lowered, no final stop) into the rows of PHD_PARAM_SCALES. The meanings were protocol.h's own before the
-// sorting pass moved the item (include/plugin-hostd/protocol.h at 710a745^, lines 1068-1071); a move carries every field.
+// sorting pass moved the item (include/plugin-hostd-protocol/surface.h at 710a745^, lines 1068-1071); a move carries every field.
 const SCALE_MEANINGS = [
   ['linear', 'The value is linear in position.'],
   ['log', 'The value is geometric in position; both bounds are positive.'],

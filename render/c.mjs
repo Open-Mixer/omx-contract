@@ -18,6 +18,7 @@ import { renderCodesFile } from './codes.mjs';
 import { HINTS_HEADER, renderHintsHeader } from './hints.mjs';
 import { packageVocabularyC, renderVocabularyHeader } from './vocabulary.mjs';
 import { VERBS_HEADER, packageVerbsC, renderVerbsHeader, verbCNames } from './verbs.mjs';
+import { assertHeaderPath } from '../lib/naming.mjs';
 
 const defined = (text) => new Set([...text.matchAll(/^#define (OMX_\w+)/gm)].map((m) => m[1]));
 
@@ -254,6 +255,8 @@ export function ownerHeaders(resolved, { pkg, all = false } = {}) {
     if (!Array.isArray(f.render.c) || (!all && f.pkg !== undefined && f.pkg !== pkg)) continue;
     for (const h of f.render.c) {
       if (seen.has(h.header)) throw new Error(`${f.rel} and ${seen.get(h.header)} both declare the header ${h.header}`);
+      // the module that installs it: the file's package, else the package rendered (a data directory read whole names none)
+      if ((f.pkg ?? pkg) !== undefined) try { assertHeaderPath(f.pkg ?? pkg, h.header); } catch (e) { throw new Error(`${f.rel}: ${e.message}`); }
       seen.set(h.header, f.rel);
       let items;
       if (h.scope === 'package') items = packageItems(resolved, f.pkg);

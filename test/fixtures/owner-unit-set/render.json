@@ -3,8 +3,7 @@
   "render": {
     "c": [
       {
-        "header": "acme/acme_definitions.h",
-        "guard": "ACME_DEFINITIONS_H",
+        "header": "acme/definitions.h",
         "project": "acme",
         "banner": [
           "An owner's definitions header over every item of its package, the shape omx-dsp's omxdsp_definitions.h has."

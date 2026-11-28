@@ -62,8 +62,8 @@ const refusalOf = (root) => {
 
 const HEADER = `// SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
-#ifndef OMX_PANEL_CODES_H
-#define OMX_PANEL_CODES_H
+#ifndef SOME_OWNER_PANEL_CODES_H
+#define SOME_OWNER_PANEL_CODES_H
 /*
  * GENERATED: DO NOT EDIT BY HAND.
  * Produced by \`omx-contract render --target c --package panel\` from the domain panel: the codes of its items marked
@@ -85,15 +85,16 @@ const HEADER = `// SPDX-License-Identifier: GPL-3.0-or-later
     X(OMX_PANEL_WIDGETS_KNOB, KNOB) \\
     X(OMX_PANEL_WIDGETS_NO_AUDIO_IN, NO_AUDIO_IN)
 
-#endif /* OMX_PANEL_CODES_H */
+#endif /* SOME_OWNER_PANEL_CODES_H */
 `;
 
 test('a domain renders exactly its codes header: marked items as constants, the X-macro where marked, no other file', () => {
   const out = join(SCRATCH, `o-${n++}`);
   const r = render(dirWith({ panel: panel() }), 'c', 'panel', out);
   assert.equal(r.status, 0, r.stderr);
-  assert.deepEqual(readdirSync(out), ['panel_codes.h']);
-  assert.equal(readFileSync(join(out, 'panel_codes.h'), 'utf8'), HEADER);
+  // under its owner's directory, named for what it holds, guarded by its path (docs/naming.md)
+  assert.deepEqual(readdirSync(out, { recursive: true }).sort(), ['some-owner', 'some-owner/panel_codes.h']);
+  assert.equal(readFileSync(join(out, 'some-owner/panel_codes.h'), 'utf8'), HEADER);
 });
 
 test('a domain with no marked item renders no header', () => {
@@ -108,9 +109,9 @@ test('a domain whose name has a dash spells it with an underscore: file, guard a
   const doc = domain('dsp-kernels', { DSP_KERNELS_KINDS: { mark: { 'x-c-codes': true }, words: [['gain', 'gain']] } });
   const r = render(dirWith({ 'dsp-kernels': doc }), 'c', 'dsp-kernels', out);
   assert.equal(r.status, 0, r.stderr);
-  assert.deepEqual(readdirSync(out), ['dsp_kernels_codes.h']);
-  const text = readFileSync(join(out, 'dsp_kernels_codes.h'), 'utf8');
-  assert.match(text, /#ifndef OMX_DSP_KERNELS_CODES_H\n/);
+  assert.deepEqual(readdirSync(out, { recursive: true }).sort(), ['some-owner', 'some-owner/dsp_kernels_codes.h']);
+  const text = readFileSync(join(out, 'some-owner/dsp_kernels_codes.h'), 'utf8');
+  assert.match(text, /#ifndef SOME_OWNER_DSP_KERNELS_CODES_H\n/);
   assert.match(text, /#define OMX_DSP_KERNELS_KINDS_GAIN 0u\n/);
 });
 

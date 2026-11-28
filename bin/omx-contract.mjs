@@ -269,7 +269,7 @@ export function renderTarget(target, argv) {
     // A domain is read at run time: its one render is its codes header (docs/render.md)
     const marked = data.packages?.get(pkg)?.codes;
     if (marked !== undefined) {
-      if (target === 'c') return domainCodesC(resolved, pkg, marked);
+      if (target === 'c') return domainCodesC(resolved, pkg, marked, data.packages.get(pkg).manifest?.owner);
       throw new Usage(`${pkg} is a domain: it renders its codes header only (--target c), its words are read at run time`);
     }
     // the reader's own table renders only as the contract domain's codes header (above), never in its owner's

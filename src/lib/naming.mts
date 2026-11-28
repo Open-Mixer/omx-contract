@@ -75,6 +75,35 @@ export function repeatedWord(includePath: string): string | undefined {
   return undefined;
 }
 
+/** The base module: the one that installs its headers straight into the include root. */
+export const BASE_MODULE = 'omx-contract';
+
+/**
+ * The include path of a header module `module` installs, named by `words`, the words of what it holds: the base's at the
+ * root, its words as given (`omx_vocabulary.h`); any other's `<module>/<file>.h`, every word the path already says left
+ * out (plugin-hostd and [plugin, hostd, vocabulary] give `plugin-hostd/vocabulary.h`).
+ * @throws naming the module: words that say nothing the module's name does not.
+ */
+export function headerPath(module: string, words: string[]): string {
+  const flat = words.flatMap((w) => w.split(/[^A-Za-z0-9]+/)).filter(Boolean).map((w) => w.toLowerCase());
+  if (module === BASE_MODULE) return `${flat.join('_')}.h`;
+  const kept: string[] = [];
+  for (const w of flat) if (repeatedWord(`${module}/${[...kept, w].join('_')}.h`) === undefined) kept.push(w);
+  if (!kept.length) throw new Error(`${module}: a header named ${words.join('_')} says nothing ${module}/ does not: name what it holds`);
+  return `${module}/${kept.join('_')}.h`;
+}
+
+/**
+ * An owner's declared header path held to the standard: under `<module>/` (the base: at the root), no word repeated.
+ * @throws naming the header and the rule.
+ */
+export function assertHeaderPath(module: string | undefined, header: string): void {
+  const base = module === undefined || module === BASE_MODULE;
+  if (base ? header.includes('/') : !header.startsWith(`${module}/`)) throw new Error(`the header ${header}: ${base ? 'the base installs its headers straight into the include root' : `${module} installs its headers only under ${module}/`} (docs/naming.md)`);
+  const w = repeatedWord(header);
+  if (w !== undefined) throw new Error(`the header ${header} repeats the word ${w}: a name says only what the file holds (docs/naming.md)`);
+}
+
 /** The problems of the table itself: a module twice, a pc name off the rule, a contract directory owned twice. */
 export function tableProblems(table: NamingTable, file = 'naming/modules.json'): NamingProblem[] {
   const out: NamingProblem[] = [];

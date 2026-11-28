@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /**
  * The C headers an owner declares in its own file's `render.c` (docs/render.md, schema $defs/renderHeader): each
- * framed by the words the file states (header, guard, project, banner, brief, includes) and spelled by its sections:
+ * framed by the words the file states (header, project, banner, brief, includes), its guard the header's path (docs/naming.md), and spelled by its sections:
  * numbers (every sheet, `<prefix><FIELD>`), codes (every codes item, `<prefix><NAME>`), strings (every sheet of
  * strings, the X-macro `<table>(X)` over the defines a sibling header's numbers section renders), scalars (the numbers
  * spelled OMX_<macro>, as omx_contract.h spells them) and limits (every section of omx_contract.h). A
@@ -12,6 +12,7 @@
  */
 
 import { documented, doxyLine } from './c-literals.mjs';
+import { guardOf } from '../../lib/naming.mjs';
 
 const constCase = (s) => String(s).replace(/([a-z0-9])([A-Z])/g, '$1_$2').toUpperCase();
 
@@ -160,8 +161,8 @@ export function renderOwnerHeader(spec, items, blocks, read) {
   if (spec.scalars) sections.push(`/** ${spec.scalars.comment} */\n${blocks.scalars(items)}`);
   if (spec.limits) sections.push(`${spec.limits.comment ? `/** ${spec.limits.comment} */\n` : ''}${blocks.limits(items)}`);
   const includes = (spec.includes ?? []).map((h) => `#include <${h}>\n`).join('');
-  return `${licence(spec.project)}#ifndef ${spec.guard}
-#define ${spec.guard}
+  return `${licence(spec.project)}#ifndef ${guardOf(spec.header)}
+#define ${guardOf(spec.header)}
 /*
  * GENERATED: DO NOT EDIT BY HAND.
 ${spec.banner.map((l) => ` * ${l}`).join('\n')}
@@ -172,6 +173,6 @@ ${spec.banner.map((l) => ` * ${l}`).join('\n')}
 ${includes ? `\n${includes}` : ''}
 ${sections.join('\n\n')}
 
-#endif /* ${spec.guard} */
+#endif /* ${guardOf(spec.header)} */
 `;
 }

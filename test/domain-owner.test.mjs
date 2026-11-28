@@ -13,7 +13,7 @@
 //      installed at all into a package of that name, at the domain's info.version.
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
@@ -75,9 +75,9 @@ test('(a) render --with-domain twice: two domains of one owner rebuild into it a
   const out = join(SCRATCH, `out-${n++}`);
   const r = cli('render', '--target', 'c', '--out', out, '--contract-dir', root, '--package', 'omx-owned', '--with-domain', join(t, 'contract.d/owned-host'), '--with-domain', join(t, 'contract.d/owned'));
   assert.equal(r.status, 0, r.stderr);
-  assert.match(readFileSync(join(out, 'omx_owned_vocabulary.h'), 'utf8'), /#define OMX_REPLY_OWNED_HOST_BUSY "reply\.owned-host\.busy"/);
+  assert.match(readFileSync(join(out, 'omx-owned/vocabulary.h'), 'utf8'), /#define OMX_REPLY_OWNED_HOST_BUSY "reply\.owned-host\.busy"/);
   // the verb of one domain carries the reply code of the other
-  assert.match(readFileSync(join(out, 'omx_owned_host_verbs.h'), 'utf8'), /#define OMX_VERB_OWNED_PING_CODES_INIT \{ -901 \} \/\* reply\.owned-host\.busy \*\//);
+  assert.match(readFileSync(join(out, 'omx-owned/host_verbs.h'), 'utf8'), /#define OMX_VERB_OWNED_PING_CODES_INIT \{ -901 \} \/\* reply\.owned-host\.busy \*\//);
   const one = cli('render', '--target', 'c', '--out', join(SCRATCH, `out-${n++}`), '--contract-dir', root, '--package', 'omx-owned', '--with-domain', join(t, 'contract.d/owned'));
   assert.notEqual(one.status, 0);
   assert.match(one.stderr, /OWNED_HOST_REPLY_CODES/);
@@ -129,7 +129,7 @@ test('an installed domain\'s run-time items are absent from its owner\'s package
     const out = join(SCRATCH, `out-${n++}`);
     const r = cli('render', '--target', target, '--out', out, '--contract-dir', root, '--package', 'omx-owned');
     assert.equal(r.status, 0, r.stderr);
-    const text = readdirSync(out).map((f) => readFileSync(join(out, f), 'utf8')).join('\n');
+    const text = readdirSync(out, { recursive: true }).filter((f) => !statSync(join(out, f)).isDirectory()).map((f) => readFileSync(join(out, f), 'utf8')).join('\n');
     assert.match(text, /OWNED_MODES/, `${target}: the package's own item renders`);
     assert.doesNotMatch(text, /OWNED_HOST_RUN_WORDS/, `${target}: the run-time item does not`);
   }
@@ -144,7 +144,7 @@ test('a domain item\'s banner names its domain\'s document, contract.d/<domain>/
   const out = join(SCRATCH, `out-${n++}`);
   const r = cli('render', '--target', 'c', '--out', out, '--contract-dir', root, '--package', 'omx-owned', '--with-domain', join(t, 'contract.d/owned-host'), '--with-domain', join(t, 'contract.d/owned'));
   assert.equal(r.status, 0, r.stderr);
-  const verbs = readFileSync(join(out, 'omx_owned_host_verbs.h'), 'utf8');
+  const verbs = readFileSync(join(out, 'omx-owned/host_verbs.h'), 'utf8');
   assert.match(verbs, /OWNED_VERBS\.ownedPing \(contract\.d\/owned\/owned\.json\)/);
   assert.doesNotMatch(verbs, /\(data\/verbs\.json\)/);
   const ts = readFileSync(join(ROOT, 'test/golden/ts/omx-contract.js'), 'utf8');
@@ -167,5 +167,5 @@ test('render --with-domain names a nested domain by its path after the last cont
   const out = join(SCRATCH, `out-${n++}`);
   const r = cli('render', '--target', 'c', '--out', out, '--contract-dir', root, '--package', 'omx-owned', '--with-domain', join(t, 'contract.d/owned/nested'));
   assert.equal(r.status, 0, r.stderr);
-  assert.match(readFileSync(join(out, 'omx_owned_vocabulary.h'), 'utf8'), /OWNED_NESTED_MODES \(contract\.d\/owned\/nested\/nested\.json\)/);
+  assert.match(readFileSync(join(out, 'omx-owned/vocabulary.h'), 'utf8'), /OWNED_NESTED_MODES \(contract\.d\/owned\/nested\/nested\.json\)/);
 });

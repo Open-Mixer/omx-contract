@@ -11,6 +11,7 @@ import { packageItems, sourceOf } from '../lib/data.mjs';
 import { HOSTS_ITEM, NO_HOSTS } from '../lib/verbs.mjs';
 import { cStringLiteral } from './c/c-literals.mjs';
 import { vocabularyStem } from './vocabulary.mjs';
+import { BASE_MODULE, guardOf, headerPath } from '../lib/naming.mjs';
 
 const constCase = (s) => String(s).replace(/([a-z0-9])([A-Z])/g, '$1_$2').replace(/[^A-Za-z0-9]+/g, '_').toUpperCase();
 const oneLine = (s) => String(s ?? '').replace(/\*\//g, '* /').replace(/\s+/g, ' ').trim();
@@ -55,7 +56,7 @@ export function renderVerbsHeader(resolved, pkg) {
   if (!verbs.length) return undefined;
   const hosts = hostsOf(resolved);
   const stem = constCase(vocabularyStem(pkg ?? 'omx-contract')).toLowerCase();
-  const guard = `${stem.toUpperCase()}_HOST_VERBS_H`;
+  const guard = guardOf(verbsHeader(pkg));
   const level = (l) => `OMX_HOST_VERB_${(l ?? 'unsupported').toUpperCase()}`;
   const blocks = verbs.map(({ item, rel, key, verb }) => {
     const M = verbMacro(verb.verb);
@@ -142,8 +143,11 @@ static inline enum omx_host_verb_level ${stem}_host_verb_level(const char *verb,
 `;
 }
 
+/** The include path of a verbs header (docs/naming.md): the base's `omx_host_verbs.h`, a package's `<package>/host_verbs.h`. */
+export const verbsHeader = (pkg) => headerPath(pkg ?? BASE_MODULE, [vocabularyStem(pkg ?? BASE_MODULE), 'host', 'verbs']);
+
 /** The c file of one package's verbs (`render --package`), `[{ path, text }]`, empty when it declares none. */
 export function packageVerbsC(resolved, pkg) {
   const text = renderVerbsHeader(resolved, pkg);
-  return text === undefined ? [] : [{ path: `${constCase(vocabularyStem(pkg)).toLowerCase()}_host_verbs.h`, text }];
+  return text === undefined ? [] : [{ path: verbsHeader(pkg), text }];
 }

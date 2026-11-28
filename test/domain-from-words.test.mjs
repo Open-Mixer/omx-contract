@@ -5,7 +5,7 @@
 // domain is declared in info.x-requires by name (no version, the devel wave 2026-11-24), as for terms. The fixture test/fixtures/domain-from-words holds
 // two domains: xa (owner pkg-a) with the words item XA_COLORS and the scalar XA_SIZE, and xb (owner pkg-b), whose
 // XB_PAINTS words are taken from XA_COLORS. A from renders nothing of its own, as a terms reference renders nothing in
-// a header today: xb's codes header is byte for byte the one of xb without its x-from (golden/xb_codes.h, written by
+// a header today: xb's codes header is byte for byte the one of xb without its x-from (golden/pkg-b/xb_codes.h, written by
 // the CLI of main from xb with x-from and x-requires stripped), and the data file xb rebuilds carries the from as the
 // data form's `<ITEM>#<title>` (golden/paints.json).
 import assert from 'node:assert/strict';
@@ -52,7 +52,7 @@ test('a word taken from another domain\'s words item validates, and xb renders b
   assert.equal(v.status, 0, v.stderr);
   const r = render(root);
   assert.equal(r.status, 0, r.stderr);
-  assert.equal(readFileSync(join(r.out, 'xb_codes.h'), 'utf8'), golden('xb_codes.h'));
+  assert.equal(readFileSync(join(r.out, 'pkg-b/xb_codes.h'), 'utf8'), golden('pkg-b/xb_codes.h'));
 });
 
 test('the title, not the word as written, names the target word: x-term "deep-blue" is refused, "deepBlue" resolves', () => {

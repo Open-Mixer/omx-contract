@@ -186,7 +186,7 @@ test('an impl names its item by any C name the render spells for it: a limit tab
   const at = (sym) => ({ impl: `src/names.c#${sym}` });
   const doc = (impl) => ({
     $schema: '../schema/omx-contract.schema.json',
-    render: { c: [{ header: 'clap_host_limits.h', guard: 'CLAP_HOST_LIMITS_H', project: 'p', banner: ['b'], brief: 'b', numbers: { comment: 'c', prefix: 'CLAP_HOST_', omit: ['worker*'] }, codes: { comment: 'c', prefix: 'CLAP_HOST_CODE_' } }] },
+    render: { c: [{ header: 'clap_host_limits.h', project: 'p', banner: ['b'], brief: 'b', numbers: { comment: 'c', prefix: 'CLAP_HOST_', omit: ['worker*'] }, codes: { comment: 'c', prefix: 'CLAP_HOST_CODE_' } }] },
     STAGE_LIMITS: { kind: 'sheet', doc: 'd', value: { warmupBlocks: 64, workerRingBytes: 16384 }, source: at(impl.STAGE_LIMITS ?? 'stage_warm') },
     STAGE_CODES: { kind: 'codes', doc: 'd', codes: { noteInput: { code: 'hosting.clap.note-input' } }, source: at(impl.STAGE_CODES ?? 'stage_refusal') },
   });

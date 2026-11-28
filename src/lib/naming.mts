@@ -11,7 +11,12 @@
  *   3. the include guard is the include path, uppercased, every other character an underscore (<omx-dsp/laws.h>:
  *      OMX_DSP_LAWS_H); the renderers emit it;
  *   4. pkg-config files are <module>.pc and <module>-<part>.pc, each registered in naming/modules.json;
- *   5. every contract directory <contractdir>/<dir>/ is registered to exactly one module in naming/modules.json.
+ *   5. every contract directory <contractdir>/<dir>/ is registered to exactly one module in naming/modules.json;
+ *   7. a shared C library's module is its library's name without "lib" (diginet, mackie, surface); its packages keep the
+ *      distribution's naming: deb lib<module>[-<part>]<soversion> and lib<module>[-<part>]-dev, rpm lib<module>[-<part>]
+ *      and lib<module>[-<part>]-devel, and the repository's other packages <module>-<what> (diginet-tools);
+ *   6. a package the standard renamed carries, for one release, its upgrade path from the old name: rpm Obsoletes and
+ *      Provides, deb Replaces and Breaks (naming/modules.json, renames).
  *
  * `checkNames` reads a source tree (its tracked files, its packaging) and answers one problem per name off the rule.
  */
@@ -23,17 +28,27 @@ export interface NamingModule {
   module: string;
   repo: string;
   base?: boolean;
+  /** a shared C library: its packages keep the distribution's library naming (lib<module>..., <module>-<what>) */
+  library?: boolean;
   pc: string[];
   contractDirs: string[];
 }
 
+export interface NamingRename {
+  module: string;
+  kind: 'rpm' | 'deb';
+  old: string;
+  new: string;
+}
+
 export interface NamingTable {
   modules: NamingModule[];
+  renames?: { packages: NamingRename[] };
 }
 
 export interface NamingProblem {
   file: string;
-  rule: 'naming.header.place' | 'naming.header.word' | 'naming.header.guard' | 'naming.pc' | 'naming.contract-dir' | 'naming.table';
+  rule: 'naming.header.place' | 'naming.header.word' | 'naming.header.guard' | 'naming.pc' | 'naming.contract-dir' | 'naming.package-rename' | 'naming.package' | 'naming.table';
   message: string;
 }
 
@@ -258,6 +273,80 @@ export function checkNames(root: string, table: NamingTable, m: NamingModule): N
       const cdRe = deb ? /omx-contract\/contract\.d\/([A-Za-z0-9_.-]+)/g : /(?:%\{omx_contract_dir\}|%\{_datadir\}\/omx-contract\/contract\.d)\/([A-Za-z0-9_-]+)/g;
       for (const cd of line.matchAll(cdRe)) out.push(...contractDirProblems(m, where, cd[1], table));
     }
+  }
+  out.push(...renameProblems(root, table, m, files));
+  out.push(...libraryPackageProblems(root, m, files));
+  return out;
+}
+
+/** The lines of one package's stanza in an RPM spec (the main package by Name, a subpackage by %package), or undefined. */
+function specStanza(text: string, pkg: string): string | undefined {
+  const head = text.split(/^%changelog/m)[0];
+  const name = /^Name:\s*(\S+)\s*$/m.exec(head)?.[1];
+  const sections = head.split(/^(?=%(?:package|description|prep|build|install|check|files)\b)/m);
+  if (name === pkg) return sections[0];
+  for (const sec of sections) {
+    const m = /^%package\s+(?:-n\s+(\S+)|(\S+))\s*$/m.exec(sec);
+    if (m && (m[1] === pkg || (m[2] !== undefined && `${name}-${m[2]}` === pkg))) return sec;
+  }
+  return undefined;
+}
+
+/** The fields of one binary package's stanza in a Debian control file, or undefined. */
+function debStanza(text: string, pkg: string): string | undefined {
+  return text.split(/\n\s*\n/).find((st) => new RegExp(`^Package:\\s*${pkg.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`, 'm').test(st));
+}
+
+/** A relation field of a stanza names `old` (a whole package name). */
+function fieldNames(stanza: string, field: string, old: string): boolean {
+  const esc = old.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  // a deb field's value runs over its continuation lines
+  const re = new RegExp(`^${field}:((?:.*)(?:\\n[ \\t].*)*)$`, 'gm');
+  for (const m of stanza.matchAll(re)) if (new RegExp(`(^|[\\s,(])${esc}(?=[\\s,(]|$)`).test(m[1].trim())) return true;
+  return false;
+}
+
+/**
+ * Rule 6: each package the table names as renamed, of module `m`, declares its upgrade path in the tree's packaging:
+ * an rpm stanza Obsoletes and Provides the old name, a deb stanza Replaces and Breaks it.
+ */
+export function renameProblems(root: string, table: NamingTable, m: NamingModule, files: string[]): NamingProblem[] {
+  const out: NamingProblem[] = [];
+  const specs = files.filter((f) => /\.spec$/.test(f) && !f.split('/').some((x) => NOT_INSTALLED.has(x)));
+  const controls = files.filter((f) => f === 'debian/control');
+  for (const r of table.renames?.packages ?? []) {
+    if (r.module !== m.module) continue;
+    const fields = r.kind === 'rpm' ? ['Obsoletes', 'Provides'] : ['Replaces', 'Breaks'];
+    const where = (r.kind === 'rpm' ? specs : controls).map((f) => ({ f, st: (r.kind === 'rpm' ? specStanza : debStanza)(readFileSync(join(root, f), 'utf8'), r.new) })).find((x) => x.st !== undefined);
+    if (!where) { out.push({ file: r.kind === 'rpm' ? (specs[0] ?? 'packaging/*.spec') : 'debian/control', rule: 'naming.package-rename', message: `no ${r.kind} package ${r.new}, the new name of ${r.old}` }); continue; }
+    for (const field of fields) if (!fieldNames(where.st!, field, r.old)) out.push({ file: where.f, rule: 'naming.package-rename', message: `${r.new} (was ${r.old}) declares no ${field}: ${r.old}: a renamed package carries its upgrade path for one release` });
+  }
+  return out;
+}
+
+/** Rule 7: the package names of a shared C library's module, from its RPM specs and debian/control. */
+export function libraryPackageProblems(root: string, m: NamingModule, files: string[]): NamingProblem[] {
+  if (!m.library) return [];
+  const out: NamingProblem[] = [];
+  const esc = m.module.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const lib = `lib${esc}(?:-[a-z0-9]+)*`;
+  const ok = { rpm: new RegExp(`^(?:${lib}(?:-devel)?|${esc}-[a-z0-9][a-z0-9-]*)$`), deb: new RegExp(`^(?:${lib}(?:[0-9][0-9.]*|-dev)|${esc}-[a-z0-9][a-z0-9-]*)$`) };
+  const want = { rpm: `lib${m.module}[-<part>], lib${m.module}[-<part>]-devel or ${m.module}-<what>`, deb: `lib${m.module}[-<part>]<soversion>, lib${m.module}[-<part>]-dev or ${m.module}-<what>` };
+  for (const f of files) {
+    const kind = f.endsWith('.spec') && !f.split('/').some((x) => NOT_INSTALLED.has(x)) ? 'rpm' : f === 'debian/control' ? 'deb' : undefined;
+    if (!kind) continue;
+    const text = readFileSync(join(root, f), 'utf8').split(/^%changelog/m)[0];
+    const names: [string, number][] = [];
+    const name = /^Name:\s*(\S+)\s*$/m.exec(text)?.[1];
+    for (const [line, n] of linesOf(text)) {
+      let pm;
+      if (kind === 'rpm' && (pm = /^Name:\s*(\S+)\s*$/.exec(line))) names.push([pm[1], n]);
+      else if (kind === 'rpm' && (pm = /^%package\s+(?:-n\s+(\S+)|(\S+))\s*$/.exec(line))) names.push([pm[1] ?? `${name}-${pm[2]}`, n]);
+      else if (kind === 'deb' && (pm = /^Package:\s*(\S+)\s*$/.exec(line))) names.push([pm[1], n]);
+    }
+    // <module>-<what> names the repository's other packages: a development or library package spelled that way is not one
+    const misspelt = new RegExp(`^${esc}(?:-[a-z0-9]+)*-(?:dev|devel)$|^${esc}[0-9]`);
+    for (const [pkg, n] of names) if (!ok[kind].test(pkg) || misspelt.test(pkg)) out.push({ file: `${f}:${n}`, rule: 'naming.package', message: `the ${kind} package ${pkg}: a package of the C library ${m.module} is ${want[kind]}` });
   }
   return out;
 }

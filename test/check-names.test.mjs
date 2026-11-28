@@ -172,3 +172,39 @@ test('omx-contract itself follows the naming standard', () => {
   const r = cli(ROOT);
   assert.equal(r.status, 0, r.stderr);
 });
+
+test('sabotage, rule 6: a renamed package without its upgrade path is refused, rpm and deb', () => {
+  const table = { ...TABLE, renames: { packages: [
+    { module: 'omx-dsp', kind: 'rpm', old: 'omx-dsp-old', new: 'omx-dsp-new' },
+    { module: 'omx-dsp', kind: 'deb', old: 'libomx-dsp-old0', new: 'libomx-dsp-new0' },
+  ] } };
+  const spec = (extra) => `Name: omx-dsp\nSummary: s\n%package -n omx-dsp-new\nSummary: t\n${extra}%description -n omx-dsp-new\nx\n%files\n%{_includedir}/omx-dsp/\n`;
+  const control = (extra) => `Source: omx-dsp\n\nPackage: libomx-dsp-new0\nArchitecture: any\n${extra}Description: d\n x\n`;
+  const good = { ...GOOD, 'packaging/omx-dsp.spec': spec('Obsoletes: omx-dsp-old < %{version}-%{release}\nProvides: omx-dsp-old = %{version}-%{release}\n'),
+    'debian/control': control('Breaks: other (<< 1), libomx-dsp-old0 (<< ${binary:Version})\nReplaces: libomx-dsp-old0 (<< ${binary:Version})\n') };
+  const t = tree(good, table);
+  assert.equal(cli(t.root, '--table', t.table).status, 0, cli(t.root, '--table', t.table).stderr);
+  const bad = tree({ ...good, 'packaging/omx-dsp.spec': spec('Provides: omx-dsp-old = %{version}-%{release}\n'), 'debian/control': control('Replaces: libomx-dsp-old0 (<< ${binary:Version})\n') }, table);
+  const r = cli(bad.root, '--table', bad.table);
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /packaging\/omx-dsp\.spec: naming\.package-rename: omx-dsp-new \(was omx-dsp-old\) declares no Obsoletes: omx-dsp-old/);
+  assert.match(r.stderr, /debian\/control: naming\.package-rename: libomx-dsp-new0 \(was libomx-dsp-old0\) declares no Breaks: libomx-dsp-old0/);
+  // a package the table names that the packaging lacks is refused too
+  const none = tree({ ...GOOD }, table);
+  assert.match(cli(none.root, '--table', none.table).stderr, /no rpm package omx-dsp-new, the new name of omx-dsp-old/);
+});
+
+test('rule 7: a C library keeps the distribution\'s package names; anything else is refused (sabotage)', () => {
+  const table = { modules: [...TABLE.modules, { module: 'mackie', repo: 'libmackie', library: true, pc: ['mackie'], contractDirs: [] }] };
+  const files = (spec, control) => ({ 'include/mackie/codec.h': guarded('mackie/codec.h'), 'mackie.pc.in': '', 'packaging/libmackie.spec': spec, 'debian/control': control });
+  const spec = 'Name: libmackie\nSummary: s\n%package devel\nSummary: d\n%package -n mackie-tools\nSummary: t\n%files\n';
+  const control = 'Source: libmackie\n\nPackage: libmackie0\nDescription: x\n\nPackage: libmackie-dev\nDescription: x\n\nPackage: mackie-tools\nDescription: x\n';
+  const good = tree(files(spec, control), table);
+  const g = cli(good.root, '--table', good.table, '--module', 'mackie');
+  assert.equal(g.status, 0, g.stderr);
+  const bad = tree(files(spec.replace('%package -n mackie-tools', '%package -n tools-mackie'), control.replace('Package: libmackie-dev', 'Package: mackie-dev')), table);
+  const r = cli(bad.root, '--table', bad.table, '--module', 'mackie');
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /packaging\/libmackie\.spec:5: naming\.package: the rpm package tools-mackie: a package of the C library mackie is libmackie\[-<part>\], libmackie\[-<part>\]-devel or mackie-<what>/);
+  assert.match(r.stderr, /debian\/control:\d+: naming\.package: the deb package mackie-dev/);
+});

@@ -11,14 +11,17 @@ package. The names it installs follow from that one name, so a consumer never ha
 | omx-contract (the base) | omx-contract | none: the include root | omx-contract, omx-contract-domain | omx-contract, contract, param |
 | omx-dsp | omx-dsp | omx-dsp/ | omx-dsp, omx-dsp-contracts, omx-dsp-tsan | omx-dsp |
 | omx-clap | omx-clap-core | omx-clap/ | omx-clap, omx-clap-lv2 | omx-clap, clap, hosting, omx-clap-scale, omx-param-contract, scan |
-| omx-panel | omx-panel | omx-panel/ | omx-panel-render, omx-panel-ui, omx-panel-window, omx-panel-store | panel, gestures |
+| omx-panel | omx-panel | omx-panel/ | omx-panel-render, omx-panel-ui, omx-panel-window, omx-panel-db | panel, gestures |
 | omx-plugins | omx-plugins | omx-plugins/ | omx-plugins | omx-plugins, omx-plugin-labels |
 | plugin-db | plugin-db | plugin-db/ | plugin-db | plugin-db, format, lv2, plugin-feature |
-| plugin-qualification-db | plugin-db-qualification | plugin-qualification-db/ | plugin-qualification-db | none |
+| plugin-qualification-db (the qualification db) | plugin-qualification-db | plugin-qualification-db/ | plugin-qualification-db | none |
 | plugin-hostd | plugin-hostd | plugin-hostd/ | plugin-hostd | plugin-hostd, machine, qualification |
 | plugin-hostd-protocol | plugin-hostd-protocol | plugin-hostd-protocol/ | plugin-hostd-protocol | plugin-hostd-protocol, estimate, host, hosting-verb, pin, probe |
-| plugin-qualify | plugin-qualify | none | none | qualify |
-| diginet | libdiginet | diginet/ | diginet, diginet-transport, diginet-emu | none |
+| plugin-qualification (the tool; its commands stay plugin-qualify, plugin-qualify-sync) | plugin-qualification | none | none | qualify |
+| diginet (C library) | libdiginet | diginet/ | diginet, diginet-transport, diginet-emu | none |
+| mackie (C library) | libmackie | mackie/ | mackie | none |
+| surface (C library) | libsurface | surface/ | surface, surface-diginet, surface-mackie | none |
+| mod-host | mod-host | mod-host/ | mod-host-protocol | none |
 | openmixer | openmixer | none | none | openmixer |
 
 ## The rules
@@ -46,6 +49,22 @@ package. The names it installs follow from that one name, so a consumer never ha
    `libomx-domain.so.0`) are the ABI's and outside this rule.
 5. **Contract directories.** Every `<contractdir>/<dir>/` is registered to exactly one module in the table: the
    package's own manifest directory and each domain it owns.
+6. **A renamed package carries its upgrade path, for one release.** The table's `renames` names each package the
+   standard renamed; the new package's rpm stanza declares `Obsoletes: <old> < %{version}-%{release}` and
+   `Provides: <old> = %{version}-%{release}`, its deb stanza `Replaces: <old> (<< ${binary:Version})` and
+   `Breaks: <old> (<< ${binary:Version})`, each with a comment that it goes in the next release (and the entry with it).
+   A pc-only rename needs none. The renames of this wave (owner 2026-11-28): the two sqlite stores speak one word,
+   db (`lib<X>-db0`/`-dev`, pc `<X>-db`, command `<X>-db`, `<X>-db-write`, `<X>-db-schema`, the base layer
+   `<X>-db-base`; the sqlite file names stay): omx-panel-store -> omx-panel-db, omx-panel-store-devel ->
+   omx-panel-db-devel, libomx-panel-store0/-dev -> libomx-panel-db0/-dev (the library libomx-panel-db.so.0),
+   omx-panel-descriptions -> omx-panel-db-base, `<omx-panel/store.h>` -> `<omx-panel/db.h>`;
+   plugin-qualification-records -> plugin-qualification-db-base; and plugin-qualify -> plugin-qualification
+   (with its language packs, and npm @openmixer/plugin-qualify -> @openmixer/plugin-qualification).
+7. **A shared C library.** A module marked `library` is its library's name without `lib` (diginet, mackie, surface)
+   and drives `include/<module>/` and `<module>.pc`; its packages keep the distribution's library naming and are never
+   renamed: deb `lib<module>[-<part>]<soversion>` and `lib<module>[-<part>]-dev`, rpm `lib<module>[-<part>]` and
+   `lib<module>[-<part>]-devel`, and the repository's other packages `<module>-<what>` (diginet-tools, surface-c24).
+   The repository may keep its `lib<module>` name.
 
 ## The checker
 
@@ -56,7 +75,7 @@ tree's tracked files: every header under an `include/` segment (test, fixture, v
 is the tree's origin (or its directory). `--installed` holds a staged include root (a `DESTDIR` after `make install`)
 to the same rules, which reaches the headers a build generates. Each name off the rule is one line,
 `<file>: <rule>: <message>`, the rules `naming.header.place`, `naming.header.word`, `naming.header.guard`, `naming.pc`,
-`naming.contract-dir` and `naming.table`, then the count per rule; exit 1 names them, 0 is a pass, 2 a usage error.
+`naming.contract-dir`, `naming.package-rename`, `naming.package` and `naming.table`, then the count per rule; exit 1 names them, 0 is a pass, 2 a usage error.
 
 ## Before the standard (red first, 2026-11-28)
 
@@ -84,9 +103,14 @@ The tracked-file scan undercounts two trees whose installed headers sit outside 
 `omx-plugins/`. Both move under `include/<module>/` with the standard. openmixer's one red is its Debian install
 naming `contract.d/3/`, the schema-major level the contract directory dropped (omx-contract 0.23.0).
 
-Not in the table, so `check-names` refuses them as no module: libmackie (`mackie/`, `libmackie.pc`), libsurface
-(`surface/`, `libsurface*.pc`) and mod-host (`mod-host/`, `mod-host-protocol.pc`) install headers and pc files too;
-their module names wait on the owner.
+libmackie, libsurface and mod-host joined the table on the owner's word (2026-11-28): mackie/mackie.h ->
+mackie/protocol.h, mackie_codec.h -> codec.h, libmackie.pc -> mackie.pc; surface/surface.h -> surface/device.h,
+surface_diginet.h -> diginet.h, surface_diginet_keys.h -> diginet_keys.h, surface_mackie.h -> mackie.h,
+libsurface*.pc -> surface*.pc; mod-host's installed headers move from src/ to include/mod-host/ (host-backend.h ->
+backend.h, host-dispatch.h -> dispatch.h, host-errors.h -> errors.h, host-scenario.h -> scenario.h, mod-host.h ->
+commands.h; protocol.h, socket.h, utils.h keep their names), mod-host-protocol.pc's Cflags -I${includedir}.
+The repositories plugin-qualify and plugin-db-qualification become plugin-qualification and plugin-qualification-db
+on GitHub (the owner's rename); every reference inside the trees already says the new names.
 
 ## Landing (one devel wave, inside out)
 

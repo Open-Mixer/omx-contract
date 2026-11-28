@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 Name: omx-contract
-Version: 0.24.2
+Version: 0.24.3
 Release: 1%{?dist}
 # the command carries ajv and its dependencies (vendor/): MIT, and BSD-3-Clause for fast-uri
 License: GPL-3.0-or-later AND MIT AND BSD-3-Clause
@@ -307,6 +307,11 @@ a floor, the lowest release whose functions it calls.
 %{_mandir}/man1/omx-domain.1*
 
 %changelog
+* Sun Nov 29 2026 Pau Aliagas <linuxnow@gmail.com> - 0.24.3-1
+- docs: no document cites an issue under the organisation's former name
+- docs: the packages are built for Fedora 45 (x86_64, aarch64) and Debian
+  trixie (amd64, arm64)
+
 * Sat Nov 28 2026 Pau Aliagas <linuxnow@gmail.com> - 0.24.2-1
 - release: a staged dispatch builds the full matrix by default, quick only
   when asked

@@ -87,3 +87,17 @@ naming `contract.d/3/`, the schema-major level the contract directory dropped (o
 Not in the table, so `check-names` refuses them as no module: libmackie (`mackie/`, `libmackie.pc`), libsurface
 (`surface/`, `libsurface*.pc`) and mod-host (`mod-host/`, `mod-host-protocol.pc`) install headers and pc files too;
 their module names wait on the owner.
+
+## Landing (one devel wave, inside out)
+
+Every move changes what a consumer spells, and no old name stays behind (no forwarding header, no alias), so the
+modules land in one devel wave, each after the layers it builds on: omx-contract, omx-dsp, plugin-hostd-protocol,
+plugin-db, omx-panel, omx-clap (omx-clap-core), plugin-qualification-db (plugin-db-qualification), plugin-hostd,
+omx-plugins, plugin-qualify, openmixer; diginet (libdiginet) and its consumer libsurface beside them. omx-contract and
+omx-dsp land together: omx-dsp's old `omxdsp/omx_contract.h` and the base's `<omx_contract.h>` shared the guard
+`OMX_CONTRACT_H`, so a new base beside an old omx-dsp drops one of the two headers without a word.
+
+Each module whose installed names change raises its version as an incompatible change: omx-contract (its headers
+leave omxcontract/, the loader's pc is omx-contract-domain, and the schema drops the renderHeader `guard` word, a
+MAJOR schema change), omx-dsp, plugin-hostd-protocol, plugin-db, omx-panel, omx-clap, plugin-hostd, omx-plugins and
+diginet. plugin-qualification-db, plugin-qualify, libsurface and openmixer change only what they ask of the others.

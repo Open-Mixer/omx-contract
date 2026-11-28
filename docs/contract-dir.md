@@ -400,7 +400,7 @@ A link may also carry its own `at`, `{ "link": "<link>", "at": "<package>@<versi
 the definition's `source.from` and no second record is kept. A `from` map's field may carry one too.
 
 A link is `<path>#<symbol>[.<field>|[<key>]]...`, the path relative to the owner's root:
-`include/omxdsp/omx_eq_design.h#OMX_EQ_LOWPASS_HANDOVER_Q_PEAK`, `include/omxdsp/omx_eq_design.h#enum omx_eq_kind`,
+`include/omx-dsp/eq_design.h#OMX_EQ_LOWPASS_HANDOVER_Q_PEAK`, `include/omx-dsp/eq_design.h#enum omx_eq_kind`,
 `src/omx_hrp_correct.c#omx_hrp_correct_plan`. A table control's link sits on its table, since the field is no item
 of its own.
 

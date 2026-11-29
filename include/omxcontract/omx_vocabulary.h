@@ -651,13 +651,16 @@
 #define OMX_PARAM_MEANINGS_WINDOW "window" ///< How long a stretch of signal a process reads or turns at once: a loudness window, a reverse reverb's swell.
 /** The source sentence (English) of OMX_PARAM_MEANINGS_WINDOW. */
 #define OMX_PARAM_MEANINGS_WINDOW_TEXT_EN "A window length."
+#define OMX_PARAM_MEANINGS_POSITION "position" ///< An element's place in its chain's run order: the elements run sorted by position, then by declared index, so every value set is a valid order.
+/** The source sentence (English) of OMX_PARAM_MEANINGS_POSITION. */
+#define OMX_PARAM_MEANINGS_POSITION_TEXT_EN "A position in the chain."
 #define OMX_PARAM_MEANINGS_UNKNOWN "unknown" ///< The plugin states no meaning: the control has no role and is bound to nothing.
 /** The source sentence (English) of OMX_PARAM_MEANINGS_UNKNOWN. */
 #define OMX_PARAM_MEANINGS_UNKNOWN_TEXT_EN "The plugin states no meaning."
 /** The number of words of PARAM_MEANINGS. */
-#define OMX_PARAM_MEANINGS_COUNT 57u
+#define OMX_PARAM_MEANINGS_COUNT 58u
 /** The words of PARAM_MEANINGS in their declared order, as a C initializer list. */
-#define OMX_PARAM_MEANINGS_INIT { "gain", "threshold", "ratio", "attack", "release", "hold", "decay", "frequency", "cutoffFrequency", "resonance", "bypass", "wetDryRatio", "delay", "enabled", "range", "knee", "hysteresis", "makeup", "lookahead", "ceiling", "output", "q", "bandwidth", "slope", "width", "drive", "tone", "rate", "depth", "feedback", "spread", "predelay", "size", "damping", "lowCut", "highCut", "shift", "fine", "sync", "division", "listen", "shape", "model", "algorithm", "mode", "type", "pingpong", "amount", "number", "balance", "link", "solo", "order", "acceleration", "dispersion", "window", "unknown" }
+#define OMX_PARAM_MEANINGS_INIT { "gain", "threshold", "ratio", "attack", "release", "hold", "decay", "frequency", "cutoffFrequency", "resonance", "bypass", "wetDryRatio", "delay", "enabled", "range", "knee", "hysteresis", "makeup", "lookahead", "ceiling", "output", "q", "bandwidth", "slope", "width", "drive", "tone", "rate", "depth", "feedback", "spread", "predelay", "size", "damping", "lowCut", "highCut", "shift", "fine", "sync", "division", "listen", "shape", "model", "algorithm", "mode", "type", "pingpong", "amount", "number", "balance", "link", "solo", "order", "acceleration", "dispersion", "window", "position", "unknown" }
 /** Expands `X(code, "word", NAME)` once per word of PARAM_MEANINGS, in order, the code being its place in the order. What a descriptor control does, its ROLE (docs/descriptors.md, "Meanings"; ruling R1 of 2026-11-24 on omx-contract#61: declare, don't infer): required on every control, a closed list, one word per meaning. Where LV2's param: vocabulary or lv2:designation has the term the word carries its name. The schema's $defs.meaning enum is these words in this order (tools/unit-enum.mjs). `unknown`: the plugin states none, and a consumer binds nothing to it. */
 #define OMX_PARAM_MEANINGS(X) \
     X(0u, "gain", GAIN) X(1u, "threshold", THRESHOLD) X(2u, "ratio", RATIO) X(3u, "attack", ATTACK) \
@@ -674,7 +677,7 @@
     X(44u, "mode", MODE) X(45u, "type", TYPE) X(46u, "pingpong", PINGPONG) X(47u, "amount", AMOUNT) \
     X(48u, "number", NUMBER) X(49u, "balance", BALANCE) X(50u, "link", LINK) X(51u, "solo", SOLO) \
     X(52u, "order", ORDER) X(53u, "acceleration", ACCELERATION) X(54u, "dispersion", DISPERSION) X(55u, "window", WINDOW) \
-    X(56u, "unknown", UNKNOWN)
+    X(56u, "position", POSITION) X(57u, "unknown", UNKNOWN)
 
 /* PARAM_FILTER_RESPONSES (contract.d/param/param.json) */
 #define OMX_PARAM_FILTER_RESPONSES_PEAKING "peaking" ///< A peaking response, a bell: a boost or a cut around a centre frequency.

@@ -980,6 +980,7 @@
         "acceleration",
         "dispersion",
         "window",
+        "position",
         "unknown"
       ],
       "x-omx-texts": {
@@ -1316,6 +1317,12 @@
         "window": {
           "text": {
             "en": "A window length."
+          },
+          "args": []
+        },
+        "position": {
+          "text": {
+            "en": "A position in the chain."
           },
           "args": []
         },

@@ -1,6 +1,6 @@
 {
   "name": "@openmixer/omx-contract",
-  "version": "0.24.3",
+  "version": "0.24.4",
   "items": {
     "STANDARD_SAMPLE_RATES": {
       "rel": "data/rates.json",
@@ -1613,6 +1613,13 @@
           "doc": "How long a stretch of signal a process reads or turns at once: a loudness window, a reverse reverb's swell.",
           "text": {
             "en": "A window length."
+          }
+        },
+        "position": {
+          "word": "position",
+          "doc": "An element's place in its chain's run order: the elements run sorted by position, then by declared index, so every value set is a valid order.",
+          "text": {
+            "en": "A position in the chain."
           }
         },
         "unknown": {

@@ -1590,6 +1590,13 @@ export const PARAM_MEANINGS = {
       "en": "A window length."
     }
   },
+  "position": {
+    "word": "position",
+    "doc": "An element's place in its chain's run order: the elements run sorted by position, then by declared index, so every value set is a valid order.",
+    "text": {
+      "en": "A position in the chain."
+    }
+  },
   "unknown": {
     "word": "unknown",
     "doc": "The plugin states no meaning: the control has no role and is bound to nothing.",
@@ -1909,6 +1916,7 @@ export const PARAM_MEANINGS_WORDS = [
   "acceleration",
   "dispersion",
   "window",
+  "position",
   "unknown"
 ];
 

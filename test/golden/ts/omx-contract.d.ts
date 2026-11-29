@@ -1506,6 +1506,13 @@ export declare const PARAM_MEANINGS: {
       readonly en: "A window length.";
     };
   };
+  readonly position: {
+    readonly word: "position";
+    readonly doc: "An element's place in its chain's run order: the elements run sorted by position, then by declared index, so every value set is a valid order.";
+    readonly text: {
+      readonly en: "A position in the chain.";
+    };
+  };
   readonly unknown: {
     readonly word: "unknown";
     readonly doc: "The plugin states no meaning: the control has no role and is bound to nothing.";
@@ -1637,7 +1644,7 @@ export declare const PARAM_UNITS_CLAP_ENCODED_WORDS: readonly ["dB", "dBFS", "ms
  * The words of PARAM_MEANINGS, in their declared order.
  * @see contract.d/param/param.json
  */
-export declare const PARAM_MEANINGS_WORDS: readonly ["gain", "threshold", "ratio", "attack", "release", "hold", "decay", "frequency", "cutoffFrequency", "resonance", "bypass", "wetDryRatio", "delay", "enabled", "range", "knee", "hysteresis", "makeup", "lookahead", "ceiling", "output", "q", "bandwidth", "slope", "width", "drive", "tone", "rate", "depth", "feedback", "spread", "predelay", "size", "damping", "lowCut", "highCut", "shift", "fine", "sync", "division", "listen", "shape", "model", "algorithm", "mode", "type", "pingpong", "amount", "number", "balance", "link", "solo", "order", "acceleration", "dispersion", "window", "unknown"];
+export declare const PARAM_MEANINGS_WORDS: readonly ["gain", "threshold", "ratio", "attack", "release", "hold", "decay", "frequency", "cutoffFrequency", "resonance", "bypass", "wetDryRatio", "delay", "enabled", "range", "knee", "hysteresis", "makeup", "lookahead", "ceiling", "output", "q", "bandwidth", "slope", "width", "drive", "tone", "rate", "depth", "feedback", "spread", "predelay", "size", "damping", "lowCut", "highCut", "shift", "fine", "sync", "division", "listen", "shape", "model", "algorithm", "mode", "type", "pingpong", "amount", "number", "balance", "link", "solo", "order", "acceleration", "dispersion", "window", "position", "unknown"];
 
 /**
  * The words of PARAM_FILTER_RESPONSES, in their declared order.

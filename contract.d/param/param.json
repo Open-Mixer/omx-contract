@@ -1407,10 +1407,17 @@
             "x-text": "A window length."
           },
           {
+            "const": "position",
+            "title": "position",
+            "description": "An element's place in its chain's run order: the elements run sorted by position, then by declared index, so every value set is a valid order.",
+            "x-code": 56,
+            "x-text": "A position in the chain."
+          },
+          {
             "const": "unknown",
             "title": "unknown",
             "description": "The plugin states no meaning: the control has no role and is bound to nothing.",
-            "x-code": 56,
+            "x-code": 57,
             "x-text": "The plugin states no meaning."
           }
         ],

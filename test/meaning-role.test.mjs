@@ -66,15 +66,27 @@ test('sabotage: a domain without bandwidth leaves the schema enum stale, and uni
 // #221: the roles omx-plugins' authored controls play and no word named (omx-plugins#208), each a word before unknown,
 // its code its place in the order (the domain is experimental: unknown's code moved, #167)
 const ADDED_221 = ['amount', 'number', 'balance', 'link', 'solo', 'order', 'acceleration', 'dispersion', 'window'];
+// #286: the words added after #221's, in order, each before unknown (omx-plugins docs/chain-order-positions.md)
+const ADDED_AFTER_221 = ['position'];
 
 test('#221: the nine words come before unknown, each code its place, and an authored control may state each', () => {
   const item = JSON.parse(readFileSync(join(ROOT, 'contract.d/param/param.json'), 'utf8')).components.schemas.PARAM_MEANINGS.oneOf;
   const words = item.map((w) => w.const);
-  assert.deepEqual(words.slice(-ADDED_221.length - 1, -1), ADDED_221);
+  assert.deepEqual(words.slice(-ADDED_221.length - ADDED_AFTER_221.length - 1, -ADDED_AFTER_221.length - 1), ADDED_221);
   item.forEach((w, i) => assert.equal(w['x-code'], i, `${w.const}: x-code ${w['x-code']}, place ${i}`));
   const doc = example('authored-omx-delay.json');
   for (const word of ADDED_221) {
     doc.controls[0].meaning = word;
     assert.deepEqual(problemsOf(doc), [], word);
   }
+});
+
+test('#286: position, an element\'s place in its chain\'s run order, comes before unknown, and an authored control may state it', () => {
+  const item = JSON.parse(readFileSync(join(ROOT, 'contract.d/param/param.json'), 'utf8')).components.schemas.PARAM_MEANINGS.oneOf;
+  const words = item.map((w) => w.const);
+  assert.deepEqual(words.slice(-ADDED_AFTER_221.length - 1), [...ADDED_AFTER_221, 'unknown']);
+  item.forEach((w, i) => assert.equal(w['x-code'], i, `${w.const}: x-code ${w['x-code']}, place ${i}`));
+  const doc = example('authored-omx-delay.json');
+  doc.controls[0].meaning = 'position';
+  assert.deepEqual(problemsOf(doc), [], 'position');
 });

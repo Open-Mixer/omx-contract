@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 Name: omx-contract
-Version: 0.25.0
+Version: 0.25.1
 Release: 1%{?dist}
 # the command carries ajv and its dependencies (vendor/): MIT, and BSD-3-Clause for fast-uri
 License: GPL-3.0-or-later AND MIT AND BSD-3-Clause
@@ -307,6 +307,11 @@ a floor, the lowest release whose functions it calls.
 %{_mandir}/man1/omx-domain.1*
 
 %changelog
+* Mon Nov 30 2026 Pau Aliagas <linuxnow@gmail.com> - 0.25.1-1
+- The override directories: lib/override-dir.mjs (./override-dir) gives the
+  layers (starter, system, user), one file per plugin, and the override
+  module's write, edit and removal (#293).
+
 * Mon Nov 30 2026 Pau Aliagas <linuxnow@gmail.com> - 0.25.0-1
 - the schema's x-omx-schema-version raised to 0.25.0: PARAM_MEANINGS gained
   position (#287), a minor the release gate's semver --schema-version

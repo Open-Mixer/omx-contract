@@ -1,3 +1,11 @@
+omx-contract (0.25.1) unstable; urgency=medium
+
+  * The override directories: lib/override-dir.mjs (./override-dir) gives
+    the layers (starter, system, user), one file per plugin, and the
+    override module's write, edit and removal (#293).
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Mon, 30 Nov 2026 23:16:20 +0100
+
 omx-contract (0.25.0) unstable; urgency=medium
 
   * the schema's x-omx-schema-version raised to 0.25.0: PARAM_MEANINGS

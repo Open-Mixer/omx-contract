@@ -1,3 +1,11 @@
+omx-contract (0.25.0) unstable; urgency=medium
+
+  * the schema's x-omx-schema-version raised to 0.25.0: PARAM_MEANINGS
+    gained position (#287), a minor the release gate's semver --schema-
+    version refused at 0.24.2 (release run 46317191000)
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Mon, 30 Nov 2026 04:04:33 +0100
+
 omx-contract (0.24.4) unstable; urgency=medium
 
   * regenerate: the generated files over omx-contract 0.24.3

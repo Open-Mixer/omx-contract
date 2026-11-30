@@ -60,6 +60,10 @@
     "./descriptor": {
       "types": "./lib/descriptor.d.mts",
       "import": "./lib/descriptor.mjs"
+    },
+    "./override-dir": {
+      "types": "./lib/override-dir.d.mts",
+      "import": "./lib/override-dir.mjs"
     }
   },
   "files": [

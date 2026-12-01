@@ -1,7 +1,8 @@
 # The naming standard
 
 Status: RULED by the owner 2026-11-28 ("I want a standard way to be decided; omx-contract is the base of all").
-The table is `naming/modules.json`; `omx-contract check-names <repo dir>` holds a tree to it.
+The table is `naming/modules.json`; `omx-contract check-names <repo dir>` holds a tree to it, and
+`omx-contract migrate-names [--check] <repo dir>` applies its renames (below, "Migrating").
 
 Every package that installs C headers, a pkg-config file or a contract directory is one **module**, named like its
 package. The names it installs follow from that one name, so a consumer never has to learn a second spelling.
@@ -112,7 +113,53 @@ commands.h; protocol.h, socket.h, utils.h keep their names), mod-host-protocol.p
 The repositories plugin-qualify and plugin-db-qualification become plugin-qualification and plugin-qualification-db
 on GitHub (the owner's rename); every reference inside the trees already says the new names.
 
+## Migrating (migrate-names, omx-contract#290)
+
+The renames are data too, in the same table: each module's `migrate` row names its header moves (`from` -> `to`,
+the include path `is` and any older spelling `was` a consumer used), its pc files (`was` -> `is`), a directory renamed
+whole (`dirs`; `omxcontract` becomes the include root, its whole-directory `%files` line the glob `omx_*.h`), other
+files, and words (a repository, an npm package, a command; a `stem` renames the names it starts too:
+`omx-panel-store-devel`, `libomx-panel-store0`). The renamed packages are the `renames` above. `keep` names the files
+no migration edits: history and the standard's own record of the old names. `migrate-names` derives the rest from the
+rules: every installed header's guard from its path (rule 3), Cflags at the include root (rule 1), the upgrade path of
+each renamed package (rule 6), a whole old directory in a packaging line as the headers it held, and the source package
+name in debian/changelog's entries.
+
+One pass, `git mv` and then one alternation over each text file, so nothing written is read again; the table is refused
+(exit 2, nothing written) when a name a migration writes contains one it replaces, or when one old spelling belongs to
+two modules, so a second run changes nothing. A tree that is no module of the table (plugin-hostd-full) is a consumer:
+it renames what it spells of the others.
+
+Dry run, 2026-12-01, over each repository's `origin/devel` (`--check`, the renames it would make), and over the base
+each `lane/naming-standard` branch was cut from, migrated and compared with that branch: after the migration every
+tree passes `check-names` and a second `--check` finds nothing. "Differ" counts the files whose bytes are not the hand
+branch's; read by sampling, they are the branches' hand edits beyond renaming (render and schema changes in
+omx-contract, generated guards in omx-plugins, reworded prose) and names the hand pass missed (openmixer's
+`<host-errors.h>`, prose `omxdsp/` paths), never a name the tool left off the standard.
+
+| Repository | renames on devel | move | include | name | pc | guard | package + upgrade path | differ from the hand branch |
+|---|---|---|---|---|---|---|---|---|
+| omx-contract | 311 | 11 | 136 | 141 | 22 | 1 | 0 | 80 |
+| omx-dsp | 2674 | 134 | 1104 | 1241 | 63 | 132 | 0 | 21 |
+| libdiginet | 333 | 9 | 77 | 210 | 29 | 8 | 0 | 18 |
+| libmackie | 150 | 3 | 22 | 110 | 14 | 1 | 0 | 11 |
+| mod-host | 81 | 8 | 49 | 15 | 1 | 8 | 0 | 6 |
+| plugin-hostd-protocol | 403 | 15 | 122 | 248 | 5 | 13 | 0 | 31 |
+| plugin-db | 242 | 5 | 43 | 188 | 4 | 2 | 0 | 22 |
+| omx-panel | 596 | 12 | 71 | 476 | 29 | 1 | 7 | 17 |
+| omx-clap-core | 538 | 19 | 217 | 274 | 18 | 10 | 0 | 23 |
+| libsurface | 256 | 7 | 47 | 147 | 54 | 1 | 0 | 16 |
+| plugin-db-qualification | 134 | 2 | 1 | 114 | 12 | 0 | 5 | 11 |
+| plugin-hostd | 239 | 2 | 160 | 53 | 23 | 1 | 0 | 9 |
+| omx-plugins | 1919 | 85 | 825 | 810 | 188 | 11 | 0 | 173 |
+| plugin-qualify | 188 | 18 | 34 | 87 | 7 | 0 | 42 | 21 |
+| plugin-hostd-full | 11 | 0 | 0 | 9 | 0 | 0 | 2 | 4 |
+| openmixer | 1077 | 0 | 593 | 307 | 173 | 0 | 4 | 105 |
+
 ## Landing (one devel wave, inside out)
+
+The wave's first line is migrate-names itself; each repository's line is then re-made from devel by it (and the hand
+edits of its `lane/naming-standard` branch that are not renames, carried over), rather than rebased by hand.
 
 Every move changes what a consumer spells, and no old name stays behind (no forwarding header, no alias), so the
 modules land in one devel wave, each after the layers it builds on: omx-contract, omx-dsp, plugin-hostd-protocol,

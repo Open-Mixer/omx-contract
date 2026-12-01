@@ -78,7 +78,8 @@
     "share/",
     "dist/ts/",
     "examples/",
-    "catalogs"
+    "catalogs",
+    "naming/"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.lib.json && tsc -p tsconfig.strict.json",

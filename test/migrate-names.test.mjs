@@ -198,3 +198,25 @@ test('a tree that is no module of the table is a consumer: it renames what it sp
   assert.equal(read(root, 'src/main.c'), '#include <omx-dsp/align.h>\n#include <omx_domain.h>\n#include "omx_tap.h"\n', 'a quoted name is the consumer\'s own file');
   assert.equal(read(root, 'consumer.spec'), 'BuildRequires: pkgconfig(omx-dsp)\nRequires: omx-dsp-db\n');
 });
+
+test('naming/modules.json: every migrate row is well formed, idempotent and unambiguous', () => {
+  const table = JSON.parse(readFileSync(join(ROOT, 'naming/modules.json'), 'utf8'));
+  assert.deepEqual(migrateTableProblems(table), []);
+  for (const k of ['naming/modules.json', 'test/check-names.test.mjs', 'test/migrate-names.test.mjs', 'docs/naming.md']) assert.ok(table.keep.includes(k), `${k} keeps the old names on purpose`);
+});
+
+test('omx-contract itself, migrated by the table, follows the naming standard, and a second run changes nothing', () => {
+  const root = join(SCRATCH, `self-${n++}`, 'omx-contract');
+  mkdirSync(root, { recursive: true });
+  // the checkout's files as a copy: the suite never writes into the checkout it runs from
+  execFileSync('sh', ['-c', 'git ls-files -z -co --exclude-standard | tar --null -T - -cf - | tar -x -C "$1"', 'sh', root], { cwd: ROOT });
+  git(root, 'init', '-q'); git(root, 'add', '-A'); git(root, 'commit', '-qm', 'self');
+  const red = omx('migrate-names', '--check', root, '--module', 'omx-contract');
+  assert.equal(red.status, 1, 'omx-contract at this commit still carries the old names');
+  const r = omx('migrate-names', root, '--module', 'omx-contract');
+  assert.equal(r.status, 0, r.stderr);
+  const names = omx('check-names', root, '--module', 'omx-contract');
+  assert.equal(names.status, 0, names.stderr);
+  const chk = omx('migrate-names', '--check', root, '--module', 'omx-contract');
+  assert.equal(chk.status, 0, chk.stderr);
+});

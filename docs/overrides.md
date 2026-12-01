@@ -55,6 +55,29 @@ returns `{ descriptor, family, answered, dropped, warnings, refused }`.
 The effective control gains `band`, `map`, `basis`, `evidence` and `corrected` beside the descriptor's words; the
 effective descriptor is a reader's view and is not itself a descriptor file.
 
+## The directories
+
+Where override files live (`override_dir`), resolved once in
+`lib/override-dir.mjs` (`@openmixer/omx-contract/override-dir`) so no consumer keeps its own path or layer order.
+
+| Layer, lowest first | Directory | Who writes it |
+|---|---|---|
+| starter | `/usr/share/omx/overrides` | a package: the starter set for popular plugins (`basis: "starter"`), never the module |
+| system | `/etc/omx/overrides` | the override module of a system service |
+| user | `$XDG_CONFIG_HOME/omx/overrides`, else `~/.config/omx/overrides` | the override module of a user's console |
+
+A configured `override_dir` (a flag, then a config key, then the default) replaces the writable directory of its scope
+and is the top layer. One file per plugin, `<format>/<id, URI-encoded>.json` (`overrideFile`), so an LV2 URI is one name.
+
+- `overrideDirs({ scope, env, home, overrideDir })` gives `{ layers, writable }`.
+- `resolveOverride(descriptor, plugin, layers, opts)` is `applyOverride` over the plugin's files in those layers, with the
+  files it read (`sources`). A file that does not parse is refused whole like one that fails the schema.
+- `writeOverride(dir, file)` is the module's create and its edit: a file that fails the schema is refused whole with its
+  problems and nothing is written; a missing directory is made `0700`; the file is replaced in one rename.
+- `removeOverride(dir, plugin)` removes the plugin's file and says whether there was one.
+
+`test/override-dir.test.mjs` holds the defaults above equal to the code's.
+
 ## Codes
 
 | Code | When | Effect |

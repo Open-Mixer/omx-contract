@@ -1,6 +1,6 @@
 {
   "name": "@openmixer/omx-contract",
-  "version": "0.25.0",
+  "version": "0.25.1",
   "description": "The OpenMixer declarations as data: a JSON Schema, the data, and one CLI that renders them into C, TypeScript and JSON",
   "type": "module",
   "license": "GPL-3.0-or-later",
@@ -60,6 +60,10 @@
     "./descriptor": {
       "types": "./lib/descriptor.d.mts",
       "import": "./lib/descriptor.mjs"
+    },
+    "./override-dir": {
+      "types": "./lib/override-dir.d.mts",
+      "import": "./lib/override-dir.mjs"
     }
   },
   "files": [

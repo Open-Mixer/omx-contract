@@ -32,6 +32,34 @@ export interface NamingModule {
   library?: boolean;
   pc: string[];
   contractDirs: string[];
+  /** the renames the standard makes to this module, applied by migrate-names (src/lib/naming-migrate.mts) */
+  migrate?: NamingMigrate;
+}
+
+/**
+ * One module's renames as data (docs/naming.md, "Migrating"): what `omx-contract migrate-names` applies, in the module's
+ * own tree (the moves, the guards, the upgrade path) and in every tree that spells its names (the spellings).
+ */
+export interface NamingMigrate {
+  /**
+   * A header: `from` -> `to` in the module's tree (git mv); its include path `is` (default: what follows `to`'s last
+   * include/), spelled before as `was` (default: what followed `from`'s last include/), and as `from` by its own tree.
+   */
+  headers?: { from?: string; to?: string; is?: string; was?: string[] }[];
+  /** a pkg-config file `from` -> `to`, its name `was` -> `is` wherever pkg-config is asked for it */
+  pc?: { from?: string; to?: string; was: string; is: string }[];
+  /**
+   * an include or data directory `was` -> `is` ('' for the include root) as a path segment, everywhere; a directory
+   * that becomes the include root, named whole at a line's end (a %files line), becomes `glob`, the files it held
+   */
+  dirs?: { was: string; is: string; glob?: string }[];
+  /** any other file `from` -> `to` in the module's tree */
+  files?: { from: string; to: string }[];
+  /**
+   * a word `was` -> `is`, everywhere (a repository, an npm package, a command), never inside a longer name; a `stem`
+   * renames the names it starts too (omx-panel-store-devel, libomx-panel-store0)
+   */
+  words?: { was: string; is: string; stem?: boolean }[];
 }
 
 export interface NamingRename {
@@ -44,6 +72,8 @@ export interface NamingRename {
 export interface NamingTable {
   modules: NamingModule[];
   renames?: { packages: NamingRename[] };
+  /** files migrate-names never edits in any tree: history and the standard's own record of the old names */
+  keep?: string[];
 }
 
 export interface NamingProblem {
@@ -139,12 +169,12 @@ export function tableProblems(table: NamingTable, file = 'naming/modules.json'):
 }
 
 /** Path segments under which a header, a pc file or a contract directory is a test's, never installed. */
-const NOT_INSTALLED = new Set(['test', 'tests', 'fixtures', 'testdata', 'golden', 'vendor', 'third_party', 'node_modules', 'fuzz', 'examples', 'build', 'dist', 'archive']);
+export const NOT_INSTALLED = new Set(['test', 'tests', 'fixtures', 'testdata', 'golden', 'vendor', 'third_party', 'node_modules', 'fuzz', 'examples', 'build', 'dist', 'archive']);
 
-const installable = (rel: string): boolean => !rel.split('/').slice(0, -1).some((s) => NOT_INSTALLED.has(s));
+export const installable = (rel: string): boolean => !rel.split('/').slice(0, -1).some((s) => NOT_INSTALLED.has(s));
 
 /** The files of a tree: the tracked ones of a git work tree, else every file under it. */
-function treeFiles(root: string): string[] {
+export function treeFiles(root: string): string[] {
   try {
     const out = execFileSync('git', ['-C', root, 'ls-files', '-z'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 1 << 28 });
     return out.split('\0').filter(Boolean).filter((f) => existsSync(join(root, f)));
@@ -188,14 +218,14 @@ export function headerGuard(text: string): string | undefined {
 }
 
 /** The include path of a tracked header under an include/ segment (what follows the last include/), or undefined. */
-function includePathOf(rel: string): string | undefined {
+export function includePathOf(rel: string): string | undefined {
   const parts = rel.split('/');
   const at = parts.lastIndexOf('include');
   return at < 0 ? undefined : parts.slice(at + 1).join('/');
 }
 
 /** Where a module's include path must start: '' for the base (no directory), `<module>/` for any other. */
-const placeOk = (m: NamingModule, inc: string): boolean => (m.base ? !inc.includes('/') : inc.startsWith(`${m.module}/`) && inc.length > m.module.length + 1);
+export const placeOk = (m: NamingModule, inc: string): boolean => (m.base ? !inc.includes('/') : inc.startsWith(`${m.module}/`) && inc.length > m.module.length + 1);
 
 const placeRule = (m: NamingModule): string => (m.base ? 'the base installs its headers straight into the include root, no directory' : `${m.module} installs its headers only under include/${m.module}/`);
 
@@ -280,7 +310,7 @@ export function checkNames(root: string, table: NamingTable, m: NamingModule): N
 }
 
 /** The lines of one package's stanza in an RPM spec (the main package by Name, a subpackage by %package), or undefined. */
-function specStanza(text: string, pkg: string): string | undefined {
+export function specStanza(text: string, pkg: string): string | undefined {
   const head = text.split(/^%changelog/m)[0];
   const name = /^Name:\s*(\S+)\s*$/m.exec(head)?.[1];
   const sections = head.split(/^(?=%(?:package|description|prep|build|install|check|files)\b)/m);
@@ -293,12 +323,12 @@ function specStanza(text: string, pkg: string): string | undefined {
 }
 
 /** The fields of one binary package's stanza in a Debian control file, or undefined. */
-function debStanza(text: string, pkg: string): string | undefined {
+export function debStanza(text: string, pkg: string): string | undefined {
   return text.split(/\n\s*\n/).find((st) => new RegExp(`^Package:\\s*${pkg.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`, 'm').test(st));
 }
 
 /** A relation field of a stanza names `old` (a whole package name). */
-function fieldNames(stanza: string, field: string, old: string): boolean {
+export function fieldNames(stanza: string, field: string, old: string): boolean {
   const esc = old.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   // a deb field's value runs over its continuation lines
   const re = new RegExp(`^${field}:((?:.*)(?:\\n[ \\t].*)*)$`, 'gm');

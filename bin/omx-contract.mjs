@@ -13,6 +13,7 @@
  *   omx-contract translate [--check] [--lang <xx>] [--owner <tree> | <input> --catalogs <dir> | --source <file> --catalogs <dir>] [--package <name>] [--model <alias>]
  *   omx-contract units --check <path>...                       every unit an owner's JSON states is a PARAM_UNITS symbol
  *   omx-contract check-names <repo dir> [--module <m>] [--installed <includedir>]   the naming standard (docs/naming.md)
+ *   omx-contract migrate-names [--check] <repo dir> [--module <m>]   the standard's renames, applied (docs/naming.md)
  *
  * <input> is `--data <dir>` (the bundled data/ by default), or a contract directory (docs/contract-dir.md):
  * `--contract-dir <dir>`, or `--installed` ($OMX_CONTRACT_PATH, else pkg-config), each with `--needs
@@ -39,6 +40,7 @@ import { catalogKeys, catalogProblems } from '../lib/catalog.mjs';
 import { admit, catalogText, releaseProblems, toMake } from '../lib/translate.mjs';
 import { placeholdersOf } from '../lib/placeholders.mjs';
 import { checkInstalled, checkNames, moduleOfTree, tableProblems } from '../lib/naming.mjs';
+import { migrateNames, migrateTableProblems } from '../lib/naming-migrate.mjs';
 import { renderC } from '../render/c.mjs';
 import { domainCodesC } from '../render/codes.mjs';
 import { renderLv2 } from '../render/hints.mjs';
@@ -867,7 +869,7 @@ function cmdCheckNames(argv) {
   const tablePath = resolve(opt(argv, '--table') ?? NAMING_TABLE);
   let table;
   try { table = JSON.parse(readFileSync(tablePath, 'utf8')); } catch (e) { throw new Usage(`check-names: ${tablePath}: ${e.message}`); }
-  const problems = tableProblems(table, tablePath);
+  const problems = [...tableProblems(table, tablePath), ...migrateTableProblems(table, tablePath)];
   const m = moduleOfTree(root, table, opt(argv, '--module'));
   if (!m) {
     console.error(`omx-contract check-names: ${root} is no module of ${tablePath}${opt(argv, '--module') ? ` (--module ${opt(argv, '--module')})` : ''}: name it with --module, or register it`);
@@ -885,6 +887,53 @@ function cmdCheckNames(argv) {
   return 0;
 }
 
+/**
+ * `migrate-names [--check] <repo dir>`: the naming standard's renames (docs/naming.md), read from the table check-names
+ * reads, applied to the tree in one pass (`git mv` and in-place edits); idempotent. `--check` writes nothing, lists
+ * each rename it would make (`<file>: <kind>: <old> -> <new>`) and exits 1 when any is left.
+ */
+function cmdMigrateNames(argv) {
+  const args = [];
+  for (let i = 1; i < argv.length; i++) {
+    if (argv[i] === '--module' || argv[i] === '--table') i++;
+    else if (argv[i] !== '--check') args.push(argv[i]);
+  }
+  if (args.length !== 1) throw new Usage('migrate-names takes one tree: <repo dir>');
+  const root = resolve(args[0]);
+  if (!existsSync(root) || !statSync(root).isDirectory()) throw new Usage(`migrate-names: ${args[0]} is not a directory`);
+  const tablePath = resolve(opt(argv, '--table') ?? NAMING_TABLE);
+  let table;
+  try { table = JSON.parse(readFileSync(tablePath, 'utf8')); } catch (e) { throw new Usage(`migrate-names: ${tablePath}: ${e.message}`); }
+  const bad = [...tableProblems(table, tablePath), ...migrateTableProblems(table, tablePath)];
+  if (bad.length) {
+    for (const p of bad) console.error(`${p.file}: ${p.rule}: ${p.message}`);
+    console.error(`omx-contract migrate-names: the table has ${bad.length} problems: nothing migrated`);
+    return 2;
+  }
+  // a tree that is no module of the table is a consumer: it renames what it spells of the others, nothing of its own
+  const named = opt(argv, '--module');
+  const m = moduleOfTree(root, table, named) ?? (named === undefined ? { module: basename(root), repo: basename(root), pc: [], contractDirs: [] } : undefined);
+  if (!m) {
+    console.error(`omx-contract migrate-names: --module ${named} is no module of ${tablePath}`);
+    return 2;
+  }
+  const check = argv.includes('--check');
+  const changes = migrateNames(root, table, m, check);
+  const counts = new Map();
+  for (const c of changes) counts.set(c.kind, (counts.get(c.kind) ?? 0) + 1);
+  const tally = [...counts].map(([k, n]) => `${k} ${n}`).join(', ');
+  const conflicts = changes.filter((c) => c.kind === 'conflict');
+  if (check) {
+    for (const c of changes) console.error(`${c.file}: ${c.kind}: ${c.detail}`);
+    if (changes.length) { console.error(`omx-contract migrate-names --check: ${m.module}: ${changes.length} renames left (${tally})`); return 1; }
+    console.log(`omx-contract migrate-names --check: ${m.module}: nothing left to rename`);
+    return 0;
+  }
+  for (const c of conflicts) console.error(`${c.file}: ${c.kind}: ${c.detail}`);
+  console.log(`omx-contract migrate-names: ${m.module}: ${changes.length - conflicts.length} renames made${tally ? ` (${tally})` : ''}`);
+  return conflicts.length ? 1 : 0;
+}
+
 const USAGE = `usage: omx-contract validate [<input>] [--catalogs <dir>]
        omx-contract domain check <new.json> <committed.json>
        omx-contract fmt [--check] [<input>]
@@ -894,10 +943,11 @@ const USAGE = `usage: omx-contract validate [<input>] [--catalogs <dir>]
        omx-contract translate [--check] [--lang <xx>] [--owner <tree> | <input> --catalogs <dir> | --source <file> --catalogs <dir>] [--package <name>] [--model <alias>] [--batch <n>]
        omx-contract units --check <path>...
        omx-contract check-names <repo dir> [--module <m>] [--installed <includedir>] [--table <modules.json>]
+       omx-contract migrate-names [--check] <repo dir> [--module <m>] [--table <modules.json>]
   <input>: --data <dir> | --contract-dir <dir> | --installed, a contract directory with [--needs <package>@'>= x.y.z']... [--json]`;
 
 export function main(argv) {
-  const cmds = { validate: cmdValidate, domain: cmdDomain, fmt: cmdFmt, render: cmdRender, semver: cmdSemver, links: cmdLinks, translate: cmdTranslate, units: cmdUnits, 'check-names': cmdCheckNames };
+  const cmds = { validate: cmdValidate, domain: cmdDomain, fmt: cmdFmt, render: cmdRender, semver: cmdSemver, links: cmdLinks, translate: cmdTranslate, units: cmdUnits, 'check-names': cmdCheckNames, 'migrate-names': cmdMigrateNames };
   const fail = (e) => {
     if (e instanceof Usage) { console.error(`omx-contract: ${e.message}\n${USAGE}`); return 2; }
     if (e instanceof ContractRefusal) {

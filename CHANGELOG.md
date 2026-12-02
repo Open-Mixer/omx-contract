@@ -4,6 +4,10 @@ The releases are in `debian/changelog` and `packaging/omx-contract.spec`. `Unrel
 
 ## Unreleased
 
+- publish.yml runs only when dispatched (#296): a tag alone never publishes npm. The
+  organisation's npm-publish playbook dispatches it at the release tag with `dry-run=false`; the workflow_run trigger on
+  release is gone. A real publish runs only at a v* tag ref, after the step that finds the tag's successful release run
+  at its commit and reads every promote job of it as success. test/release-promote holds it, with sabotage arms.
 - RESOURCE_HINTS names a second CLAP carrier, the factory `org.openmixer.resource-hints-factory.draft/0`
   (`extension.clapFactory`, required by the schema): `omx_resource_hints.h` renders `OMX_CLAP_RESOURCE_HINTS_FACTORY_ID_DRAFT`
   and `omx_clap_resource_hints_factory_t`, whose `get(factory, plugin_id, sample_rate, hints)` (main thread, as `create_plugin` is for an adapter over a shared description world) a host reads from a plugin's

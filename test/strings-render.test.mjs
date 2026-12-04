@@ -42,31 +42,32 @@ function texts({ units, ids, drop = [] } = {}) {
   return out;
 }
 const render = (t) => renderC(resolveData(loadData(DATA, t)), { pkg: 'acme' });
-const header = (t, path = 'acme_unit_ids.h') => render(t).find((f) => f.path === path)?.text;
+const header = (t, path = 'acme/unit_ids.h') => render(t).find((f) => f.path === path)?.text;
 const refusal = (t) => { try { render(t); } catch (e) { return e.message; } return undefined; };
 const problems = (t) => validateData(loadData(DATA, t)).map((p) => `${p.item}:${p.rule}:${p.message}`);
 
 test('the strings section renders the golden header byte for byte, each row naming a define of the sibling header', () => {
   const h = header(texts());
   assert.equal(h, readFileSync(GOLDEN, 'utf8'));
-  assert.equal(header(texts(), 'acme_units.h'), readFileSync(UNITS_GOLDEN, 'utf8'), 'the units header holds its own numbers rows only');
+  assert.equal(header(texts(), 'acme/units.h'), readFileSync(UNITS_GOLDEN, 'utf8'), 'the units header holds its own numbers rows only');
   assert.match(h, /^ {4}X\(ACME_UNIT_DB_PER_OCT, "dbPerOct", "dBPerOct"\)$/m, 'constCase: dbPerOct is DB_PER_OCT');
   assert.match(h, /^ {4}X\(ACME_UNIT_SEMITONE12_TET, "semitone12TET", "st"\) \\$/m);
-  const units = header(texts(), 'acme_units.h');
-  for (const [, name] of h.matchAll(/X\((ACME_UNIT_\w+),/g)) assert.match(units, new RegExp(`^#define ${name} \\d+u `, 'm'), `${name} is a define of acme_units.h`);
+  const units = header(texts(), 'acme/units.h');
+  for (const [, name] of h.matchAll(/X\((ACME_UNIT_\w+),/g)) assert.match(units, new RegExp(`^#define ${name} \\d+u `, 'm'), `${name} is a define of acme/units.h`);
 });
 
 test('the string sheet is valid in its data form, and the numbers render does not take it', () => {
   assert.deepEqual(problems(texts()), []);
-  assert.doesNotMatch(header(texts(), 'acme_units.h'), /dBPerOct/);
+  assert.doesNotMatch(header(texts(), 'acme/units.h'), /dBPerOct/);
 });
 
 test('a C reader joins the two headers through the row (the code define is the first argument)', { skip: spawnSync('cc', ['--version']).status !== 0 && 'no C compiler' }, () => {
   const dir = mkdtempSync(join(tmpdir(), 'omx-strings-c-'));
   try {
-    for (const f of render(texts()).filter((x) => x.path.startsWith('acme_unit'))) writeFileSync(join(dir, f.path), f.text);
-    writeFileSync(join(dir, 'reader.c'), `#include "acme_units.h"
-#include "acme_unit_ids.h"
+    mkdirSync(join(dir, 'acme'));
+    for (const f of render(texts()).filter((x) => x.path.startsWith('acme/unit'))) writeFileSync(join(dir, f.path), f.text);
+    writeFileSync(join(dir, 'reader.c'), `#include "acme/units.h"
+#include "acme/unit_ids.h"
 static const char *unit_id(unsigned code)
 {
 #define X(code_define, token, id) if (code == (code_define)) return id;
@@ -76,7 +77,7 @@ static const char *unit_id(unsigned code)
 }
 int main(void) { const char *a = unit_id(260u), *b = unit_id(14u); return a && b && a[0] == 'd' && a[2] == 'P' && b[0] == 'p' && !unit_id(999u) ? 0 : 1; }
 `);
-    const cc = spawnSync('cc', ['-std=c11', '-Wall', '-Wextra', '-Werror', '-nostdinc', join(dir, 'reader.c'), '-o', join(dir, 'reader')], { encoding: 'utf8' });
+    const cc = spawnSync('cc', ['-std=c11', '-Wall', '-Wextra', '-Werror', '-nostdinc', '-I', dir, join(dir, 'reader.c'), '-o', join(dir, 'reader')], { encoding: 'utf8' });
     assert.equal(cc.status, 0, cc.stderr);
     assert.equal(spawnSync(join(dir, 'reader')).status, 0);
   } finally {
@@ -120,9 +121,9 @@ test('the root form: one domain, its root x-render declaring both headers (the i
     const out = join(dir, 'out');
     const r = cli('render', '--target', 'c', '--contract-dir', root, '--package', 'acme', '--with-domain', dom, '--out', out);
     assert.equal(r.status, 0, r.stderr);
-    assert.equal(readFileSync(join(out, 'acme_unit_ids.h'), 'utf8'), readFileSync(GOLDEN, 'utf8'));
+    assert.equal(readFileSync(join(out, 'acme/unit_ids.h'), 'utf8'), readFileSync(GOLDEN, 'utf8'));
     // the units header holds its own numbers rows only, byte for byte as the data form renders it: no string reaches it
-    assert.equal(readFileSync(join(out, 'acme_units.h'), 'utf8'), readFileSync(UNITS_GOLDEN, 'utf8'));
+    assert.equal(readFileSync(join(out, 'acme/units.h'), 'utf8'), readFileSync(UNITS_GOLDEN, 'utf8'));
     // validate still refuses a key the domain format does not hold (an item-level x-render is no word of it)
     const bad = rootFormDomain();
     bad.components.schemas.ACME_UNIT_IDS['x-render'] = bad['x-render'];
@@ -137,22 +138,22 @@ test('the root form: one domain, its root x-render declaring both headers (the i
 
 test('sabotage: a field the sibling sheet does not name is refused by name', () => {
   const planted = texts({ ids: (d) => { d.ACME_UNIT_IDS.value.planted = 'dB'; } });
-  assert.match(refusal(planted), /^acme_unit_ids\.h: ACME_UNIT_IDS\.planted: no field of ACME_UNITS, the sheet of acme_units\.h \(numbers\.prefix ACME_UNIT_\): the row would name no define$/);
-  assert.ok(problems(planted).some((p) => p.includes('render-c:acme_unit_ids.h: ACME_UNIT_IDS.planted: no field of ACME_UNITS')));
+  assert.match(refusal(planted), /^acme\/unit_ids\.h: ACME_UNIT_IDS\.planted: no field of ACME_UNITS, the sheet of acme\/units\.h \(numbers\.prefix ACME_UNIT_\): the row would name no define$/);
+  assert.ok(problems(planted).some((p) => p.includes('render-c:acme/unit_ids.h: ACME_UNIT_IDS.planted: no field of ACME_UNITS')));
   // a field the sibling's numbers section omits renders no define either
   assert.match(refusal(texts({ ids: (d) => { d.ACME_UNIT_IDS.value.legacyRaw = 'none'; } })), /ACME_UNIT_IDS\.legacyRaw: no field of ACME_UNITS/);
 });
 
 test('sabotage: a value that is no PARAM_UNITS const (a key, a symbol, an unknown word) is refused by name', () => {
   for (const v of ['db', '%', 'decibel']) {
-    assert.equal(refusal(texts({ ids: (d) => { d.ACME_UNIT_IDS.value.db = v; } })), `acme_unit_ids.h: ACME_UNIT_IDS.db: ${JSON.stringify(v)} is no const of PARAM_UNITS, a standard unit id`);
+    assert.equal(refusal(texts({ ids: (d) => { d.ACME_UNIT_IDS.value.db = v; } })), `acme/unit_ids.h: ACME_UNIT_IDS.db: ${JSON.stringify(v)} is no const of PARAM_UNITS, a standard unit id`);
   }
 });
 
 test('sabotage: a read without the sibling header or without PARAM_UNITS is refused by name, never rendered unchecked', () => {
-  assert.match(refusal(texts({ drop: [UNITS] })), /^acme_unit_ids\.h: a strings section, and no other header of its package has numbers\.prefix ACME_UNIT_/);
+  assert.match(refusal(texts({ drop: [UNITS] })), /^acme\/unit_ids\.h: a strings section, and no other header of its package has numbers\.prefix ACME_UNIT_/);
   assert.match(refusal(texts({ units: (d) => { d.render.c[0].numbers.prefix = 'ACME_CODE_'; } })), /no other header of its package has numbers\.prefix ACME_UNIT_/);
-  assert.match(refusal(texts({ drop: ['param/param.json'] })), /^acme_unit_ids\.h: a strings section, and the read holds no PARAM_UNITS/);
+  assert.match(refusal(texts({ drop: ['param/param.json'] })), /^acme\/unit_ids\.h: a strings section, and the read holds no PARAM_UNITS/);
 });
 
 test('sabotage: a numbers sheet whose fields are refs into the string sheet is no string sheet: refused as not a finite number', () => {
@@ -160,7 +161,7 @@ test('sabotage: a numbers sheet whose fields are refs into the string sheet is n
   const refs = texts({ units: (d) => { const ids = fixture('acme-unit-ids.json').ACME_UNIT_IDS.value;
     // every field a ref, so the resolved sheet is all strings: only the declared value tells it from a string sheet
     d.ACME_UNITS.value = Object.fromEntries(Object.keys(ids).map((f) => [f, { ref: `ACME_UNIT_IDS.${f}` }])); } });
-  assert.equal(refusal(refs), 'acme_units.h: ACME_UNITS.none is not a finite number');
+  assert.equal(refusal(refs), 'acme/units.h: ACME_UNITS.none is not a finite number');
   const out = problems(refs);
   assert.ok(out.includes('ACME_UNITS:finite:ACME_UNITS.db resolves to "dB"') && out.includes('ACME_UNITS:finite:ACME_UNITS.dbPerOct resolves to "dBPerOct"'), out.join('\n'));
   // the declared string sheet itself is still a string sheet, and the strings render does not take the refs sheet
@@ -169,7 +170,7 @@ test('sabotage: a numbers sheet whose fields are refs into the string sheet is n
 
 test('sabotage: a numbers header that reaches the string sheet (scope package on the units header) is refused as not a finite number', () => {
   const t = texts({ units: (d) => { d.render.c[0].scope = 'package'; } });
-  assert.match(refusal(t), /^acme_units\.h: ACME_UNIT_IDS\.\w+ is not a finite number$/);
+  assert.match(refusal(t), /^acme\/units\.h: ACME_UNIT_IDS\.\w+ is not a finite number$/);
 });
 
 test('sabotage: a sheet that mixes numbers and strings, or nests a string, is refused by the schema', () => {

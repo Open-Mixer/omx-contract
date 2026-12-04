@@ -1,0 +1,210 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
+// The naming standard (docs/naming.md, owner ruling 2026-11-28) and its checker, `omx-contract check-names <repo dir>`:
+// a tree that follows every rule passes, and each rule broken once (a sabotage per rule) is refused by its name.
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { after, test } from 'node:test';
+import { guardOf, repeatedWord, tableProblems } from '../lib/naming.mjs';
+import { ROOT } from './helpers.mjs';
+
+const SCRATCH = mkdtempSync(join(tmpdir(), 'omx-check-names-'));
+after(() => rmSync(SCRATCH, { recursive: true, force: true }));
+const cli = (...a) => spawnSync(process.execPath, [join(ROOT, 'bin/omx-contract.mjs'), 'check-names', ...a], { encoding: 'utf8' });
+let n = 0;
+
+const TABLE = {
+  modules: [
+    { module: 'omx-contract', repo: 'omx-contract', base: true, pc: ['omx-contract', 'omx-contract-domain'], contractDirs: ['omx-contract', 'contract'] },
+    { module: 'omx-dsp', repo: 'omx-dsp', pc: ['omx-dsp', 'omx-dsp-tsan'], contractDirs: ['omx-dsp'] },
+  ],
+};
+
+const guarded = (inc) => `#ifndef ${guardOf(inc)}\n#define ${guardOf(inc)}\n#endif\n`;
+
+/** A tree (no git: every file is read) holding `files` ({ path: text }), with the table beside it; its root. */
+function tree(files, table = TABLE) {
+  const root = join(SCRATCH, `t-${n++}`, 'omx-dsp');
+  for (const [p, text] of Object.entries(files)) {
+    mkdirSync(dirname(join(root, p)), { recursive: true });
+    writeFileSync(join(root, p), text);
+  }
+  const t = join(root, '..', 'modules.json');
+  writeFileSync(t, JSON.stringify(table));
+  return { root, table: t };
+}
+
+/** The good omx-dsp tree: a header in include/omx-dsp/ guarded by its path, a registered pc, its own contract dir. */
+const GOOD = {
+  'include/omx-dsp/laws.h': guarded('omx-dsp/laws.h'),
+  'include/omx-dsp/fx/face.h': guarded('omx-dsp/fx/face.h'),
+  'omx-dsp.pc.in': 'Name: omx-dsp\n',
+  'contract.d/omx-dsp/omx-dsp.json': '{}\n',
+  'packaging/omx-dsp.spec': '%description\nheaders in %{_includedir}/omxdsp, named in prose\n%files devel\n%{_includedir}/omx-dsp/\n%{_libdir}/pkgconfig/omx-dsp.pc\n%{omx_contract_dir}/omx-dsp/\n',
+  'test/fixtures/include/stray.h': 'a test header is never installed\n',
+};
+
+const run = (files, ...extra) => {
+  const t = tree(files);
+  return cli(t.root, '--table', t.table, ...extra);
+};
+
+test('the guard is the include path uppercased, every other character an underscore', () => {
+  assert.equal(guardOf('omx_contract.h'), 'OMX_CONTRACT_H');
+  assert.equal(guardOf('omx-dsp/laws.h'), 'OMX_DSP_LAWS_H');
+  assert.equal(guardOf('plugin-hostd-protocol/host_verbs.h'), 'PLUGIN_HOSTD_PROTOCOL_HOST_VERBS_H');
+});
+
+test('a repeated word: seen before, a plural of one seen, or two seen run together', () => {
+  assert.equal(repeatedWord('omx-dsp/laws.h'), undefined);
+  assert.equal(repeatedWord('omx_contract_codes.h'), undefined);
+  assert.equal(repeatedWord('omx-dsp/omx_dsp_laws.h'), 'omx');
+  assert.equal(repeatedWord('omx-contract/omx_contract.h'), 'omx');
+  assert.equal(repeatedWord('omx-plugins/plugin_param.h'), 'plugin');
+  assert.equal(repeatedWord('omx-dsp/omxdsp.h'), 'omxdsp');
+  assert.equal(repeatedWord('omx-dsp/fx/fx_face.h'), 'fx');
+  assert.equal(repeatedWord('omx-panel/codes.h'), undefined);
+});
+
+test('the table refuses a pc name off the rule, a contract directory of two modules and a second base', () => {
+  assert.deepEqual(tableProblems(TABLE), []);
+  const bad = structuredClone(TABLE);
+  bad.modules[1].pc.push('omxdsp');
+  bad.modules[1].contractDirs.push('contract');
+  bad.modules[1].base = true;
+  const msgs = tableProblems(bad).map((p) => p.message).join('\n');
+  assert.match(msgs, /2 base modules/);
+  assert.match(msgs, /the pkg-config name omxdsp is neither omx-dsp nor omx-dsp-<part>/);
+  assert.match(msgs, /the contract directory contract\/ is owned by omx-contract and by omx-dsp/);
+});
+
+test('the shipped table follows its own rule', () => {
+  assert.deepEqual(tableProblems(JSON.parse(readFileSync(join(ROOT, 'naming/modules.json'), 'utf8'))), []);
+});
+
+test('a tree that follows every rule passes', () => {
+  const r = run(GOOD);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /omx-dsp: every header, pkg-config file and contract directory follows the naming standard/);
+});
+
+test('sabotage, rule 1: a header outside include/<module>/ is refused, in the tree and in the packaging', () => {
+  const r = run({ ...GOOD, 'include/omxdsp/biquad.h': guarded('omxdsp/biquad.h'), 'include/flat.h': guarded('flat.h') });
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /include\/omxdsp\/biquad\.h: naming\.header\.place: <omxdsp\/biquad\.h>: omx-dsp installs its headers only under include\/omx-dsp\//);
+  assert.match(r.stderr, /include\/flat\.h: naming\.header\.place: <flat\.h>/);
+  const s = run({ ...GOOD, 'debian/libomx-dsp-dev.install': 'usr/include/omxdsp\n' });
+  assert.match(s.stderr, /debian\/libomx-dsp-dev\.install:1: naming\.header\.place: installs usr\/include\/omxdsp/);
+  const spec = run({ ...GOOD, 'packaging/omx-dsp.spec': `${GOOD['packaging/omx-dsp.spec']}%{_includedir}/omxdsp/\n` });
+  assert.match(spec.stderr, /packaging\/omx-dsp\.spec:7: naming\.header\.place: installs %\{_includedir\}\/omxdsp\//);
+  // another module's directory is named as that module's
+  const other = run({ ...GOOD, 'include/omx-contract/x.h': guarded('omx-contract/x.h') });
+  assert.match(other.stderr, /include\/omx-contract\/ is omx-contract's/);
+});
+
+test('sabotage, rule 1 for the base: a base header in a directory is refused, one at the root passes', () => {
+  const base = (files) => {
+    const t = tree(files);
+    return cli(t.root, '--table', t.table, '--module', 'omx-contract');
+  };
+  assert.equal(base({ 'include/omx_contract.h': guarded('omx_contract.h'), 'omx-contract-domain.pc.in': '' }).status, 0);
+  const r = base({ 'include/omxcontract/omx_contract.h': guarded('omxcontract/omx_contract.h') });
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /naming\.header\.place: <omxcontract\/omx_contract\.h>: the base installs its headers straight into the include root/);
+});
+
+test('sabotage, rule 2: a header name repeating a word of its path is refused', () => {
+  const r = run({ ...GOOD, 'include/omx-dsp/omx_biquad.h': guarded('omx-dsp/omx_biquad.h') });
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /include\/omx-dsp\/omx_biquad\.h: naming\.header\.word: <omx-dsp\/omx_biquad\.h> repeats the word omx/);
+});
+
+test('sabotage, rule 3: a guard that is not the path, #pragma once and no guard are refused', () => {
+  const r = run({ ...GOOD, 'include/omx-dsp/laws.h': '#ifndef OMXDSP_LAWS_H\n#define OMXDSP_LAWS_H\n#endif\n', 'include/omx-dsp/once.h': '#pragma once\n', 'include/omx-dsp/bare.h': 'int x;\n' });
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /<omx-dsp\/laws\.h> is guarded by OMXDSP_LAWS_H, not OMX_DSP_LAWS_H, its path/);
+  assert.match(r.stderr, /<omx-dsp\/once\.h> is guarded by #pragma once, not OMX_DSP_ONCE_H/);
+  assert.match(r.stderr, /<omx-dsp\/bare\.h> is guarded by nothing, not OMX_DSP_BARE_H/);
+});
+
+test('sabotage, rule 4: a pc name off the rule, or one not registered, is refused', () => {
+  const r = run({ ...GOOD, 'omxdsp.pc.in': '', 'omx-dsp-extra.pc.in': '' });
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /omxdsp\.pc\.in: naming\.pc: omxdsp\.pc is neither omx-dsp\.pc nor omx-dsp-<part>\.pc/);
+  assert.match(r.stderr, /omx-dsp-extra\.pc\.in: naming\.pc: omx-dsp-extra\.pc is not registered to omx-dsp/);
+  const spec = run({ ...GOOD, 'packaging/omx-dsp.spec': `${GOOD['packaging/omx-dsp.spec']}%{_libdir}/pkgconfig/omxdsp.pc\n` });
+  assert.match(spec.stderr, /packaging\/omx-dsp\.spec:7: naming\.pc: omxdsp\.pc is neither/);
+});
+
+test('sabotage, rule 5: a contract directory owned by another module, or by none, is refused', () => {
+  const r = run({ ...GOOD, 'contract.d/contract/contract.json': '{}', 'contract.d/stray/stray.json': '{}' });
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /contract\.d\/contract\/: naming\.contract-dir: the contract directory contract\/ is omx-contract's, not omx-dsp's/);
+  assert.match(r.stderr, /contract\.d\/stray\/: naming\.contract-dir: the contract directory stray\/ is registered to no module/);
+  const spec = run({ ...GOOD, 'packaging/omx-dsp.spec': `${GOOD['packaging/omx-dsp.spec']}%{omx_contract_dir}/stray/\n` });
+  assert.match(spec.stderr, /packaging\/omx-dsp\.spec:7: naming\.contract-dir: the contract directory stray\/ is registered to no module/);
+});
+
+test('--installed holds a staged include root to the rule', () => {
+  const t = tree(GOOD);
+  const inc = join(SCRATCH, `inst-${n++}`);
+  mkdirSync(join(inc, 'omx-dsp'), { recursive: true });
+  writeFileSync(join(inc, 'omx-dsp/vocabulary.h'), guarded('omx-dsp/vocabulary.h'));
+  assert.equal(cli(t.root, '--table', t.table, '--installed', inc).status, 0);
+  writeFileSync(join(inc, 'omx-dsp/omx_dsp_vocabulary.h'), guarded('omx_dsp_vocabulary.h'));
+  const r = cli(t.root, '--table', t.table, '--installed', inc);
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /naming\.header\.word: <omx-dsp\/omx_dsp_vocabulary\.h> repeats the word omx/);
+  assert.match(r.stderr, /naming\.header\.guard: <omx-dsp\/omx_dsp_vocabulary\.h> is guarded by OMX_DSP_VOCABULARY_H, not OMX_DSP_OMX_DSP_VOCABULARY_H/);
+});
+
+test('a tree that is no module of the table is refused, and a usage error exits 2', () => {
+  const t = tree(GOOD);
+  assert.equal(cli(t.root, '--table', t.table, '--module', 'nobody').status, 1);
+  assert.equal(cli().status, 2);
+  assert.equal(cli(join(SCRATCH, 'missing')).status, 2);
+});
+
+test('omx-contract itself follows the naming standard', () => {
+  const r = cli(ROOT);
+  assert.equal(r.status, 0, r.stderr);
+});
+
+test('sabotage, rule 6: a renamed package without its upgrade path is refused, rpm and deb', () => {
+  const table = { ...TABLE, renames: { packages: [
+    { module: 'omx-dsp', kind: 'rpm', old: 'omx-dsp-old', new: 'omx-dsp-new' },
+    { module: 'omx-dsp', kind: 'deb', old: 'libomx-dsp-old0', new: 'libomx-dsp-new0' },
+  ] } };
+  const spec = (extra) => `Name: omx-dsp\nSummary: s\n%package -n omx-dsp-new\nSummary: t\n${extra}%description -n omx-dsp-new\nx\n%files\n%{_includedir}/omx-dsp/\n`;
+  const control = (extra) => `Source: omx-dsp\n\nPackage: libomx-dsp-new0\nArchitecture: any\n${extra}Description: d\n x\n`;
+  const good = { ...GOOD, 'packaging/omx-dsp.spec': spec('Obsoletes: omx-dsp-old < %{version}-%{release}\nProvides: omx-dsp-old = %{version}-%{release}\n'),
+    'debian/control': control('Breaks: other (<< 1), libomx-dsp-old0 (<< ${binary:Version})\nReplaces: libomx-dsp-old0 (<< ${binary:Version})\n') };
+  const t = tree(good, table);
+  assert.equal(cli(t.root, '--table', t.table).status, 0, cli(t.root, '--table', t.table).stderr);
+  const bad = tree({ ...good, 'packaging/omx-dsp.spec': spec('Provides: omx-dsp-old = %{version}-%{release}\n'), 'debian/control': control('Replaces: libomx-dsp-old0 (<< ${binary:Version})\n') }, table);
+  const r = cli(bad.root, '--table', bad.table);
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /packaging\/omx-dsp\.spec: naming\.package-rename: omx-dsp-new \(was omx-dsp-old\) declares no Obsoletes: omx-dsp-old/);
+  assert.match(r.stderr, /debian\/control: naming\.package-rename: libomx-dsp-new0 \(was libomx-dsp-old0\) declares no Breaks: libomx-dsp-old0/);
+  // a package the table names that the packaging lacks is refused too
+  const none = tree({ ...GOOD }, table);
+  assert.match(cli(none.root, '--table', none.table).stderr, /no rpm package omx-dsp-new, the new name of omx-dsp-old/);
+});
+
+test('rule 7: a C library keeps the distribution\'s package names; anything else is refused (sabotage)', () => {
+  const table = { modules: [...TABLE.modules, { module: 'mackie', repo: 'libmackie', library: true, pc: ['mackie'], contractDirs: [] }] };
+  const files = (spec, control) => ({ 'include/mackie/codec.h': guarded('mackie/codec.h'), 'mackie.pc.in': '', 'packaging/libmackie.spec': spec, 'debian/control': control });
+  const spec = 'Name: libmackie\nSummary: s\n%package devel\nSummary: d\n%package -n mackie-tools\nSummary: t\n%files\n';
+  const control = 'Source: libmackie\n\nPackage: libmackie0\nDescription: x\n\nPackage: libmackie-dev\nDescription: x\n\nPackage: mackie-tools\nDescription: x\n';
+  const good = tree(files(spec, control), table);
+  const g = cli(good.root, '--table', good.table, '--module', 'mackie');
+  assert.equal(g.status, 0, g.stderr);
+  const bad = tree(files(spec.replace('%package -n mackie-tools', '%package -n tools-mackie'), control.replace('Package: libmackie-dev', 'Package: mackie-dev')), table);
+  const r = cli(bad.root, '--table', bad.table, '--module', 'mackie');
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /packaging\/libmackie\.spec:5: naming\.package: the rpm package tools-mackie: a package of the C library mackie is libmackie\[-<part>\], libmackie\[-<part>\]-devel or mackie-<what>/);
+  assert.match(r.stderr, /debian\/control:\d+: naming\.package: the deb package mackie-dev/);
+});

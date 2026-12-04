@@ -111,7 +111,7 @@ test('rendered from the installed directory: the C header, the package header (c
   const root = installed();
   const resolved = resolveData(loadContractDir({ dir: root }));
   const c = renderC(resolved);
-  const whole = c.find((f) => f.path === 'omxcontract/omx_host_verbs.h');
+  const whole = c.find((f) => f.path === 'omx_host_verbs.h');
   assert.ok(whole, 'the whole read renders omx_host_verbs.h');
   assert.equal(whole.text, readFileSync(join(GOLDEN, 'omx_host_verbs.h'), 'utf8'));
   for (const [macro, value] of [['OMX_VERB_TRACK_INFO', '"track_info"'], ['OMX_VERB_TRACK_INFO_FMT', '"track_info %i %s %s ..."'],
@@ -123,7 +123,7 @@ test('rendered from the installed directory: the C header, the package header (c
   assert.equal(quiet(() => main(['render', '--target', 'c', '--package', PKG, '--contract-dir', root, '--out', join(GOLDEN, 'c'), '--check'])), 0);
   const out = join(SCRATCH, `pkg-${n++}`);
   assert.equal(quiet(() => main(['render', '--target', 'c', '--package', PKG, '--contract-dir', root, '--out', out])), 0);
-  assert.deepEqual(readdirSync(out).sort(), ['verbs_fixture_host_verbs.h', 'verbs_fixture_vocabulary.h']);
+  assert.deepEqual(readdirSync(out, { recursive: true }).sort(), ['verbs-fixture', 'verbs-fixture/host.h', 'verbs-fixture/vocabulary.h']);
   // omx-contract's own data declares no verb, so its committed renders carry no verbs header
   assert.ok(!renderC(resolveData(loadData(DATA))).some((f) => f.path.endsWith('host_verbs.h')));
   const ts = renderTs(resolved).find((f) => f.path === 'omx-contract.js');
@@ -143,7 +143,7 @@ test('the committed headers compile together, and the run-time table answers wha
   if (spawnSync('cc', ['--version']).status !== 0) { t.skip('no cc'); return; }
   const src = join(SCRATCH, `t-${n++}.c`);
   writeFileSync(src, `#include "omx_host_verbs.h"
-#include "c/verbs_fixture_host_verbs.h"
+#include "c/verbs-fixture/host.h"
 #include <stdio.h>
 int main(void) {
   if (omx_host_verb_level(OMX_VERB_CHAIN, OMX_HOST_VERB_HOST_OMX_CLAP_HOST) != OMX_HOST_VERB_REQUIRED) return 1;

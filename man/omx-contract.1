@@ -7,6 +7,13 @@ omx-contract \- validate, format and render the OpenMixer declarations
 .B omx-contract validate
 .RI [ input ]
 .br
+.B omx-contract check-names
+.I repo-dir
+.RB [ \-\-module
+.IR module ]
+.RB [ \-\-installed
+.IR includedir ]
+.br
 .B omx-contract fmt
 .RB [ \-\-check ]
 .RI [ input ]
@@ -165,6 +172,22 @@ of a map of units, and each lookup value of a map row whose word is a unit word.
 Which keys and words are unit-valued is read from the schema. An owner runs it
 over its own data in its own CI (docs/unit-gate.md). A path that
 is absent, a file that is no JSON, or files that state no unit exit 2.
+.TP
+.B check-names
+Hold a source tree to the naming standard (docs/naming.md), its modules read
+from naming/modules.json: the base installs its headers straight into the
+include root and every other module only under include/<module>/; no word of a
+header's include path repeats; the include guard is the include path,
+uppercased, every other character an underscore; pkg-config files are
+<module>.pc or <module>\-<part>.pc and registered; every contract directory a
+tree carries or installs is registered to it. The tree's tracked headers under
+include/, its pc files, its contract.d/ and what its RPM %files and Debian
+.install files install are read. The module is
+.BR \-\-module ,
+else the table row named like the tree's origin.
+.B \-\-installed
+holds a staged include root to the same rule. One line per name off the rule,
+then the count per rule.
 .SH EXIT STATUS
 0 is a pass, 1 a failure naming what failed, and 2 a usage or environment
 error, which is never a pass. A refusal of the contract directory reader

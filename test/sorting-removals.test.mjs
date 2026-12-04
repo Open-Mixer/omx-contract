@@ -28,7 +28,7 @@ const ROWS = {
 };
 const GONE = Object.values(ROWS).flat();
 const hasCc = () => spawnSync('cc', ['--version']).status === 0;
-const RENDERS = ['include/omxcontract/omx_contract_limits.h', 'include/omxcontract/omx_vocabulary.h', 'share/omx-contract/omx-contract.json', 'share/omx-contract/omx-vocabulary.schema.json', 'test/golden/ts/omx-contract.d.ts', 'test/golden/ts/omx-contract.js'];
+const RENDERS = ['include/omx_contract.h', 'include/omx_vocabulary.h', 'share/omx-contract/omx-contract.json', 'share/omx-contract/omx-vocabulary.schema.json', 'test/golden/ts/omx-contract.d.ts', 'test/golden/ts/omx-contract.js'];
 const LANGS = ['ca', 'de', 'es', 'fr', 'it', 'pt'];
 
 /** The name `n` as a whole name (CLAP_PLUGIN_FEATURE_ANALYZER, a CLAP term, is no PLUGIN_FEATURE_ANALYZER; OMX_READOUT_RATE_HZ is READOUT_RATE_HZ). */
@@ -114,24 +114,24 @@ test('the omx-clap package names: no old package spelling outside the release hi
 test('V23d: OMX_PARAM_CONTRACT_UNITS, data/param-contract.json and omx_param_units.h are gone, and nothing installs the header', () => {
   assert.ok(!loadData(DATA).items.has('OMX_PARAM_CONTRACT_UNITS'));
   assert.ok(!existsSync(join(DATA, 'param-contract.json')));
-  assert.ok(!existsSync(join(ROOT, 'include/omxcontract/omx_param_units.h')));
+  assert.ok(!existsSync(join(ROOT, 'include/omx_param_units.h')));
   for (const f of ['Makefile', 'debian/libomx-contract-dev.install', 'packaging/omx-contract.spec']) {
     const text = readFileSync(join(ROOT, f), 'utf8').split('%changelog')[0];
     assert.ok(!text.includes('omx_param_units.h'), `${f} names omx_param_units.h`);
   }
 });
 
-test('V23d: a consumer that includes omxcontract/omx_param_units.h fails to build, naming the header', { skip: !hasCc() && 'no C compiler' }, () => {
+test('V23d: a consumer that includes omx_param_units.h fails to build, naming the header', { skip: !hasCc() && 'no C compiler' }, () => {
   const dir = mkdtempSync(join(tmpdir(), 'omx-v23d-'));
   try {
     // -nostdinc: only this tree's include/ is searched, never a header an older release installed on the build host
     const cc = (name) => spawnSync('cc', ['-std=c11', '-nostdinc', '-fsyntax-only', '-I', join(ROOT, 'include'), join(dir, name)], { encoding: 'utf8' });
-    writeFileSync(join(dir, 'consumer.c'), '#include <omxcontract/omx_vocabulary.h>\n#include <omxcontract/omx_param_units.h>\nint main(void) { return (int)OMX_CLAP_UNIT_DB; }\n');
+    writeFileSync(join(dir, 'consumer.c'), '#include <omx_vocabulary.h>\n#include <omx_param_units.h>\nint main(void) { return (int)OMX_CLAP_UNIT_DB; }\n');
     const r = cc('consumer.c');
     assert.notEqual(r.status, 0, 'the old header still builds');
-    assert.match(r.stderr, /omxcontract\/omx_param_units\.h/);
+    assert.match(r.stderr, /omx_param_units\.h/);
     // positive control: the same consumer without the old header builds
-    writeFileSync(join(dir, 'ok.c'), '#include <omxcontract/omx_vocabulary.h>\nint main(void) { return OMX_PARAM_UNITS_COUNT > 0u ? 0 : 1; }\n');
+    writeFileSync(join(dir, 'ok.c'), '#include <omx_vocabulary.h>\nint main(void) { return OMX_PARAM_UNITS_COUNT > 0u ? 0 : 1; }\n');
     const ok = cc('ok.c');
     assert.equal(ok.status, 0, ok.stderr);
   } finally {

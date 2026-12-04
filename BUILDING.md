@@ -8,10 +8,10 @@ a C compiler to check the header, and jansson (`jansson-devel`, `libjansson-dev`
 | RPM | deb | Holds | Needs at run time |
 |---|---|---|---|
 | omx-contract-data (noarch) | omx-contract-data (Architecture: all) | what a reader reads at run time: `/usr/share/omx-contract/contract.d/omx-contract/`, the JSON Schema, the resolved json render, the vocabulary's schema fragment and the resource hints' Turtle | nothing |
-| omx-contract-devel | libomx-contract-dev | what a build reads: the C render under `/usr/include/omxcontract`, `omx-contract.pc`, `install-contract-dir.sh` | omx-contract-data |
+| omx-contract-devel | libomx-contract-dev | what a build reads: the C render under `/usr/include`, `omx-contract.pc`, `install-contract-dir.sh` | omx-contract-data |
 | omx-contract | omx-contract | the command, its vendored npm packages and its man page | node, omx-contract-data |
 | libomx-domain (arch) | libomx-domain0 (Architecture: any) | the C loader of a contract domain, `libomx-domain.so.0` | jansson |
-| libomx-domain-devel (arch) | libomx-domain-dev (Architecture: any) | what a build on the loader reads: `omx_domain.h`, `omx_contract_codes.h`, `libomx-domain.pc`, the ABI list `abi/libomx-domain.abi`, the `omx-domain` command and its man page | the library at a floor, jansson-devel |
+| libomx-domain-devel (arch) | libomx-domain-dev (Architecture: any) | what a build on the loader reads: `omx_domain.h`, `omx_contract_codes.h`, `omx-contract-domain.pc`, the ABI list `abi/libomx-domain.abi`, the `omx-domain` command and its man page | the library at a floor, jansson-devel |
 
 The RPM omx-contract is arch-dependent because one spec builds the loader beside it; its content is the command and is the same on every architecture. The paths are the ones every release installed, so no reader changes. A program that reads the contract directory or
 the json render at run time requires omx-contract-data, never the development package; every other owner ships its
@@ -57,7 +57,7 @@ bin/omx-contract.mjs         the CLI
 man/omx-contract.1           its man page
 vendor/                      the CLI's runtime dependencies, the npm tarballs package-lock.json pins (test/vendor.test.mjs)
 render/                      the c, ts and json renderers
-include/omxcontract/         the committed c render (what omx-contract-devel installs)
+include/         the committed c render (what omx-contract-devel installs)
 share/omx-contract/          the committed json render (resolved data, what omx-contract-data installs)
 test/                        schema, semantic checks, goldens, perturbation, semver, round trip
   fixtures/owners-2.14.0/    omx-clap-core's hosting file at its 2.14.0 bytes, less the two codes 3.0.0 removed, until omx-clap-core carries its own proof (#192)

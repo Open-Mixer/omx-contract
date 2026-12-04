@@ -13,6 +13,6 @@ contractdir=@CONTRACTDIR@
 clidir=@CLIDIR@
 
 Name: omx-contract
-Description: The Open-Mixer declarations as data, rendered as C headers (omxcontract/)
+Description: The Open-Mixer declarations as data, rendered as C headers ()
 Version: @VERSION@
 Cflags: -I${includedir}

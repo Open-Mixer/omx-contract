@@ -3,7 +3,7 @@
 /**
  * The split of a contract-limits render (render/c.mjs) by owner: the ONE render of a consumer's
  * declarations, cut by membership in the INSTALLED owners' C headers. Each owner header (omx-contract's own
- * `<omxcontract/omx_contract_limits.h>`, omx-dsp's `<omxdsp/omxdsp_definitions.h>`) is re-rendered unit by
+ * `<omx_contract.h>`, omx-dsp's `<omx-dsp/definitions.h>`) is re-rendered unit by
  * unit, and every unit no owner carries goes to the consumer's own header.
  *
  * A UNIT is what one definition spells: a `#define OMX_<NAME> <value>` line, a stage's law array, or a
@@ -21,16 +21,16 @@
  */
 
 /** omx-contract's header inside its include directory. */
-export const CONTRACT_HEADER = 'omxcontract/omx_contract_limits.h';
+export const CONTRACT_HEADER = 'omx_contract.h';
 
 /** omx-dsp's definitions header inside its include directory. */
-export const DSP_DEFINITIONS_HEADER = 'omxdsp/omxdsp_definitions.h';
+export const DSP_DEFINITIONS_HEADER = 'omx-dsp/definitions.h';
 
 /** The path every message names for a change to an owner's definition, by owner. */
 export const OWNER_PATHS = {
   'omx-contract': 'change it in Open-Mixer/omx-contract\'s data, release omx-contract, then raise the omx-contract ' +
     'floor the consumer\'s packaging declares (and the owners built against it), in that order',
-  'omx-dsp': 'change it in Open-Mixer/omx-dsp\'s data (its definitions, rendered as omxdsp/omxdsp_definitions.h), ' +
+  'omx-dsp': 'change it in Open-Mixer/omx-dsp\'s data (its definitions, rendered as omx-dsp/definitions.h), ' +
     'release omx-dsp, then raise the omxdsp floor the consumer\'s packaging declares, in that order',
 };
 

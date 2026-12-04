@@ -65,10 +65,10 @@ test('(a) unitWords and descriptorUnitWords, the schema\'s $defs.unit and $defs.
 });
 
 test('(a) the committed renders carry the golden words: the scales enum, a define per unit and per dimension', () => {
-  const limits = readFileSync(join(ROOT, 'include/omxcontract/omx_contract_limits.h'), 'utf8');
+  const limits = readFileSync(join(ROOT, 'include/omx_contract.h'), 'utf8');
   assert.match(limits, /OMX_PARAM_SCALES_LINEAR = 0,[^\n]*\n {2}OMX_PARAM_SCALES_LOG = 1,[^\n]*\n {2}OMX_PARAM_SCALES_STEPPED = 2,/);
   assert.match(limits, /#define OMX_PARAM_SCALES_DEFAULT OMX_PARAM_SCALES_LINEAR/);
-  const vocab = readFileSync(join(ROOT, 'include/omxcontract/omx_vocabulary.h'), 'utf8');
+  const vocab = readFileSync(join(ROOT, 'include/omx_vocabulary.h'), 'utf8');
   // OMX_PARAM_UNITS_CLAP_ENCODED_* are the defines of the words item PARAM_UNITS_CLAP_ENCODED (V23d B2), not of PARAM_UNITS
   const defines = [...vocab.matchAll(/^#define OMX_PARAM_UNITS_(\w+) "([^"]*)"/gm)].filter((m) => !m[1].endsWith('_TEXT_EN') && !m[1].startsWith('CLAP_ENCODED_')).map((m) => [m[1], m[2]]);
   assert.deepEqual(defines, GOLDEN.map((g) => [upperSnake(g.key), g.word]));
@@ -116,8 +116,8 @@ test('(c) sabotage: a domain without log and dBu: the scales lack log, the rende
     assert.deepEqual(ids, ['linear', 'stepped'], 'the descriptor check reads its scales from the domain');
     const out = join(dir, 'out');
     execFileSync(process.execPath, [join(dir, 'bin/omx-contract.mjs'), 'render', '--target', 'c', '--out', out], { encoding: 'utf8', cwd: dir });
-    assert.ok(!readFileSync(join(out, 'omxcontract/omx_contract_limits.h'), 'utf8').includes('OMX_PARAM_SCALES_LOG'), 'the render reads the scales from the domain');
-    assert.ok(!readFileSync(join(out, 'omxcontract/omx_vocabulary.h'), 'utf8').includes('OMX_PARAM_UNITS_DBU '), 'the render reads the units from the domain');
+    assert.ok(!readFileSync(join(out, 'omx_contract.h'), 'utf8').includes('OMX_PARAM_SCALES_LOG'), 'the render reads the scales from the domain');
+    assert.ok(!readFileSync(join(out, 'omx_vocabulary.h'), 'utf8').includes('OMX_PARAM_UNITS_DBU '), 'the render reads the units from the domain');
     const r = spawnSync(process.execPath, [join(dir, 'tools/unit-enum.mjs'), '--check', '--root', dir], { encoding: 'utf8' });
     assert.equal(r.status, 1, 'unit-enum reads the units from the domain');
     assert.match(r.stderr, /\$defs\.descriptorUnit/);
@@ -127,7 +127,7 @@ test('(c) sabotage: a domain without log and dBu: the scales lack log, the rende
 
 // The meaning of each scale, as plugin-hostd-protocol's tools/param-scales-gen.py reads it (the word's `description`,
 // first letter lowered, no final stop) into the rows of PHD_PARAM_SCALES. The meanings were protocol.h's own before the
-// sorting pass moved the item (include/plugin-hostd/protocol.h at 710a745^, lines 1068-1071); a move carries every field.
+// sorting pass moved the item (include/plugin-hostd-protocol/surface.h at 710a745^, lines 1068-1071); a move carries every field.
 const SCALE_MEANINGS = [
   ['linear', 'The value is linear in position.'],
   ['log', 'The value is geometric in position; both bounds are positive.'],

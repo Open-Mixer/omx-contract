@@ -381,10 +381,10 @@ test('a refusal stops the whole read: the CLI prints the code first, as JSON wit
 test('the schema words: requires is a sorted list of names, source a closed object of links; both validate in data/ too', () => {
   const probs = (doc, rel = 'data/x.json') => [...new Set(fileProblems({ rel, text: '', doc }).map((p) => `${p.item}:${p.rule}`))];
   const base = { $schema: '../schema/omx-contract.schema.json' };
-  const link = 'include/omxdsp/omx_eq_design.h#OMX_EQ_LOWPASS_HANDOVER_Q_PEAK';
+  const link = 'include/omx-dsp/eq_design.h#OMX_EQ_LOWPASS_HANDOVER_Q_PEAK';
   assert.deepEqual(probs({ ...base, requires: ['omx-dsp'], source: { impl: link }, A: scalar(1, { source: { from: link, impl: [link, 'src/a.c#omx_a_plan'] } }) }), []);
   assert.deepEqual(probs({ ...base, A: scalar(1, { source: { from: { max: link }, impl: link, at: 'openmixer@6ee8a9b' } }) }), []);
-  assert.deepEqual(probs({ ...base, A: scalar(1, { source: { impl: 'include/omxdsp/omx_eq_design.h#enum omx_eq_kind' } }) }), []);
+  assert.deepEqual(probs({ ...base, A: scalar(1, { source: { impl: 'include/omx-dsp/eq_design.h#enum omx_eq_kind' } }) }), []);
   assert.deepEqual(probs({ ...base, A: scalar(1, { source: { impl: 'src/x.h#omx_hrp_family_search[guitar].maxVoices' } }) }), []);
   assert.deepEqual(probs({ ...base, requires: { 'omx-dsp': '>= 0.21.0' } }), ['requires:schema'], 'a map of floors');
   assert.deepEqual(probs({ ...base, requires: [] }), ['requires:schema'], 'an empty list: absent is the one form');
@@ -421,7 +421,7 @@ test('the codes are the contract domain\'s: its item holds every code once, vali
   assert.equal(new Set(codes).size, codes.length);
   assert.ok(codes.every((c) => /^contract\.[a-z]+\.[a-z-]+$/.test(c)));
   assert.equal(loadData(DATA).items.has('CONTRACT_CODES'), false);
-  assert.ok(!readFileSync(join(ROOT, 'include/omxcontract/omx_contract_limits.h'), 'utf8').includes('contract.dir.absent'));
+  assert.ok(!readFileSync(join(ROOT, 'include/omx_contract.h'), 'utf8').includes('contract.dir.absent'));
 });
 
 test('a scanned plugin descriptor is no declaration: contract.origin.misplaced, the whole read', () => {

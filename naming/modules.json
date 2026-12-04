@@ -1,0 +1,318 @@
+{
+ "description": "The naming standard as data (docs/naming.md): one module per package, the include directory it installs its headers under (none for the base), the pkg-config names it installs and the contract directories (<contractdir>/<dir>/) it owns. `omx-contract check-names <repo dir>` reads this table.",
+ "modules": [
+  {
+   "module": "omx-contract",
+   "repo": "omx-contract",
+   "base": true,
+   "pc": [
+    "omx-contract",
+    "omx-contract-domain"
+   ],
+   "contractDirs": [
+    "omx-contract",
+    "contract",
+    "param"
+   ]
+  },
+  {
+   "module": "omx-dsp",
+   "repo": "omx-dsp",
+   "pc": [
+    "omx-dsp",
+    "omx-dsp-contracts",
+    "omx-dsp-tsan"
+   ],
+   "contractDirs": [
+    "omx-dsp"
+   ]
+  },
+  {
+   "module": "omx-clap",
+   "repo": "omx-clap-core",
+   "pc": [
+    "omx-clap",
+    "omx-clap-lv2"
+   ],
+   "contractDirs": [
+    "omx-clap",
+    "clap",
+    "hosting",
+    "omx-clap-scale",
+    "omx-param-contract",
+    "scan"
+   ]
+  },
+  {
+   "module": "omx-panel",
+   "repo": "omx-panel",
+   "pc": [
+    "omx-panel-render",
+    "omx-panel-ui",
+    "omx-panel-window",
+    "omx-panel-db"
+   ],
+   "contractDirs": [
+    "panel",
+    "gestures"
+   ]
+  },
+  {
+   "module": "omx-plugins",
+   "repo": "omx-plugins",
+   "pc": [
+    "omx-plugins"
+   ],
+   "contractDirs": [
+    "omx-plugins",
+    "omx-plugin-labels"
+   ]
+  },
+  {
+   "module": "plugin-db",
+   "repo": "plugin-db",
+   "pc": [
+    "plugin-db"
+   ],
+   "contractDirs": [
+    "plugin-db",
+    "format",
+    "lv2",
+    "plugin-feature"
+   ]
+  },
+  {
+   "module": "plugin-qualification-db",
+   "repo": "plugin-qualification-db",
+   "pc": [
+    "plugin-qualification-db"
+   ],
+   "contractDirs": []
+  },
+  {
+   "module": "plugin-hostd",
+   "repo": "plugin-hostd",
+   "pc": [
+    "plugin-hostd"
+   ],
+   "contractDirs": [
+    "plugin-hostd",
+    "machine",
+    "qualification"
+   ]
+  },
+  {
+   "module": "plugin-hostd-protocol",
+   "repo": "plugin-hostd-protocol",
+   "pc": [
+    "plugin-hostd-protocol"
+   ],
+   "contractDirs": [
+    "plugin-hostd-protocol",
+    "estimate",
+    "host",
+    "hosting-verb",
+    "pin",
+    "probe"
+   ]
+  },
+  {
+   "module": "plugin-qualification",
+   "repo": "plugin-qualification",
+   "pc": [],
+   "contractDirs": [
+    "qualify"
+   ]
+  },
+  {
+   "module": "diginet",
+   "repo": "libdiginet",
+   "pc": [
+    "diginet",
+    "diginet-transport",
+    "diginet-emu"
+   ],
+   "contractDirs": [],
+   "library": true
+  },
+  {
+   "module": "mackie",
+   "repo": "libmackie",
+   "pc": [
+    "mackie"
+   ],
+   "contractDirs": [],
+   "library": true
+  },
+  {
+   "module": "surface",
+   "repo": "libsurface",
+   "pc": [
+    "surface",
+    "surface-diginet",
+    "surface-mackie"
+   ],
+   "contractDirs": [],
+   "library": true
+  },
+  {
+   "module": "mod-host",
+   "repo": "mod-host",
+   "pc": [
+    "mod-host-protocol"
+   ],
+   "contractDirs": []
+  },
+  {
+   "module": "openmixer",
+   "repo": "openmixer",
+   "pc": [],
+   "contractDirs": [
+    "openmixer"
+   ]
+  }
+ ],
+ "renames": {
+  "description": "Packages renamed by the naming standard (owner 2026-11-28): for ONE release each new package carries the upgrade path from its old name, rpm Obsoletes and Provides, deb Replaces and Breaks; check-names holds the new package's stanza to it. The entries go with the next release.",
+  "packages": [
+   {
+    "module": "omx-panel",
+    "kind": "rpm",
+    "old": "omx-panel-store",
+    "new": "omx-panel-db"
+   },
+   {
+    "module": "omx-panel",
+    "kind": "rpm",
+    "old": "omx-panel-store-devel",
+    "new": "omx-panel-db-devel"
+   },
+   {
+    "module": "omx-panel",
+    "kind": "rpm",
+    "old": "omx-panel-descriptions",
+    "new": "omx-panel-db-base"
+   },
+   {
+    "module": "omx-panel",
+    "kind": "deb",
+    "old": "libomx-panel-store0",
+    "new": "libomx-panel-db0"
+   },
+   {
+    "module": "omx-panel",
+    "kind": "deb",
+    "old": "libomx-panel-store-dev",
+    "new": "libomx-panel-db-dev"
+   },
+   {
+    "module": "omx-panel",
+    "kind": "deb",
+    "old": "omx-panel-store",
+    "new": "omx-panel-db"
+   },
+   {
+    "module": "omx-panel",
+    "kind": "deb",
+    "old": "omx-panel-descriptions",
+    "new": "omx-panel-db-base"
+   },
+   {
+    "module": "plugin-qualification-db",
+    "kind": "rpm",
+    "old": "plugin-qualification-records",
+    "new": "plugin-qualification-db-base"
+   },
+   {
+    "module": "plugin-qualification-db",
+    "kind": "deb",
+    "old": "plugin-qualification-records",
+    "new": "plugin-qualification-db-base"
+   },
+   {
+    "module": "plugin-qualification",
+    "kind": "rpm",
+    "old": "plugin-qualify",
+    "new": "plugin-qualification"
+   },
+   {
+    "module": "plugin-qualification",
+    "kind": "deb",
+    "old": "plugin-qualify",
+    "new": "plugin-qualification"
+   },
+   {
+    "module": "plugin-qualification",
+    "kind": "rpm",
+    "old": "plugin-qualify-langpack-ca",
+    "new": "plugin-qualification-langpack-ca"
+   },
+   {
+    "module": "plugin-qualification",
+    "kind": "rpm",
+    "old": "plugin-qualify-langpack-es",
+    "new": "plugin-qualification-langpack-es"
+   },
+   {
+    "module": "plugin-qualification",
+    "kind": "rpm",
+    "old": "plugin-qualify-langpack-fr",
+    "new": "plugin-qualification-langpack-fr"
+   },
+   {
+    "module": "plugin-qualification",
+    "kind": "rpm",
+    "old": "plugin-qualify-langpack-de",
+    "new": "plugin-qualification-langpack-de"
+   },
+   {
+    "module": "plugin-qualification",
+    "kind": "rpm",
+    "old": "plugin-qualify-langpack-it",
+    "new": "plugin-qualification-langpack-it"
+   },
+   {
+    "module": "plugin-qualification",
+    "kind": "rpm",
+    "old": "plugin-qualify-langpack-pt",
+    "new": "plugin-qualification-langpack-pt"
+   },
+   {
+    "module": "plugin-qualification",
+    "kind": "deb",
+    "old": "plugin-qualify-l10n-ca",
+    "new": "plugin-qualification-l10n-ca"
+   },
+   {
+    "module": "plugin-qualification",
+    "kind": "deb",
+    "old": "plugin-qualify-l10n-es",
+    "new": "plugin-qualification-l10n-es"
+   },
+   {
+    "module": "plugin-qualification",
+    "kind": "deb",
+    "old": "plugin-qualify-l10n-fr",
+    "new": "plugin-qualification-l10n-fr"
+   },
+   {
+    "module": "plugin-qualification",
+    "kind": "deb",
+    "old": "plugin-qualify-l10n-de",
+    "new": "plugin-qualification-l10n-de"
+   },
+   {
+    "module": "plugin-qualification",
+    "kind": "deb",
+    "old": "plugin-qualify-l10n-it",
+    "new": "plugin-qualification-l10n-it"
+   },
+   {
+    "module": "plugin-qualification",
+    "kind": "deb",
+    "old": "plugin-qualify-l10n-pt",
+    "new": "plugin-qualification-l10n-pt"
+   }
+  ]
+ }
+}

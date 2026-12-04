@@ -11,15 +11,17 @@ import { domainDataFiles, domainStem } from '../lib/domain.mjs';
 import { packageItems } from '../lib/data.mjs';
 import { constCase, wordMacro } from './vocabulary.mjs';
 import { doxyLine } from './c/c-literals.mjs';
+import { BASE_MODULE, guardOf, headerPath } from '../lib/naming.mjs';
 
 /**
  * The codes header of the domain `domain`, `[{ path, text }]`, empty when no item is marked. `marked` maps each marked
  * item to `{ xmacro }`, as the reader of the domain returns it.
  */
-export function domainCodesC(resolved, domain, marked) {
+export function domainCodesC(resolved, domain, marked, owner = BASE_MODULE) {
   const items = [...packageItems(resolved, domain).values()].filter((r) => r.kind === 'words' && marked.has(r.name));
   if (!items.length) return [];
-  const guard = `OMX_${constCase(domainStem(domain))}_CODES_H`;
+  const path = domainCodesHeader(domain, owner);
+  const guard = guardOf(path);
   const blocks = items.map((r) => {
     const names = Object.keys(r.value);
     const lines = [`/* ${r.name} */`, ...names.map((n, i) => `#define ${wordMacro(r.name, n)} ${i}u`), `#define OMX_${r.name}_COUNT ${names.length}u`];
@@ -44,17 +46,25 @@ ${blocks.join('\n\n')}
 
 #endif /* ${guard} */
 `;
-  return [{ path: `${domainStem(domain)}_codes.h`, text }];
+  return [{ path, text }];
 }
 
 /**
- * The C header of CONTRACT_CODES (the `contract` domain, contract.d/contract/contract.json): `omxcontract/omx_contract_codes.h`. A code's
+ * The include path of a domain's codes header (docs/naming.md), under its owner's directory: plugin-hostd-protocol's
+ * probe domain is `plugin-hostd-protocol/probe_codes.h`, omx-panel's panel domain `omx-panel/codes.h`; a domain of the
+ * base's at the root, `omx_<domain>_codes.h`.
+ */
+export const domainCodesHeader = (domain, owner = BASE_MODULE) =>
+  owner === BASE_MODULE ? headerPath(BASE_MODULE, ['omx', domainStem(domain), 'codes']) : headerPath(owner, [domainStem(domain), 'codes']);
+
+/**
+ * The C header of CONTRACT_CODES (the `contract` domain, contract.d/contract/contract.json): `omx_contract_codes.h`. A code's
  * VALUE is its place in the table, from 1, in the file's order; a code is appended and never moved or reworded, so a
  * value a program compiled in keeps its meaning. The C loader (omx_domain.h) returns these values; the string a refusal
  * prints is the table's second column. Rendered from this tool's own domain, not from the data read, so a read of the
  * installed directory renders the same bytes.
  */
-export const CODES_HEADER = 'omxcontract/omx_contract_codes.h';
+export const CODES_HEADER = 'omx_contract_codes.h';
 
 const upperSnake = (name) => name.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toUpperCase();
 

@@ -207,7 +207,7 @@ test('an item with no x-file is not rebuilt and not refused; given an x-file, it
   const d = withDomain(moved);
   const r = cli('render', '--target', 'c', '--package', 'kinds-owner', '--data', join(d, 'data'), '--with-domain', join(d, 'kinds'), '--out', join(d, 'out'));
   assert.equal(r.status, 0, r.stderr);
-  assert.match(readFileSync(join(d, 'out', 'kinds_owner_vocabulary.h'), 'utf8'), /KINDS_ADDRESS_FORMATS/);
+  assert.match(readFileSync(join(d, 'out', 'kinds-owner/vocabulary.h'), 'utf8'), /KINDS_ADDRESS_FORMATS/);
 });
 
 /** A contract directory holding the package kinds-owner (`files`, each `{ rel: doc }`, given the installed $schema and a floor) and, when `doc` is given, the domain kinds. */
@@ -282,8 +282,8 @@ test('render --installed --with-domain, sabotage: a changed x-text differs; a fi
   changed.components.schemas.KINDS_CODES.oneOf[1]['x-text'] += ' Changed.';
   const c = installed(terms(), changed);
   assert.equal(installedRender(c, 'c', `${c}-out`, '--with-domain', join(c, 'kinds')).status, 0);
-  assert.ok(existsSync(join(`${c}-out`, 'kinds_owner_vocabulary.h')), 'the render with the domain wrote no vocabulary header');
-  assert.notEqual(readFileSync(join(`${c}-out`, 'kinds_owner_vocabulary.h'), 'utf8'), readFileSync(join(`${pure}-out`, 'kinds_owner_vocabulary.h'), 'utf8'));
+  assert.ok(existsSync(join(`${c}-out`, 'kinds-owner/vocabulary.h')), 'the render with the domain wrote no vocabulary header');
+  assert.notEqual(readFileSync(join(`${c}-out`, 'kinds-owner/vocabulary.h'), 'utf8'), readFileSync(join(`${pure}-out`, 'kinds-owner/vocabulary.h'), 'utf8'));
   const twice = installed({ ...terms(), 'words.json': golds['words.json'] }, domain());
   const t = installedRender(twice, 'c', `${twice}-out`, '--with-domain', join(twice, 'kinds'));
   assert.notEqual(t.status, 0);

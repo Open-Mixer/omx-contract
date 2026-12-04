@@ -180,7 +180,7 @@ Provides: %{name}-static = %{version}-%{release}
 
 %description devel
 Everything you need to build against omx-contract: the C render of
-omx-contract under include/omxcontract (the limits header), omx-contract.pc
+omx-contract under include (the limits header), omx-contract.pc
 (version, datadir, contractdir) and install-contract-dir.sh, which an owner's
 build installs its definitions with. The data it builds against is
 omx-contract-data, which it requires. A consumer names it with no version: it
@@ -202,15 +202,15 @@ called from an audio thread. It reads JSON with jansson.
 
 %package -n libomx-domain-devel
 License: GPL-3.0-or-later
-Summary: Headers, pkg-config file and ABI list to build on libomx-domain
+Summary: Headers, pkg-config file and ABI list to build on omx-contract-domain
 Requires: libomx-domain%{?_isa} >= %{version}-%{release}
 Requires: pkgconfig(jansson)
 Requires: /usr/bin/pkg-config
 
 %description -n libomx-domain-devel
-Everything to build a program on libomx-domain: omxcontract/omx_domain.h,
-omxcontract/omx_contract_codes.h (the CONTRACT_CODES values the functions
-return), libomx-domain.pc, the list of the library's exports
+Everything to build a program on libomx-domain: omx_domain.h,
+omx_contract_codes.h (the CONTRACT_CODES values the functions
+return), omx-contract-domain.pc, the list of the library's exports
 (share/omx-contract/abi/libomx-domain.abi) and the omx-domain command, which
 opens a domain and prints a word or a range. A consumer requires the library at
 a floor, the lowest release whose functions it calls.
@@ -284,9 +284,9 @@ a floor, the lowest release whose functions it calls.
 %files devel
 %license LICENSE
 %doc README.md
-%{_includedir}/omxcontract/
-%exclude %{_includedir}/omxcontract/omx_domain.h
-%exclude %{_includedir}/omxcontract/omx_contract_codes.h
+%{_includedir}/omx_*.h
+%exclude %{_includedir}/omx_domain.h
+%exclude %{_includedir}/omx_contract_codes.h
 %{_datadir}/omx-contract/install-contract-dir.sh
 %{_datadir}/omx-contract/recipes/
 %{_datadir}/pkgconfig/omx-contract.pc
@@ -299,9 +299,9 @@ a floor, the lowest release whose functions it calls.
 %files -n libomx-domain-devel
 %license LICENSE
 %{_libdir}/libomx-domain.so
-%{_libdir}/pkgconfig/libomx-domain.pc
-%{_includedir}/omxcontract/omx_domain.h
-%{_includedir}/omxcontract/omx_contract_codes.h
+%{_libdir}/pkgconfig/omx-contract-domain.pc
+%{_includedir}/omx_domain.h
+%{_includedir}/omx_contract_codes.h
 %{_datadir}/omx-contract/abi/
 %{_bindir}/omx-domain
 %{_mandir}/man1/omx-domain.1*
@@ -667,7 +667,7 @@ a floor, the lowest release whose functions it calls.
   the header and omx-panel reads the item from omx-contract-data, so omx-panel
   no longer reads anything of omx-plugins (#145). The codes are the ones
   omx-plugins shipped.
-- A sheet whose name starts with OMX_ is spelled once in omx_contract_limits.h.
+- A sheet whose name starts with OMX_ is spelled once in omx_contract.h.
 - omx-resource-hints.ttl validates with sord_validate (a label on every term) and
   states its integer figures as xsd:integer, which lilv reads (#144).
 - semver classifies the schema too and has --report; every pull request runs it

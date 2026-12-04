@@ -72,7 +72,7 @@
         "by": [
           "omx-clap-core:lv2/core/lv2_instance.c",
           "omx-clap-core:lv2/core/lv2_core.h",
-          "omx-clap-core:lv2/clap/omx_clap_lv2.h"
+          "omx-clap-core:include/omx-clap/lv2.h"
         ]
       },
       "Request": {
@@ -94,7 +94,7 @@
         "by": [
           "omx-clap-core:lv2/core/lv2_instance.c",
           "omx-clap-core:lv2/core/lv2_core.h",
-          "omx-clap-core:lv2/clap/omx_clap_lv2.h"
+          "omx-clap-core:include/omx-clap/lv2.h"
         ]
       },
       "accept": {
@@ -196,7 +196,7 @@
         "by": [
           "omx-clap-core:lv2/core/lv2_world.c",
           "omx-clap-core:lv2/core/lv2_core.h",
-          "omx-clap-core:lv2/clap/omx_clap_lv2.h"
+          "omx-clap-core:include/omx-clap/lv2.h"
         ]
       }
     }

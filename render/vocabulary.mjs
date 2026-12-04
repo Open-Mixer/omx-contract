@@ -3,7 +3,7 @@
 /**
  * The vocabulary's generic renders (docs/data-layout.md), by kind and never by item: every `codes` and `words` item
  * whose file carries no `render` word of its own (an owner's file renders its items itself, docs/render.md).
- * `omxcontract/omx_vocabulary.h` for C, `omx-vocabulary.schema.json` (a JSON Schema fragment, one `$defs` enum per
+ * `omx_vocabulary.h` for C, `omx-vocabulary.schema.json` (a JSON Schema fragment, one `$defs` enum per
  * item) for a schema that references the words, and `<ITEM>_WORDS` in the ts module. `render --package` spells one
  * package's vocabulary the same way, by kind (docs/render.md).
  */
@@ -11,6 +11,7 @@ import { packageItems, sourceOf } from '../lib/data.mjs';
 import { FORMAT_MAJOR } from '../lib/format.mjs';
 import { codeTextDefines } from './c/owner-headers.mjs';
 import { cStringLiteral, described, documented, doxyLine } from './c/c-literals.mjs';
+import { BASE_MODULE, guardOf, headerPath } from '../lib/naming.mjs';
 
 export const constCase = (s) => String(s).replace(/([a-z0-9])([A-Z])/g, '$1_$2').replace(/[^A-Za-z0-9]+/g, '_').toUpperCase();
 
@@ -52,7 +53,7 @@ export const vocabularyStem = (pkg) => (pkg === 'omx-contract' ? 'omx' : pkg);
 export function renderVocabularyHeader(resolved, pkg) {
   const items = vocabularyItems(pkg === undefined ? resolved : packageItems(resolved, pkg));
   if (!items.length) return undefined;
-  const guard = `${constCase(vocabularyStem(pkg ?? 'omx-contract'))}_VOCABULARY_H`;
+  const guard = guardOf(vocabularyHeader(pkg));
   const blocks = items.map((r) => {
     const lines = [`/* ${r.name} (${sourceOf(r)}) */`];
     if (r.kind === 'codes') {
@@ -104,9 +105,12 @@ ${blocks.join('\n\n')}
 }
 
 /** The c file of one package's vocabulary (`render --package`), `[{ path, text }]`, empty when it has none. */
+/** The include path of a vocabulary header (docs/naming.md): the base's `omx_vocabulary.h`, a package's `<package>/vocabulary.h`. */
+export const vocabularyHeader = (pkg) => headerPath(pkg ?? BASE_MODULE, [vocabularyStem(pkg ?? BASE_MODULE), 'vocabulary']);
+
 export function packageVocabularyC(resolved, pkg) {
   const text = renderVocabularyHeader(resolved, pkg);
-  return text === undefined ? [] : [{ path: `${constCase(vocabularyStem(pkg)).toLowerCase()}_vocabulary.h`, text }];
+  return text === undefined ? [] : [{ path: vocabularyHeader(pkg), text }];
 }
 
 /** The JSON Schema fragment of the vocabulary, or undefined when there is none; its $id names the schema's major, never a package's. */

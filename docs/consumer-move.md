@@ -80,7 +80,7 @@ stop: name it.
 Words, names, titles, lists and ranges are read once at start-up, never in a real-time path:
 
 ```c
-#include <omxcontract/omx_domain.h>
+#include <omx_domain.h>
 
 omx_domain *d = omx_domain_open_or_exit("<domain>", "<floor>"); /* a daemon: refusal exits 78 */
 /* or: omx_domain_open("<domain>", "<floor>", &d, &err), refusing by err.code and err.message */
@@ -95,7 +95,7 @@ omx_domain_close(d);
 
 A program that opens its domain refuses (exit 78) on an install without it, so the read (this step) and the install
 and requirement (step 6) land in the same release. A program links `libomx-domain` (`pkg-config --cflags --libs
-libomx-domain`). `<floor>` is the `info.version` the code needs. TypeScript reads the installed JSON with Ajv 2020 and
+omx-contract-domain`). `<floor>` is the `info.version` the code needs. TypeScript reads the installed JSON with Ajv 2020 and
 `FromSchema<typeof domainSchema>` (`@openmixer/omx-contract/domain-schema`); a browser bundle is handed the document
 by the page (`init(doc)`).
 

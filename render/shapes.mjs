@@ -6,7 +6,7 @@
  *
  *   ts  shapes/<name>.d.ts                       json-schema-to-typescript, pinned exactly in package.json
  *   py  omx_contract_<name>_shape.py             datamodel-code-generator (TypedDicts), pinned in tools/shapes-requirements.txt
- *   c   omxcontract/omx_<name>_shape.h           this file: the keys, the words and the required set as X-macros, no struct
+ *   c   omx_<name>_shape.h           this file: the keys, the words and the required set as X-macros, no struct
  *
  * The two generators run in the owner's CI and their output is committed; a consumer reads the committed file and runs
  * no generator. Each generator is held to its pin at run time: another version, or none, is refused by name, since its
@@ -225,7 +225,7 @@ const refuseProblems = (shapes) => {
 export function shapePath(target, name) {
   if (target === 'ts') return `shapes/${name}.d.ts`;
   if (target === 'py') return `omx_contract_${name}_shape.py`;
-  if (target === 'c') return `omxcontract/omx_${name}_shape.h`;
+  if (target === 'c') return `omx_${name}_shape.h`;
   throw new Error(`the shapes render has no target ${target} (ts, py, c)`);
 }
 

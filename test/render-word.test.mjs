@@ -25,8 +25,7 @@ const acme = () => ({
   $schema: '../schema/omx-contract.schema.json',
   render: {
     c: [{
-      header: 'acme_limits.h',
-      guard: 'ACME_LIMITS_H',
+      header: 'acme/limits.h',
       project: 'acme-core',
       banner: ['Rendered from the acme declarations.', 'Re-render, never edit.'],
       brief: 'The limits and codes of the acme core.',
@@ -55,7 +54,7 @@ const texts = (edit) => {
   edit?.(doc, doc.render.c[0]);
   return { [FILE]: JSON.stringify(doc) };
 };
-const header = (edit) => renderC(resolveData(loadData(null, texts(edit))), { pkg: 'acme' }).find((f) => f.path === 'acme_limits.h')?.text;
+const header = (edit) => renderC(resolveData(loadData(null, texts(edit))), { pkg: 'acme' }).find((f) => f.path === 'acme/limits.h')?.text;
 const problems = (edit) => validateData(loadData(null, texts(edit))).map((p) => `${p.item}:${p.rule}:${p.message}`);
 
 const EXPECTED = `/* SPDX-License-Identifier: GPL-3.0-or-later */
@@ -103,9 +102,9 @@ const EXPECTED = `/* SPDX-License-Identifier: GPL-3.0-or-later */
 #endif /* ACME_LIMITS_H */
 `;
 
-test('the word renders the whole header, byte for byte, beside omx_contract_limits.h', () => {
+test('the word renders the whole header, byte for byte, beside omx_contract.h', () => {
   assert.equal(header(), EXPECTED);
-  assert.equal(renderC(resolveData(loadData(null, texts()))).find((f) => f.path === 'omxcontract/acme_limits.h').text, EXPECTED);
+  assert.equal(renderC(resolveData(loadData(null, texts()))).find((f) => f.path === 'acme/limits.h').text, EXPECTED);
   assert.deepEqual(problems(), []);
 });
 
@@ -115,7 +114,8 @@ test('perturbation: every word of render.c moves the header', () => {
     assert.notEqual(out, EXPECTED);
     assert.match(out, re);
   };
-  moved((d, c) => { c.guard = 'ACME_OTHER_H'; }, /^#ifndef ACME_OTHER_H\n#define ACME_OTHER_H$[\s\S]*^#endif \/\* ACME_OTHER_H \*\/$/m);
+  // the guard is no word: it is the header's path (docs/naming.md), so moving the header moves it
+  assert.match(renderC(resolveData(loadData(null, texts((d, c) => { c.header = 'acme/other.h'; }))), { pkg: 'acme' }).find((f) => f.path === 'acme/other.h').text, /^#ifndef ACME_OTHER_H\n#define ACME_OTHER_H$[\s\S]*^#endif \/\* ACME_OTHER_H \*\/$/m);
   moved((d, c) => { c.project = 'acme-host'; }, /^ \* This file is part of acme-host\.$/m);
   moved((d, c) => { c.brief = 'Another brief.'; }, /^ \* @brief Another brief\. \*\/$/m);
   moved((d, c) => { c.banner = ['One line only.']; }, /BY HAND\.\n \* One line only\.\n \*\/\n/);
@@ -129,8 +129,11 @@ test('perturbation: every word of render.c moves the header', () => {
   moved((d, c) => { c.numbers.comment = 'other numbers'; }, /^\/\*\* other numbers \*\/\n#define ACME_QUEUE_DEPTH/m);
   moved((d, c) => { delete c.codes; }, /^#define ACME_FLOOR_DBFS -6\.5f\n\n#endif/m);
   moved((d, c) => { c.scalars = { comment: 'as the contract spells them' }; }, /^\/\*\* as the contract spells them \*\/\n\/\*\*\n \* @name ACME_LIMITS\n(?: \* .*\n)? \*\/\n\/\/\/ @\{\n\/\*\* .* \*\/\n#define OMX_ACME_ADAPTER_RING 64\n\/\*\* .* \*\/\n#define OMX_ACME_CLAMP_DBFS 12\n/m);
-  assert.ok(renderC(resolveData(loadData(null, texts((d, c) => { c.header = 'acme/limits.h'; })))).some((f) => f.path === 'omxcontract/acme/limits.h'), 'the header is where the word puts it');
-  assert.equal(renderC(resolveData(loadData(null, texts((d, c) => { c.scalars = { comment: 'x' }; })))).some((f) => f.path === 'omxcontract/acme_limits.h'), false, 'a header of OMX_ names is not written twice by the whole read');
+  assert.ok(renderC(resolveData(loadData(null, texts((d, c) => { c.header = 'acme/sub/limits.h'; })))).some((f) => f.path === 'acme/sub/limits.h'), 'the header is where the word puts it');
+  // sabotage of the standard: an owner's header outside its directory, or repeating a word, is refused by name
+  assert.throws(() => renderC(resolveData(loadData(null, texts((d, c) => { c.header = 'limits.h'; }))), { pkg: 'acme' }), /the header limits\.h: acme installs its headers only under acme\//);
+  assert.throws(() => renderC(resolveData(loadData(null, texts((d, c) => { c.header = 'acme/acme_limits.h'; }))), { pkg: 'acme' }), /the header acme\/acme_limits\.h repeats the word acme/);
+  assert.equal(renderC(resolveData(loadData(null, texts((d, c) => { c.scalars = { comment: 'x' }; })))).some((f) => f.path === 'acme/limits.h'), false, 'a header of OMX_ names is not written twice by the whole read');
 });
 
 test('perturbation: a moved number, code or prose of the items moves the header', () => {
@@ -141,8 +144,8 @@ test('perturbation: a moved number, code or prose of the items moves the header'
 
 test('refused, by rule: what the word cannot spell, and words the schema does not know', () => {
   const has = (edit, re) => assert.ok(problems(edit).some((p) => re.test(p)), `${re} in ${JSON.stringify(problems(edit))}`);
-  has((d) => { delete d.ACME_CODES; }, /render-c:.*acme_limits\.h: a codes section with no codes item to render/);
-  has((d) => { delete d.ACME_LIMITS; }, /render-c:.*acme_limits\.h: a numbers section with no sheet to render/);
+  has((d) => { delete d.ACME_CODES; }, /render-c:.*acme\/limits\.h: a codes section with no codes item to render/);
+  has((d) => { delete d.ACME_LIMITS; }, /render-c:.*acme\/limits\.h: a numbers section with no sheet to render/);
   has((d, c) => { delete c.numbers.prefix; }, /schema:.*\/render\/c\/0\/numbers must have required property 'prefix'/);
   has((d, c) => { delete c.numbers; delete c.codes; }, /schema:.*\/render\/c\/0 must match a schema in anyOf/);
   has((d) => { d.ACME_LIMITS.value.queueDepth = 2.5; }, /render-c:.*ACME_LIMITS\.queueDepth is neither a level/);
@@ -153,14 +156,16 @@ test('refused, by rule: what the word cannot spell, and words the schema does no
   has((d, c) => { delete c.project; }, /schema:.*must have required property 'project'/);
   has((d, c) => { c.banner = ['ends a comment */ here']; }, /schema:.*\/render\/c\/0\/banner\/0 must match pattern/);
   has((d) => { d.render.ts = {}; }, /schema:.*\/render\/ts must have required property 'module'/);
-  has((d, c) => { delete c.guard; }, /schema:.*must have required property 'guard'/);
+  has((d, c) => { delete c.header; }, /schema:.*must have required property 'header'/);
+  // a guard word is no word of the schema: the guard is the path's
+  has((d, c) => { c.guard = 'ACME_LIMITS_H'; }, /schema:.*must NOT have additional properties/);
   has((d) => { d.render.lua = {}; }, /schema:.*\/render must NOT have additional properties/);
 });
 
 test('two files that declare one header are refused, naming both', () => {
   const t = { ...texts(), 'data/acme2.json': JSON.stringify({ ...acme(), ACME_LIMITS: undefined, ACME_CODES: undefined, ACME2_LIMITS: { kind: 'sheet', doc: 'more', value: { depth: 1 } } }) };
   const probs = validateData(loadData(null, t)).map((p) => `${p.rule}:${p.message}`);
-  assert.ok(probs.some((p) => /^render-c:data\/acme2\.json and data\/acme\.json both declare the header acme_limits\.h$/.test(p)), JSON.stringify(probs));
+  assert.ok(probs.some((p) => /^render-c:data\/acme2\.json and data\/acme\.json both declare the header acme\/limits\.h$/.test(p)), JSON.stringify(probs));
 });
 
 /** A contract directory: omx-contract's data/ as installed, and the package acme holding the fixture file. */
@@ -189,11 +194,11 @@ test('render --package: the owner renders only its own headers, at their own pat
   const root = directory();
   const out = join(SCRATCH, `out-${n++}`);
   assert.equal(quiet(() => main(['render', '--target', 'c', '--contract-dir', root, '--package', 'acme', '--out', out])), 0);
-  assert.deepEqual(readdirSync(out), ['acme_limits.h'], 'one header, no omx_contract_limits.h');
-  assert.equal(readFileSync(join(out, 'acme_limits.h'), 'utf8'), EXPECTED);
+  assert.deepEqual(readdirSync(out, { recursive: true }).sort(), ['acme', 'acme/limits.h'], 'one header, no omx_contract.h');
+  assert.equal(readFileSync(join(out, 'acme/limits.h'), 'utf8'), EXPECTED);
   writeFileSync(join(out, 'acme.c'), 'int acme;\n');
   assert.equal(quiet(() => main(['render', '--target', 'c', '--contract-dir', root, '--package', 'acme', '--out', out, '--check'])), 0, 'the owner\'s other files are not extra');
-  writeFileSync(join(out, 'acme_limits.h'), EXPECTED.replace('16u', '17u'));
+  writeFileSync(join(out, 'acme/limits.h'), EXPECTED.replace('16u', '17u'));
   assert.equal(quiet(() => main(['render', '--target', 'c', '--contract-dir', root, '--package', 'acme', '--out', out, '--check'])), 1, 'an edited header is red');
   assert.equal(quiet(() => main(['render', '--target', 'c', '--contract-dir', root, '--package', 'omx-contract', '--out', join(SCRATCH, `none-${n++}`)])), 0);
   assert.equal(quiet(() => main(['render', '--target', 'c', '--contract-dir', root, '--package', 'nobody', '--out', out])), 2, 'a package that is not installed is a usage error');
@@ -210,8 +215,8 @@ test('render --package: the owner renders only its own headers, at their own pat
   assert.equal(mod.ACME_LIMITS.queueDepth, 16);
   const whole = join(SCRATCH, `whole-${n++}`);
   assert.equal(quiet(() => main(['render', '--target', 'c', '--contract-dir', root, '--out', whole])), 0);
-  assert.equal(readFileSync(join(whole, 'omxcontract/acme_limits.h'), 'utf8'), EXPECTED, 'the whole read places it beside omx_contract_limits.h');
-  assert.match(readFileSync(join(whole, 'omxcontract/omx_contract_limits.h'), 'utf8'), /^#define OMX_ACME_QUEUE_DEPTH 16$/m, 'and its numbers are items like any other');
+  assert.equal(readFileSync(join(whole, 'acme/limits.h'), 'utf8'), EXPECTED, 'the whole read places it beside omx_contract.h');
+  assert.match(readFileSync(join(whole, 'omx_contract.h'), 'utf8'), /^#define OMX_ACME_QUEUE_DEPTH 16$/m, 'and its numbers are items like any other');
 });
 
 test('a data directory is the package it is rendered for: an owner renders from its own tree', () => {
@@ -223,14 +228,14 @@ test('a data directory is the package it is rendered for: an owner renders from 
   const out = join(dir, 'src');
   mkdirSync(dirname(join(out, 'x')), { recursive: true });
   assert.equal(quiet(() => main(['render', '--target', 'c', '--data', join(dir, 'data'), '--package', 'acme', '--out', out])), 0);
-  assert.equal(readFileSync(join(out, 'acme_limits.h'), 'utf8'), EXPECTED);
+  assert.equal(readFileSync(join(out, 'acme/limits.h'), 'utf8'), EXPECTED);
 });
 
 // The tool naming no owner's item is held by the owner, against the installed tool (it read omx-dsp's data here until the devel wave 2026-11-24).
 
 /** An owner's data directory: a kernel, a sheet, and the file that carries its omx-style word. */
 const omxOwner = (edit) => {
-  const word = { $schema: '../schema/omx-contract.schema.json', render: { c: [{ header: 'acme/acme_definitions.h', guard: 'ACME_DEFINITIONS_H', project: 'acme', banner: ['Rendered from acme\'s definitions.', 'Re-render, never edit.'], brief: 'The acme definitions.', includes: ['math.h'], scope: 'package', limits: {} }] } };
+  const word = { $schema: '../schema/omx-contract.schema.json', render: { c: [{ header: 'acme/definitions.h', project: 'acme', banner: ['Rendered from acme\'s definitions.', 'Re-render, never edit.'], brief: 'The acme definitions.', includes: ['math.h'], scope: 'package', limits: {} }] } };
   const t = {
     'data/render.json': word,
     'data/kernels/acme.json': {
@@ -250,22 +255,22 @@ test('a package-scope limits header frames the OMX_* defines of every item of it
   const scales = JSON.stringify({ $schema: '../schema/omx-contract.schema.json', PARAM_SCALES: JSON.parse(readFileSync(join(ROOT, 'test/fixtures/domain-set-units/primitives.json'), 'utf8')).PARAM_SCALES });
   const r = resolveData(loadData(null, { ...t, 'data/primitives.json': scales }));
   const [own] = renderC(r, { pkg: 'acme' });
-  assert.equal(own.path, 'acme/acme_definitions.h');
+  assert.equal(own.path, 'acme/definitions.h');
   const lines = own.text.split('\n');
   assert.deepEqual(lines.slice(19, 33), [
     '', '#ifndef ACME_DEFINITIONS_H', '#define ACME_DEFINITIONS_H', '/*', ' * GENERATED: DO NOT EDIT BY HAND.',
     ' * Rendered from acme\'s definitions.', ' * Re-render, never edit.', ' */', '', '/** @file', ' * @brief The acme definitions. */', '',
     '#include <math.h>', '',
   ]);
-  assert.match(lines[33], /^\/\* Per-parameter numeric travel/, 'the sections of omx_contract_limits.h, each under its own comment');
+  assert.match(lines[33], /^\/\* Per-parameter numeric travel/, 'the sections of omx_contract.h, each under its own comment');
   assert.match(own.text, /\n#endif \/\* ACME_DEFINITIONS_H \*\/\n$/);
   const defines = lines.filter((l) => l.startsWith('#define OMX_'));
   assert.deepEqual(defines.filter((l) => / OMX_ACME_(TABLE_RATIO|GAIN_RANGE)_(MIN|MAX|DEFAULT) /.test(`${l} `)).length, 6, 'the table and the travel');
   assert.ok(defines.includes('#define OMX_ACME_READOUT_LEVEL_RATE_HZ 30'), 'the kernel\'s readouts');
-  const whole = renderC(r).find((f) => f.path === 'omxcontract/omx_contract_limits.h').text.split('\n');
+  const whole = renderC(r).find((f) => f.path === 'omx_contract.h').text.split('\n');
   for (const d of defines) assert.ok(whole.includes(d), `${d} is the whole read's line`);
   assert.ok(defines.includes('#define OMX_PARAM_SCALES_COUNT 3u'), 'a data directory is one package: every item of it, the scales beside the kernel included');
-  assert.equal(renderC(r).some((f) => f.path.includes('acme_definitions')), false, 'the whole read holds these defines in omx_contract_limits.h, not twice');
+  assert.equal(renderC(r).some((f) => f.path.includes('acme/definitions')), false, 'the whole read holds these defines in omx_contract.h, not twice');
 });
 
 test('a package-scope header is cut to its package in a contract directory', () => {
@@ -285,9 +290,9 @@ test('a package-scope header is cut to its package in a contract directory', () 
   writeFileSync(join(dir, 'MANIFEST.json'), JSON.stringify({ package: 'acme', version: '1.0.0', 'x-omx-contract': CONTRACT_FORMAT, tree: 'data', files }));
   const out = join(SCRATCH, `omx-${n++}`);
   assert.equal(quiet(() => main(['render', '--target', 'c', '--contract-dir', root, '--package', 'acme', '--out', out])), 0);
-  const h = readFileSync(join(out, 'acme/acme_definitions.h'), 'utf8');
+  const h = readFileSync(join(out, 'acme/definitions.h'), 'utf8');
   assert.match(h, /^#define OMX_ACME_TABLE_RATIO_MAX 20\.0f$/m);
   assert.doesNotMatch(h, /^#define OMX_(STANDARD_SAMPLE_RATES|PARAM_SCALES|DECLARED_RATE)/m, 'omx-contract\'s items stay in its own header');
   const two = omxOwner((t) => { t['data/render2.json'] = t['data/render.json']; });
-  assert.ok(validateData(loadData(null, two)).some((p) => p.rule === 'render-c' && /both declare the header acme\/acme_definitions\.h/.test(p.message)), 'one header, one declaration');
+  assert.ok(validateData(loadData(null, two)).some((p) => p.rule === 'render-c' && /both declare the header acme\/definitions\.h/.test(p.message)), 'one header, one declaration');
 });

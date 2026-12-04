@@ -2,7 +2,7 @@
 <!-- Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com> -->
 # Functions for data, generated constants only for codes
 
-Status: SPEC, and the C loader below is built (`include/omxcontract/omx_domain.h`, `src/c/`, `make test-c`). The owner has
+Status: SPEC, and the C loader below is built (`include/omx_domain.h`, `src/c/`, `make test-c`). The owner has
 ruled its questions (see "Rulings" at the end); nothing else is built until the moves of the domains do it. It follows the design direction on omx-contract#81 (the comment "functions
 instead of generators in contracts?") and builds on the domain model of docs/contract-dir.md ("Domains").
 
@@ -65,7 +65,7 @@ the installed path, and when no domain is found there it refuses (ruling 2).
 
 ## The C loader
 
-A small family in one header, `omxcontract/omx_domain.h`, written by hand and documented like every installed header
+A small family in one header, `omx_domain.h`, written by hand and documented like every installed header
 (docs/render.md "Documentation"). The signatures below are the header's, shortened; the header carries the full documentation.
 
 ```c
@@ -112,7 +112,7 @@ const char *omx_domain_text(const omx_domain *d, const char *key, const char *la
 ```
 
 - **Return values.** Every function returns 0 on success, and on failure the integer value of a code of
-  `CONTRACT_CODES`, a constant of the generated header `omxcontract/omx_contract_codes.h` (`OMX_CONTRACT_CODE_ITEM_UNKNOWN`
+  `CONTRACT_CODES`, a constant of the generated header `omx_contract_codes.h` (`OMX_CONTRACT_CODE_ITEM_UNKNOWN`
   and the rest, rendered from the `contract` domain (`contract.d/contract/contract.json`); a value is the code's place in that table, and a code is appended,
   never moved). A program compares the constant; `omx_domain_code` gives the code's string for a message.
   `omx_domain_text` alone returns NULL: when the key is no word of the domain, and when the word has no source sentence
@@ -234,10 +234,10 @@ The renders of docs/render.md that stop, and what replaces each:
 
 | Render that stops | Replaced by |
 |---|---|
-| The words, `_COUNT`, `_INIT`, `_TEXT_EN` and `_ARGS_*` macros of `omx_vocabulary.h` and of each `<stem>_vocabulary.h` / `omxdomain/<domain>_vocabulary.h` | The codes header keeps the values C branches on; the words, counts and sentences are read by `omx_domain_word`, `omx_domain_word_count` and `omx_domain_text`. |
+| The words, `_COUNT`, `_INIT`, `_TEXT_EN` and `_ARGS_*` macros of `omx_vocabulary.h` and of each `<stem>_vocabulary.h` / `omx-panel/<domain>_vocabulary.h` | The codes header keeps the values C branches on; the words, counts and sentences are read by `omx_domain_word`, `omx_domain_word_count` and `omx_domain_text`. |
 | `omx-vocabulary.schema.json`, the resolved JSON fragment of the words (`x-omx-texts` included) | The domain document itself, which is the installed JSON Schema; a schema that references a word references the domain by `$id`. |
 | The TypeScript `<stem>-vocabulary.js` and `.d.ts`, `<ITEM>_WORDS` | The installed JSON, a standard validator, and `FromSchema<typeof schema>`. |
-| The `numbers`, `scalars`, `limits` and `table` sections of an owner's headers (`clap_host_limits.h`, `omx_contract_limits.h`, the `<table>(X)` X-macros) | `omx_domain_range` for a range, unit, default or limit read at start-up. A number the compiler needs (an array bound, a `static_assert`) is a code: it stays in the codes header. Only a limit that sizes an array or a buffer in C, the real-time kind, is a code; every other range is read at start-up (ruling 3). |
+| The `numbers`, `scalars`, `limits` and `table` sections of an owner's headers (`clap_host_limits.h`, `omx_contract.h`, the `<table>(X)` X-macros) | `omx_domain_range` for a range, unit, default or limit read at start-up. A number the compiler needs (an array bound, a `static_assert`) is a code: it stays in the codes header. Only a limit that sizes an array or a buffer in C, the real-time kind, is a code; every other range is read at start-up (ruling 3). |
 | The `<stem>_host_verbs.h` verb tables and `<stem>_host_verbs()` | The verb word, as a code, in the codes header; its arguments, format and descriptions are read from the domain: the name and its code are code (the switch), the rest is data (ruling 4). |
 | The shapes renders of docs/shapes.md: the TypeScript interface (`json-schema-to-typescript`) and the Python `TypedDict` (`datamodel-code-generator`) | `FromSchema` and `jsonschema`. The two pinned generators, their requirements file and the drift check of `render --shapes` for those targets go. The C key X-macros stay only where C uses them as fields or enum values; elsewhere they go (ruling 5). |
 | The `--check` byte-identity gates of all the above, in each consumer and in the owner | Nothing: the file they held no longer exists. A codes header keeps one `render --check`, at its owner's build. |

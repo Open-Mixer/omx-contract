@@ -135,7 +135,7 @@ jobs:
           node bin/omx-contract.mjs fmt --check --contract-dir "$vdir"
           node bin/omx-contract.mjs render --target c --package verbs-fixture --contract-dir "$vdir" --out test/golden/verbs/c --check
           node bin/omx-contract.mjs render --target c --contract-dir "$vdir" --out "$RUNNER_TEMP/verbs-c"
-          cmp "$RUNNER_TEMP/verbs-c/omxcontract/omx_host_verbs.h" test/golden/verbs/omx_host_verbs.h
+          cmp "$RUNNER_TEMP/verbs-c/omx_host_verbs.h" test/golden/verbs/omx_host_verbs.h
       - id: handback-installed-cli
         name: The installed omx-contract command, with its vendored dependencies only, reads the installed directory
         run: |

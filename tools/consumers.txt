@@ -8,4 +8,4 @@ Open-Mixer/plugin-hostd-protocol devel
 Open-Mixer/omx-plugins devel
 Open-Mixer/plugin-db devel
 Open-Mixer/omx-panel devel
-Open-Mixer/plugin-qualify devel
+Open-Mixer/plugin-qualification devel

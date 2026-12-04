@@ -64,7 +64,7 @@ Description: one shared source of truth for every OpenMixer knob, range, default
  a JSON Schema, so tools in any language can read them, and they are rendered
  as C headers for the code that is built from them.
  .
- This package holds the c render under /usr/include/omxcontract,
+ This package holds the c render under /usr/include,
  omx-contract.pc and install-contract-dir.sh, which an owner's build
  installs its definitions with. The data it builds against is
  omx-contract-data, which it depends on. A consumer names it with no
@@ -175,9 +175,9 @@ Architecture: any
 Section: libdevel
 Depends: ${shlibs:Depends}, libomx-domain0 (>= ${binary:Version}), libjansson-dev, pkgconf | pkg-config, ${misc:Depends}
 Description: C loader of an OpenMixer contract domain: headers and ABI list
- Everything to build a program on libomx-domain: omxcontract/omx_domain.h,
- omxcontract/omx_contract_codes.h (the CONTRACT_CODES values the functions
- return), libomx-domain.pc, the list of the library's exports
+ Everything to build a program on libomx-domain: omx_domain.h,
+ omx_contract_codes.h (the CONTRACT_CODES values the functions
+ return), omx-contract-domain.pc, the list of the library's exports
  (/usr/share/omx-contract/abi/libomx-domain.abi) and the omx-domain command,
  which opens a domain and prints a word or a range. A consumer requires the
  library at a floor, the lowest release whose functions it calls.

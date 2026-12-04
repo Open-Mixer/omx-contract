@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 // What a consumer's contract tools read from an installed omx-contract, never from a source checkout or a git tag
 // (omx-contract#227): the kernel recipe under <datadir>/omx-contract/recipes/, named by the .pc's recipesdir, the
-// installer install-contract-dir.sh under <datadir>/omx-contract/, the headers under <includedir>/omxcontract/, and the
+// installer install-contract-dir.sh under <datadir>/omx-contract/, the headers under <includedir>/, and the
 // CLI tree under <clidir> with the recipe reader tools/kernel-recipe.mjs beside bin/, lib/ and render/. The staged
 // install is `make install install-cli` into a scratch DESTDIR (no compiler, no package build), and the RPM %files and
 // the Debian .install lists ship each path.
@@ -43,7 +43,7 @@ test('the .pc names the recipe directory: recipesdir is <datadir>/omx-contract/r
 });
 
 test('the staged install carries what a consumer\'s contract tools take: the installer, the headers, the recipe reader', () => {
-  for (const p of ['usr/share/omx-contract/install-contract-dir.sh', 'usr/include/omxcontract/omx_vocabulary.h', 'usr/lib/omx-contract/bin/omx-contract.mjs',
+  for (const p of ['usr/share/omx-contract/install-contract-dir.sh', 'usr/include/omx_vocabulary.h', 'usr/lib/omx-contract/bin/omx-contract.mjs',
     'usr/lib/omx-contract/lib/data.mjs', 'usr/lib/omx-contract/tools/kernel-recipe.mjs', 'usr/lib/omx-contract/schema/omx-contract.schema.json', 'usr/lib/omx-contract/package.json']) {
     assert.ok(existsSync(at(p)), `${p} is not installed`);
   }

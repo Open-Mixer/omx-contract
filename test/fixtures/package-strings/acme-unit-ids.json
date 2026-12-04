@@ -3,8 +3,7 @@
   "render": {
     "c": [
       {
-        "header": "acme_unit_ids.h",
-        "guard": "ACME_UNIT_IDS_H",
+        "header": "acme/unit_ids.h",
         "project": "acme-core",
         "banner": ["Rendered from ACME_UNIT_IDS of acme-unit-ids.json: the standard unit id of each acme unit code."],
         "brief": "The standard unit id of each acme unit code, as one X-macro over the ACME_UNIT_ defines of acme_units.h.",

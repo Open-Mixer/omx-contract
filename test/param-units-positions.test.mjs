@@ -36,7 +36,7 @@ test('`coef` is a unit of the items: $defs.unit holds coef and not x', () => {
 });
 
 test('the renders carry no `x` unit: the C words macro has coef at its position, the json and ts lists no x', () => {
-  const h = read('include/omxcontract/omx_vocabulary.h');
+  const h = read('include/omx_vocabulary.h');
   assert.doesNotMatch(h, /OMX_PARAM_UNITS_X\b/);
   const at = UNITS.oneOf.findIndex((w) => w.const === 'coef');
   assert.match(h, new RegExp(`X\\(${at}u, "coef", COEF\\)`));

@@ -376,7 +376,7 @@ test('every code raised elsewhere is registered, names its raiser, and is raised
   assert.ok(Object.keys(ELSEWHERE).length > 0, 'positive control: the fixture names a code');
   for (const [code, raiser] of Object.entries(ELSEWHERE)) {
     assert.ok(codes.has(code), `${code} is not in the contract domain`);
-    assert.match(raiser, /^[a-z0-9-]+ \S+\.(mjs|js|sh|c): \S/, `${code}: name the package, the file and what it compares`);
+    assert.match(raiser, /^[a-z0-9-]+ \S+\.(mjs|js|ts|sh|c): \S/, `${code}: name the package, the file and what it compares`);
     assert.equal(raised.has(code), false, `${code} is raised here: give it an arm instead`);
   }
   assert.ok(codes.has('contract.descriptor.face-differs') && 'contract.descriptor.face-differs' in ELSEWHERE);

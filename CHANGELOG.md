@@ -4,6 +4,13 @@ The releases are in `debian/changelog` and `packaging/omx-contract.spec`. `Unrel
 
 ## Unreleased
 
+- ADDED (MINOR): the `contract` domain (0.2.0) carries the three readout measurement codes the console raised as
+  literals, `contract.readout.measurement-unknown`, `contract.readout.measurement-not-level` and
+  `contract.readout.measurement-missing` (`readoutMeasurement*`, values 60 to 62; the contract-definitions spec
+  §6.6 (a.2)). openmixer's `carriedMeasures` raises them when it registers a carried meter series and reads them from
+  the installed domain; `codes-raised-elsewhere.json` names it, and a raiser may be a `.ts` file. The codes header,
+  the golden table, the ownership words and the six catalogs (lane-draft) follow. `contract.readout.measurement-mismatch`
+  joins with the consumer that raises it.
 - RESOURCE_HINTS names a second CLAP carrier, the factory `org.openmixer.resource-hints-factory.draft/0`
   (`extension.clapFactory`, required by the schema): `omx_resource_hints.h` renders `OMX_CLAP_RESOURCE_HINTS_FACTORY_ID_DRAFT`
   and `omx_clap_resource_hints_factory_t`, whose `get(factory, plugin_id, sample_rate, hints)` (main thread, as `create_plugin` is for an adapter over a shared description world) a host reads from a plugin's

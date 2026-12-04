@@ -4,7 +4,7 @@
   "x-omx-contract": "0.23",
   "info": {
     "title": "The refusal codes of the contract directory",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "x-owner": "omx-contract",
     "x-stability": "experimental"
   },
@@ -668,6 +668,41 @@
               "descriptor"
             ],
             "x-name": "descriptorUnitDuplicate"
+          },
+          {
+            "const": "contract.readout.measurement-unknown",
+            "title": "readoutMeasurementUnknown",
+            "description": "a level readout's measurement word that is not one of the closed list of measurement words",
+            "x-code": 59,
+            "x-text": "{readout} states the measurement {word}, which is not a measurement word. State one of the words the detail lists.",
+            "x-args": [
+              "readout",
+              "word"
+            ],
+            "x-name": "readoutMeasurementUnknown"
+          },
+          {
+            "const": "contract.readout.measurement-not-level",
+            "title": "readoutMeasurementNotLevel",
+            "description": "a measurement word on a readout whose unit is not a level, or on a writable control",
+            "x-code": 60,
+            "x-text": "{readout} states the measurement {word} but is not a level readout. Remove the word, or give the readout a level unit.",
+            "x-args": [
+              "readout",
+              "word"
+            ],
+            "x-name": "readoutMeasurementNotLevel"
+          },
+          {
+            "const": "contract.readout.measurement-missing",
+            "title": "readoutMeasurementMissing",
+            "description": "a level readout that states no measurement word",
+            "x-code": 61,
+            "x-text": "{readout} is a level readout and states no measurement. State what it measures.",
+            "x-args": [
+              "readout"
+            ],
+            "x-name": "readoutMeasurementMissing"
           }
         ],
         "x-file": "codes.json",

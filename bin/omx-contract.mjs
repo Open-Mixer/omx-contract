@@ -118,7 +118,12 @@ function load(argv) {
     }
     const dir = argv.includes('--installed') ? undefined : resolve(opt(argv, '--contract-dir'));
     // a domain in its data form, its rebuilt files joining the installed package its x-owner names (docs/render.md)
-    return loadContractDir({ dir, needs, withDomains: opts(argv, '--with-domain').map(domainArg) });
+    const read = loadContractDir({ dir, needs, withDomains: opts(argv, '--with-domain').map(domainArg) });
+    // A build tool never renders from a read that dropped something: the drop is a RUNTIME mercy (owner ruling 2026-12-06),
+    // a gate refuses by the first dropped entry's code.
+    const [first] = read.refusals;
+    if (first) { const name = Object.keys(CONTRACT_CODES).find((k) => CONTRACT_CODES[k] === first.rule); if (name) refuse(name, first.file, first.message); }
+    return read;
   }
   const dir = resolve(opt(argv, '--data') ?? join(ROOT, 'data'));
   if (!existsSync(dir)) throw new Usage(`no data directory ${dir}`);

@@ -66,7 +66,8 @@ const codesRaised = new Set();
 /** The code the read refuses with; the read returns nothing. */
 function refusalOf(root) {
   try {
-    loadContractDir({ dir: root });
+    const hit = loadContractDir({ dir: root }).refusals.find((r) => Object.values(CONTRACT_CODES).includes(r.rule));
+    if (hit) { codesRaised.add(hit.rule); return hit.rule; }
   } catch (e) {
     assert.ok(e instanceof ContractRefusal, `a refusal, not ${e.message}`);
     codesRaised.add(e.code);

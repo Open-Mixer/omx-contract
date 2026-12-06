@@ -68,10 +68,12 @@ const owned = (items, requires = []) => ({ $schema: URL3, ...(requires.length ? 
 const scalar = (value, extra = {}) => ({ kind: 'scalar', doc: 'a test scalar', unit: 'none', value, ...extra });
 
 const codesRaised = new Set();
-/** The code the read of `root` refuses with; the read returns nothing. */
+/** The code the read of `root` refuses with: thrown by a fault of the whole read, or the first one the read dropped and named. */
 function refusalOf(opts) {
   try {
-    loadContractDir(opts);
+    const read = loadContractDir(opts);
+    const hit = read.refusals.find((r) => Object.values(CONTRACT_CODES).includes(r.rule));
+    if (hit) { codesRaised.add(hit.rule); return hit.rule; }
   } catch (e) {
     assert.ok(e instanceof ContractRefusal, `a refusal, not ${e.message}`);
     codesRaised.add(e.code);
@@ -290,8 +292,8 @@ test('contract.schema.major, and requires: a sorted list of names, never a map o
     root = installed();
     addPackage(root, 'omx-dsp', { 'x.json': { $schema: URL3, requires, TEST_A: scalar(1) } });
     let e;
-    try { loadContractDir({ dir: root }); } catch (x) { e = x; }
-    assert.equal(e?.code, CONTRACT_CODES.fileInvalid, what);
+    try { e = loadContractDir({ dir: root }).refusals[0]; } catch (x) { e = x; }
+    assert.equal(e?.code ?? e?.rule, CONTRACT_CODES.fileInvalid, what);
     assert.match(e.message, says, what);
   }
 });
@@ -468,4 +470,22 @@ test('every reader refusal code was raised by an arm above (a code with no arm i
   assert.deepEqual(reader.filter((c) => !codesRaised.has(c) && !(c in elsewhere) && !retired.includes(c)), []);
   for (const f of ['src/lib/contract-dir.mts', 'bin/omx-contract.mjs', 'src/c/omx_domain.c']) assert.doesNotMatch(readFileSync(join(ROOT, f), 'utf8'), /schemaTooOld|schemaFloorAbsent|SCHEMA_TOO_OLD|SCHEMA_FLOOR_ABSENT/, `${f} raises a retired code`);
   assert.ok(codesRaised.size >= 14);
+});
+
+test('a duplicate item, an unresolved or undeclared ref and a faulty file drop alone, cascading; the rest of the read goes on (owner ruling 2026-12-06)', () => {
+  const root = installed();
+  // the duplicate: the first declaration stands, the later one is dropped by name
+  addPackage(root, 'omx-dsp', { 'x.json': owned({ STANDARD_QUANTA: scalar(1), TEST_OK: scalar(5), TEST_BAD: scalar({ ref: 'NO_SUCH_ITEM' }), TEST_DEP: scalar({ ref: 'TEST_BAD' }) }) });
+  // a file whose own hash lies: that file is dropped, the other files are read
+  addPackage(root, 'omx-plugins', { 'y.json': owned({ TEST_Y: scalar(7) }) });
+  writeFileSync(join(pkgDir(root, 'omx-plugins'), 'y.json'), JSON.stringify({ tampered: true }));
+  const read = loadContractDir({ dir: root });
+  assert.ok(read.items.has('TEST_OK'), 'the good entry is read');
+  assert.ok(!read.items.has('TEST_BAD') && !read.items.has('TEST_DEP'), 'the bad ref and what refers to it are dropped');
+  const named = read.refusals.map((r) => `${r.entry}:${r.rule}`).sort();
+  assert.ok(named.includes(`STANDARD_QUANTA:${CONTRACT_CODES.itemDuplicate}`));
+  assert.ok(named.includes(`TEST_BAD:${CONTRACT_CODES.refUnresolved}`));
+  assert.ok(named.includes(`TEST_DEP:${CONTRACT_CODES.refUnresolved}`), 'the cascade names the dependant');
+  assert.ok(named.includes(`*:${CONTRACT_CODES.manifestMismatch}`), 'the faulty file is named');
+  assert.ok(read.items.has('STANDARD_QUANTA'), 'the first declaration of the duplicate stands');
 });

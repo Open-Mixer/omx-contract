@@ -50,7 +50,7 @@
 //       detector words sabotaged FAILS the same self-test (rule R-006: a guard is decoration until it has been
 //       sabotaged); exit 1 otherwise.
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, statSync, writeFileSync, mkdtempSync, mkdirSync, rmSync } from 'node:fs';
+import { existsSync, lstatSync, readFileSync, statSync, writeFileSync, mkdtempSync, mkdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative, resolve, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -256,9 +256,13 @@ export function cFunctions(text) {
   const code = blankC(text);
   const fns = [];
   let depth = 0; let declStart = 0; let i = 0;
+  // an `extern "C" {` block (its string blanked to `extern     {`) is no nesting: its prototypes are file scope
+  let linkage = 0;
   const skipWs = (k) => { while (k < code.length && /\s/.test(code[k])) k++; return k; };
   while (i < code.length) {
     const c = code[i];
+    if (c === '{' && depth === 0 && /\bextern\s*$/.test(code.slice(declStart, i))) { linkage++; i++; declStart = i; continue; }
+    if (c === '}' && depth === 0 && linkage > 0) { linkage--; i++; declStart = i; continue; }
     if (c === '{') { depth++; i++; continue; }
     if (c === '}') { depth = Math.max(0, depth - 1); i++; if (depth === 0) declStart = i; continue; }
     if (depth > 0) { i++; continue; }
@@ -314,6 +318,9 @@ export function cDocAbove(text, start) {
   while (lines.length > 0 && /^\s*\/\/[/!]/.test(lines[lines.length - 1])) doc.unshift(lines.pop());
   return doc.length > 0 ? doc.join('\n') : undefined;
 }
+
+/** Is `p` a symbolic link (never read as a changed source, whatever it points at)? */
+function lstatIsLink(p) { try { return lstatSync(p).isSymbolicLink(); } catch { return false; } }
 
 /** 1-based line of `offset` in `text`. */
 function lineAt(text, offset) { let n = 1; for (let i = 0; i < offset && i < text.length; i++) if (text[i] === '\n') n++; return n; }
@@ -473,7 +480,8 @@ export function run(mode, dir, opts = {}) {
   const diff = git('diff', '--unified=0', '--no-color', '--no-ext-diff', base, '--', `:(top)${relPkg}`); // `:(top).` matches nothing at the root; `:(top)` is the whole tree
   const lines = changedLines(diff);
   // a file not yet added is all new: `git diff` never shows it, and a desk run before `git add` must judge it too
-  for (const f of git('ls-files', '-z', '--full-name', '--others', '--exclude-standard', '--', `:(top)${relPkg}`).split('\0').filter(Boolean)) {
+  // (regular files only: an untracked directory or symlink, a worktree's node_modules link, has no lines)
+  for (const f of git('ls-files', '-z', '--full-name', '--others', '--exclude-standard', '--', `:(top)${relPkg}`).split('\0').filter((x) => x && statSync(join(top, x), { throwIfNoEntry: false })?.isFile() && !lstatIsLink(join(top, x)))) {
     const n = readFileSync(join(top, f), 'utf8').split('\n').length;
     lines.set(f, new Set(Array.from({ length: n }, (_, i) => i + 1)));
   }
@@ -550,6 +558,9 @@ const TS_WANT = [['good', ''], ['checked', ''], ['refuses', ''], ['asserts', '']
 
 const C_HEADER = `#ifndef X_H
 #define X_H
+#ifdef __cplusplus
+extern "C" {
+#endif
 /**
  * Adds.
  * PRE: none. POST: the sum.
@@ -570,6 +581,9 @@ int x_rt(const float *buf, int n);
 /// PRE: none. POST: zero.
 int x_lines(void);
 int x_untouched(void);
+#ifdef __cplusplus
+}
+#endif
 #endif
 `;
 const C_SOURCE = `#include <assert.h>

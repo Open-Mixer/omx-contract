@@ -4,6 +4,11 @@ The releases are in `debian/changelog` and `packaging/omx-contract.spec`. `Unrel
 
 ## Unreleased
 
+- ADDED: libomx-domain answers a handle's version and its items: `omx_domain_version(d)` (`info.version` as written),
+  `omx_domain_item_count(d)` and `omx_domain_item_at(d, i)` (the served items in document order). The qualification
+  store's C writer records the version it checked words against and takes every `HOSTING_<group>_CODES` item from them,
+  as its Python writer does from the document (Open-Mixer/openmixer#1237, recut W1). The SONAME stays
+  `libomx-domain.so.0`; the ABI gains these three symbols.
 - publish.yml runs only when dispatched (#296): a tag alone never publishes npm. The
   organisation's npm-publish playbook dispatches it at the release tag with `dry-run=false`; the workflow_run trigger on
   release is gone. A real publish runs only at a v* tag ref, after the step that finds the tag's successful release run

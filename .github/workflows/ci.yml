@@ -57,6 +57,25 @@ jobs:
           npm run build
           node tools/consumer-drift.mjs --base origin/devel
 
+  # the contract ratchet (tools/contract-ratchet.mjs, which every OpenMixer repository runs as the installed
+  # omx-contract-ratchet): every exported TS/JS, C and Python function this change touches carries its docstring, PRE and
+  # POST, its PRE checked; red-first, judged against the merge base with devel
+  contract-ratchet:
+    name: every touched function carries its contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - run: |
+          set -euo pipefail
+          npm ci --no-audit --no-fund
+          make contract-ratchet
+
   # the cells the import and package jobs run: check-matrix's answer (Fedora 45 alone; the quick set while a release wave
   # is open, the whole matrix declared here otherwise)
   checks:

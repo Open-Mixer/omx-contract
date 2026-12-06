@@ -75,7 +75,7 @@ for l in $langs; do packs="$packs $pack$l"; echo "/usr/share/omx-contract/catalo
   for f in ../shapes/*.schema.json; do echo "/usr/share/omx-contract/shapes/$(basename "$f")"; done
   echo /usr/share/omx-contract/omx-contract.schema.json; echo /usr/share/omx-contract/domain.schema.json) | LC_ALL=C sort > "$tmp/want-$data"
 # (the shapes' schemas, docs/shapes.md, beside the schema; the shapes' TypedDicts under omx_contract/shapes/)
-# the renders and the hand-written C (omx_json_write.h) both live in include/omxcontract; the RPM macros of the
+# the renders and the hand-written C (omx_json_write.h, omx_check.h) both live in include/omxcontract; the RPM macros of the
 # contract directory are the RPM's alone (a deb has no rpm macros directory)
 (for h in include/omxcontract/*.h; do case $(basename "$h") in omx_domain.h|omx_contract_codes.h) ;; *) echo "/usr/include/omxcontract/$(basename "$h")" ;; esac; done
   echo /usr/share/omx-contract/install-contract-dir.sh
@@ -103,10 +103,11 @@ for pkg in "$data" "$devel" "$cli" "$py" "$dlib" "$ddev" $packs; do
   n=$(grep -c '^/usr/lib/omx-contract/node_modules/' "$tmp/got-$pkg" || true)
   [ "$n" -eq 0 ] || echo "(and $n files under /usr/lib/omx-contract/node_modules/)"
   if [ "$pkg" = "$cli" ]; then
-    # the command: /usr/bin/omx-contract, its man page, and its own tree, nothing under share/omx-contract
+    # the command: /usr/bin/omx-contract, the contract ratchet /usr/bin/omx-contract-ratchet, its man page, and its own tree, nothing under share/omx-contract
     grep -qx /usr/bin/omx-contract "$tmp/got-$pkg" || { echo "$pkg: no /usr/bin/omx-contract"; bad=1; }
     grep -q '^/usr/lib/omx-contract/bin/omx-contract.mjs$' "$tmp/got-$pkg" || { echo "$pkg: no /usr/lib/omx-contract/bin/omx-contract.mjs"; bad=1; }
-    grep -v -e '^/usr/bin/omx-contract$' -e '^/usr/lib/omx-contract/' -e '^/usr/share/man/man1/omx-contract\.1' "$tmp/got-$pkg" > "$tmp/stray" || true
+    grep -qx /usr/bin/omx-contract-ratchet "$tmp/got-$pkg" || { echo "$pkg: no /usr/bin/omx-contract-ratchet"; bad=1; }
+    grep -v -e '^/usr/bin/omx-contract$' -e '^/usr/bin/omx-contract-ratchet$' -e '^/usr/lib/omx-contract/' -e '^/usr/share/man/man1/omx-contract\.1' "$tmp/got-$pkg" > "$tmp/stray" || true
     [ ! -s "$tmp/stray" ] || { echo "$pkg: files outside the command's places:"; cat "$tmp/stray"; bad=1; }
   else
     diff -u "$tmp/want-$pkg" "$tmp/got-$pkg" || { echo "$pkg: the files differ from the tree's (- the tree, + the package)"; bad=1; }

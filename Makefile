@@ -25,6 +25,16 @@ RPMMACRODIR ?= $(PREFIX)/lib/rpm/macros.d
 CC ?= cc
 VERSION := $(shell sed -n 's/^  "version": "\(.*\)",$$/\1/p' package.json)
 
+# the contract ratchet of this repository (tools/contract-ratchet.mjs, the one every OpenMixer repository runs as the
+# installed omx-contract-ratchet): its self-test, then every touched exported TS/JS, C and Python function against the
+# merge base with origin/devel (CONTRACT_BASE to name another); red-first, a touched function without its contract fails
+.PHONY: contract-ratchet
+contract-ratchet:
+	node tools/contract-ratchet.mjs --self-test
+	node tools/contract-ratchet.mjs ts . --src src --src tools --src bin --src render
+	node tools/contract-ratchet.mjs c . --src include --src src
+	node tools/contract-ratchet.mjs py . --src python --src share
+
 .PHONY: all build-lib build-c install-c check-abi test-c fuzz fuzz-replay check ownership doxygen-check layout public-sources install install-cli install-python install-rpm-macros test
 
 all:
@@ -117,6 +127,8 @@ install-cli: all build-lib
 	install -m 0644 test/golden/ts/shapes/*.d.ts $(DESTDIR)$(CLIDIR)/dist/ts/shapes/
 	# the recipe reader a consumer's completeness proof imports (omx-contract#227); run from here it reads <recipesdir>
 	install -m 0755 tools/kernel-recipe.mjs $(DESTDIR)$(CLIDIR)/tools/
+	# the one contract ratchet every OpenMixer repository's check runs (omx-contract-ratchet; docs/contract-ratchet.md)
+	install -m 0755 tools/contract-ratchet.mjs $(DESTDIR)$(CLIDIR)/tools/
 	install -m 0644 schema/omx-contract.schema.json schema/domain.schema.json $(DESTDIR)$(CLIDIR)/schema/
 	# the naming standard's table (docs/naming.md), read by check-names beside the command
 	install -D -m 0644 naming/modules.json $(DESTDIR)$(CLIDIR)/naming/modules.json
@@ -136,6 +148,8 @@ install-cli: all build-lib
 	done
 	printf '#!/bin/sh\nexec node %s/bin/omx-contract.mjs "$$@"\n' '$(CLIDIR)' > $(DESTDIR)$(BINDIR)/omx-contract
 	chmod 0755 $(DESTDIR)$(BINDIR)/omx-contract
+	printf '#!/bin/sh\nexec node %s/tools/contract-ratchet.mjs "$$@"\n' '$(CLIDIR)' > $(DESTDIR)$(BINDIR)/omx-contract-ratchet
+	chmod 0755 $(DESTDIR)$(BINDIR)/omx-contract-ratchet
 	install -m 0644 man/omx-contract.1 $(DESTDIR)$(MANDIR)/man1/
 
 test:

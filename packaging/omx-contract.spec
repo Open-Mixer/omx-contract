@@ -238,6 +238,7 @@ a floor, the lowest release whose functions it calls.
 %license LICENSE
 %doc README.md
 %{_bindir}/omx-contract
+%{_bindir}/omx-contract-ratchet
 %{_prefix}/lib/omx-contract/
 %{_mandir}/man1/omx-contract.1*
 

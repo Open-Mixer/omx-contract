@@ -326,7 +326,7 @@ test('a bad entry is dropped alone: 1 bad of N entries keeps N-1 and reports the
   assert.deepEqual(loadContractDir({ dir: installed() }).refusals, [], 'a clean read reports none');
 });
 
-test('a bad code of a codes item is dropped alone, the item\'s other codes are read (the openmixer#1660 incident)', () => {
+test('a bad code of a codes item is dropped alone, the item\'s other codes are read (the incident this was written for)', () => {
   const root = installed();
   const codes = { goodOne: { code: 'contract.test.good-one' }, goodTwo: { code: 'contract.test.good-two' }, badOne: { code: 'Bad.Code' }, goodThree: { code: 'contract.test.good-three' } };
   addPackage(root, 'omx-dsp', { 'codes.json': owned({ TEST_CODES: { kind: 'codes', doc: 'test codes', codes } }) });

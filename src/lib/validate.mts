@@ -411,7 +411,7 @@ export function useProblems(data) {
  */
 export function fileProblems(f) {
   const problems: Json[] = [];
-  const say = (file, item, rule, message) => problems.push({ file, item, rule, message });
+  const say = (file, item, rule, message, at?: string[]) => problems.push({ file, item, rule, message, ...(at ? { at } : {}) });
   if (!f.installed) {
     const depth = f.rel.split('/').length - 1;
     const want = posix.join(...Array(depth).fill('..'), 'schema/omx-contract.schema.json');
@@ -444,11 +444,14 @@ function schemaProblems(doc, rel, say) {
   if (validate(doc)) return;
   for (const e of validate.errors) {
     if (e.keyword === 'if' && e.instancePath === '') continue;
-    const item = e.instancePath.split('/')[1] || '-';
+    // a property name that fails is the key named, not the object that holds it
+    const segs = e.instancePath.split('/').slice(1);
+    if (e.keyword === 'propertyNames' && typeof e.params?.propertyName === 'string') segs.push(e.params.propertyName);
+    const item = segs[0] || '-';
     const at = e.instancePath.split('/').slice(1).reduce((v, k) => v?.[k], doc);
     const synonym = e.keyword === 'enum' && /\/meaning$/.test(e.instancePath) && typeof at === 'string' && Object.hasOwn(MEANING_SYNONYMS, at)
       ? `; ${JSON.stringify(at)} is not a meaning, the word is ${JSON.stringify(MEANING_SYNONYMS[at])}` : '';
-    say(rel, item, 'schema', `${e.instancePath || '/'} ${e.message}${e.params?.allowedValues ? ` (${e.params.allowedValues.join(', ')})` : ''}${synonym}`);
+    say(rel, item, 'schema', `${e.instancePath || '/'} ${e.message}${e.params?.allowedValues ? ` (${e.params.allowedValues.join(', ')})` : ''}${synonym}`, segs);
   }
 }
 

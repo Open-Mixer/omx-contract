@@ -90,6 +90,14 @@ export interface ContractFile {
   readonly installed: true;
 }
 
+/** One entry the read dropped, by file, entry key and the rule it broke: the rest of its file is still read. */
+export interface EntryRefusal {
+  readonly file: string;
+  readonly entry: string;
+  readonly rule: string;
+  readonly message: string;
+}
+
 /** One item of the read, by name: where it is declared and by which package. */
 export interface ContractItem {
   readonly name: string;
@@ -282,6 +290,7 @@ export function loadContractDir({ dir, env, pkgConfig, needs = {}, major = SCHEM
   items: Map<string, ContractItem>;
   packages: Map<string, ContractPackage>;
   roots: string[];
+  refusals: EntryRefusal[];
 } {
   const roots = contractRoots({ dir, env, pkgConfig });
   const packages = new Map();
@@ -354,6 +363,7 @@ export function loadContractDir({ dir, env, pkgConfig, needs = {}, major = SCHEM
   if (!packages.size) refuse('dirAbsent', roots.join(':'), `no package and no domain is installed in ${roots.join(':')}`);
 
   const files: Json[] = [];
+  const refusals: EntryRefusal[] = [];
   for (const { name, dir: pdir, manifest } of packages.values()) {
     if (manifest.files === undefined) continue; // a domain: its one document is read above
     const listed = Object.keys(manifest.files);
@@ -375,8 +385,40 @@ export function loadContractDir({ dir, env, pkgConfig, needs = {}, major = SCHEM
       requiresNames(doc.requires, (m) => refuse('fileInvalid', at, `requires ${m}`));
       if (isDescriptor(doc) && doc.origin === 'scanned') refuse('originMisplaced', at, 'a scanned plugin descriptor: what a machine found about itself is no declaration, and is never installed');
       const rel = `${manifest.tree ?? name}/${f}`;
-      const file = { rel, text, doc, pkg: name, path: join(pdir, f), installed: true };
-      const problems = fileProblems(file);
+      let file = { rel, text, doc, pkg: name, path: join(pdir, f), installed: true };
+      let problems = fileProblems(file);
+      // One bad entry drops that entry alone (docs/contract-dir.md, "A bad entry"): the file's other entries are read,
+      // and each dropped one is named in `refusals`. Only a problem of the file itself still refuses the file.
+      if (problems.length && !isDescriptor(doc) && !isKernelFile(rel)) {
+        const keys = new Set(entriesOf(rel, doc).map(([n]) => n));
+        const all = problems.filter((p) => keys.has(p.item));
+        // the schema also says "must match then" of every ancestor of a deeper error: only the deepest names the entry
+        const under = (a: string[] | undefined, b: string[] | undefined) => !!a && !!b && b.length > a.length && a.every((x, i) => x === b[i]);
+        const bad = all.filter((p) => !all.some((q) => under(p.at, q.at)));
+        if (bad.length) {
+          // an entry is an item, or one code of a `codes` item (its `codes.<key>`)
+          const cut: Json = structuredClone(doc);
+          const named = new Map<string, { rule: Set<string>; message: string[] }>();
+          for (const p of bad) {
+            const [item, sub, key] = p.at ?? [p.item];
+            const holder = cut[item];
+            // an item that is a map of entries: codes (`codes.<key>`) and role meanings (`roles.<role>`)
+            const map = sub !== undefined && sub === ({ codes: 'codes', roleMeanings: 'roles' } as Record<string, string>)[holder?.kind] ? holder[sub] : undefined;
+            const deep = key !== undefined && map !== null && typeof map === 'object' && Object.keys(map).length > 1;
+            const entry = deep ? `${item}.${key}` : item;
+            if (deep) delete map[key]; else delete cut[item];
+            const n = named.get(entry) ?? { rule: new Set(), message: [] };
+            n.rule.add(p.rule); n.message.push(p.message);
+            named.set(entry, n);
+          }
+          const kept = { ...file, doc: cut };
+          if (!fileProblems(kept).length) {
+            for (const [entry, n] of named) refusals.push({ file: at, entry, rule: [...n.rule].join(','), message: n.message.join('; ') });
+            file = kept;
+            problems = [];
+          }
+        }
+      }
       // A descriptor's own rules carry their code; everything else a file can break is contract.file.invalid.
       const coded = problems.find((p) => p.name);
       if (coded) refuse(coded.name, at, problems.filter((p) => p.name === coded.name).map((p) => `${p.item}: ${p.message}`).join('; '));
@@ -496,7 +538,7 @@ export function loadContractDir({ dir, env, pkgConfig, needs = {}, major = SCHEM
     const have = packages.get(pkg).manifest.version;
     if (!atLeast(have, floorOf(v))) refuse('packageTooOld', 'needs', `requires ${pkg} ${v}, and ${have} is installed`);
   }
-  return { files, items, packages, roots };
+  return { files, items, packages, roots, refusals };
 }
 
 /**

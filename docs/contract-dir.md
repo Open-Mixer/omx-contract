@@ -527,8 +527,8 @@ renamed roles, roles named as their meaning, and roles that play none.
 ## Reading the directory
 
 `loadContractDir()` (`lib/contract-dir.mjs`) and the CLI's `--contract-dir <dir>` (or `--installed`, which looks it
-up as step 1 says) read it in this order; any
-refusal stops the whole read and nothing is returned, so there is never a partial set:
+up as step 1 says) read it in this order. A refusal of the directory or of a file (an unparseable file, a hash, a manifest, a `$schema`, a
+duplicate, an unresolved reference) stops the read and nothing is returned; a bad ENTRY is not a refusal (step 3):
 
 1. Find the directory: `--contract-dir`, else `$OMX_CONTRACT_PATH`, else pkg-config. A directory of `validate`,
    `fmt --check`, `render` and `links` alike; `fmt` never writes an installed one (`--installed`, or a directory
@@ -545,6 +545,11 @@ refusal stops the whole read and nothing is returned, so there is never a partia
 3. Check each file's `$schema` major and that its `requires` is a list of names (never a map of floors), then validate the file against the schema and the kernel-file shape. A plugin descriptor
    ([descriptors.md](descriptors.md)) of origin `scanned` is refused here; any other is held to the schema and then
    to its own rules, each refused by its own code. A descriptor declares no item.
+   A bad entry never refuses the file: the item of a data file that breaks a rule, or the one code of a `codes` item
+   that does, is dropped alone, the file's other entries are read, and the read returns `refusals`, `[{ file, entry,
+   rule, message }]` (`entry` is the item, or `<item>.<code key>`). A consumer logs each by name and offers the operator to
+   report it. A problem of the file itself (shape, an unknown or misplaced word of the file, a descriptor) still refuses.
+   An entry another reads by reference is not guarded: a reference to a dropped entry is refused at step 4.
 4. Merge into one namespace: one name, one declaration. A reference names an item of the same package, of
    omx-contract, or of a package the file's `requires` names.
 5. Check every verb (above): one owner, a format that starts with its verb, known hosts, and codes that are codes. A

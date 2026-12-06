@@ -82,11 +82,16 @@ test('the fixture states no schema floor: a file is read by the installed schema
   assert.equal(doc.requires, undefined);
 });
 
-test('a meaning off the contract\'s list is refused, and so is a row that states none', () => {
-  const off = refusalOf(dirWith({ [PKG]: fixtureWith((r) => { r.mix.meaning = 'wetness'; }) }));
-  assert.match(off.message, /mix|meaning|wetness/);
-  const none = refusalOf(dirWith({ [PKG]: fixtureWith((r) => { delete r.time.meaning; }) }));
-  assert.match(none.message, /meaning/);
+test('a meaning off the contract\'s list drops that role alone, and so does a row that states none', () => {
+  const off = loadContractDir({ dir: dirWith({ [PKG]: fixtureWith((r) => { r.mix.meaning = 'wetness'; }) }) });
+  assert.equal(off.refusals.length, 1);
+  assert.equal(off.refusals[0].entry, 'ROLE_FIXTURE_ROLE_MEANINGS.mix');
+  assert.match(off.refusals[0].message, /meaning|wetness/);
+  assert.equal(meaningOfRoles(off.items).get('mix'), undefined, 'the bad role is dropped');
+  assert.equal(meaningOfRoles(off.items).get('time'), 'delay', 'the others are read');
+  const none = loadContractDir({ dir: dirWith({ [PKG]: fixtureWith((r) => { delete r.time.meaning; }) }) });
+  assert.equal(none.refusals[0].entry, 'ROLE_FIXTURE_ROLE_MEANINGS.time');
+  assert.match(none.refusals[0].message, /meaning/);
 });
 
 test('a role declared by two packages is refused: contract.role.duplicate (one owner)', () => {

@@ -99,6 +99,12 @@ int  omx_domain_word_at(const omx_domain *d, const char *item, int index, omx_do
 /* (3.21.0) A word's group: the `x-group` of its oneOf entry, a string the handle owns; NULL when it has none, or when
    the item or word does not exist. */
 const char *omx_domain_word_group(const omx_domain *d, const char *item, const char *word);
+/* (0.26.0) The document's info.version as written, and the items it serves (words, range and scalar items) by index in
+   document order: what a program that records the version it checked words against, or takes every item of a family
+   (all HOSTING_<group>_CODES), reads instead of parsing the document again. NULL and -1 for no handle or an index out of range. */
+const char *omx_domain_version(const omx_domain *d);
+int  omx_domain_item_count(const omx_domain *d);
+const char *omx_domain_item_at(const omx_domain *d, int index);
 
 /* A range, unit and default of a parameter of a range item: min, max, default, unit, scale. */
 int  omx_domain_range(const omx_domain *d, const char *item, const char *name, omx_domain_range_info *out);

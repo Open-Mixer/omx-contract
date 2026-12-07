@@ -4,6 +4,11 @@ The releases are in `debian/changelog` and `packaging/omx-contract.spec`. `Unrel
 
 ## Unreleased
 
+- ADDED: libomx-domain answers a handle's version and its items: `omx_domain_version(d)` (`info.version` as written),
+  `omx_domain_item_count(d)` and `omx_domain_item_at(d, i)` (the served items in document order). The qualification
+  store's C writer records the version it checked words against and takes every `HOSTING_<group>_CODES` item from them,
+  as its Python writer does from the document. The SONAME stays
+  `libomx-domain.so.0`; the ABI gains these three symbols.
 - ADDED (MINOR): the `contract` domain (0.2.0) carries the three readout measurement codes the console raised as
   literals, `contract.readout.measurement-unknown`, `contract.readout.measurement-not-level` and
   `contract.readout.measurement-missing` (`readoutMeasurement*`, values 60 to 62; the contract-definitions spec

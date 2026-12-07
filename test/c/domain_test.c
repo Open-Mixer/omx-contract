@@ -874,6 +874,34 @@ static void test_skipped_schema_is_not_served(void) {
   drop_scratch();
 }
 
+/* The version and the items a handle serves (0.26.0): info.version as written; the served items in document order (words,
+   range and scalar items; a schema that is none of these is not one); NULL and -1 for no handle or an index out of range. */
+static void test_version_and_items(void) {
+  omx_domain *d = open_ok("demo", NULL);
+  CHECK_STR(omx_domain_version(d), "1.2.0");
+  CHECK(omx_domain_item_count(d) == 3);
+  CHECK_STR(omx_domain_item_at(d, 0), "DEMO_COLORS");
+  CHECK_STR(omx_domain_item_at(d, 1), "DEMO_PARAMS");
+  CHECK_STR(omx_domain_item_at(d, 2), "DEMO_SHADES");
+  CHECK(omx_domain_item_at(d, 3) == NULL);
+  CHECK(omx_domain_item_at(d, -1) == NULL);
+  omx_domain_close(d);
+  CHECK(omx_domain_version(NULL) == NULL);
+  CHECK(omx_domain_item_count(NULL) == -1);
+  CHECK(omx_domain_item_at(NULL, 0) == NULL);
+  make_scratch();
+  make_doc(INFO_OK, "{\"A\":{\"oneOf\":\"a\"},\"C\":{\"type\":\"string\"},\"DOM_W\":{\"oneOf\":[" WORD("a", "0") "]},\"DOM_R\":{\"properties\":{}}}");
+  omx_domain_error err;
+  CHECK(open_scratch("dom", NULL, &d, &err) == 0);
+  if (d) {
+    CHECK(omx_domain_item_count(d) == 2);
+    CHECK_STR(omx_domain_item_at(d, 0), "DOM_W");
+    CHECK_STR(omx_domain_item_at(d, 1), "DOM_R");
+    omx_domain_close(d);
+  }
+  drop_scratch();
+}
+
 /* A words item with an empty oneOf is a words item with no words: it opens, counts 0, has no word at any index, and
    an empty properties is a range item with no parameter. */
 static void test_empty_items(void) {
@@ -1080,6 +1108,7 @@ int main(void) {
   RUN(test_wrong_types_refused);
   RUN(test_skipped_schema_is_not_served);
   RUN(test_empty_items);
+  RUN(test_version_and_items);
   RUN(test_words_are_any_string);
   RUN(test_null_arguments);
   RUN(test_stability);

@@ -39,6 +39,7 @@ typedef struct { char *key, *text; } message_t;
 typedef struct { char *lang; message_t *messages; size_t n; } catalog_t;
 
 struct omx_domain {
+  char *version;          /* info.version, as written: what omx_domain_version() answers */
   item_t *items;
   size_t n_items;
   catalog_t *catalogs;
@@ -105,6 +106,7 @@ void omx_domain_close(omx_domain *d) {
   if (!d) return;
   for (size_t i = 0; i < d->n_items; i++) free_item(&d->items[i]);
   free(d->items);
+  free(d->version);
   for (size_t c = 0; c < d->n_catalogs; c++) {
     for (size_t m = 0; m < d->catalogs[c].n; m++) {
       free(d->catalogs[c].messages[m].key);
@@ -542,6 +544,7 @@ int omx_domain_open_at(const char *dir, const char *domain, const char *needs_ve
   else if (!stability || (strcmp(stability, "experimental") != 0 && strcmp(stability, "stable") != 0)) rc = refuse(err, OMX_CONTRACT_CODE_MANIFEST_INVALID, "The domain %s at %s: info.x-stability is %s%s%s, and must be \"experimental\" or \"stable\".", domain, path, stability ? "\"" : "", stability ? stability : "(absent)", stability ? "\"" : "");
   else if ((rc = check_requires(json_object_get(info, "x-requires"), domain, path, err)) != 0) { /* refused, err filled */ }
   else if (needs_version && version_below(have, floor_)) rc = refuse(err, OMX_CONTRACT_CODE_PACKAGE_TOO_OLD, "The domain %s at %s is version %s, below the floor %s the program needs.", domain, path, version, needs_version);
+  else if (!(d->version = dup_str(version))) rc = OOM(path, domain);
   else rc = read_items(d, root, path, domain, err);
   json_decref(root); /* the JSON is released here: the handle holds its own copy of all it returns */
   if (!rc) rc = read_catalogs(d, dir, domain, err);
@@ -601,6 +604,23 @@ const char *omx_domain_word_group(const omx_domain *d, const char *item, const c
 int omx_domain_word_count(const omx_domain *d, const char *item) {
   const item_t *it = find_item(d, item);
   return it ? (int)it->n_words : -1; /* an item with no words has none */
+}
+
+/* Pre: none (d may be NULL). Post: the handle's info.version, owned by the handle; NULL for no handle. */
+const char *omx_domain_version(const omx_domain *d) {
+  return d ? d->version : NULL;
+}
+
+/* Pre: none. Post: the number of items the handle serves (words, range and scalar items), -1 for no handle. */
+int omx_domain_item_count(const omx_domain *d) {
+  return d ? (int)d->n_items : -1;
+}
+
+/* Pre: none. Post: the name of the item at index in document order, owned by the handle; NULL for no handle or an index
+ * outside 0 to the count minus 1. */
+const char *omx_domain_item_at(const omx_domain *d, int index) {
+  if (!d || index < 0 || (size_t)index >= d->n_items) return NULL;
+  return d->items[index].name;
 }
 
 int omx_domain_word_at(const omx_domain *d, const char *item, int index, omx_domain_word_info *out) {

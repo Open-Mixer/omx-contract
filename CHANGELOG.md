@@ -4,6 +4,13 @@ The releases are in `debian/changelog` and `packaging/omx-contract.spec`. `Unrel
 
 ## Unreleased
 
+- ADDED (MINOR): the `contract` domain (0.2.0) carries the three readout measurement codes the console raised as
+  literals, `contract.readout.measurement-unknown`, `contract.readout.measurement-not-level` and
+  `contract.readout.measurement-missing` (`readoutMeasurement*`, values 60 to 62; the contract-definitions spec
+  §6.6 (a.2)). openmixer's `carriedMeasures` raises them when it registers a carried meter series and reads them from
+  the installed domain; `codes-raised-elsewhere.json` names it, and a raiser may be a `.ts` file. The codes header,
+  the golden table, the ownership words and the six catalogs (lane-draft) follow. `contract.readout.measurement-mismatch`
+  joins with the consumer that raises it.
 - publish.yml runs only when dispatched (#296): a tag alone never publishes npm. The
   organisation's npm-publish playbook dispatches it at the release tag with `dry-run=false`; the workflow_run trigger on
   release is gone. A real publish runs only at a v* tag ref, after the step that finds the tag's successful release run

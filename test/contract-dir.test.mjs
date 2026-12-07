@@ -300,14 +300,40 @@ test('contract.file.not-json and contract.file.invalid', () => {
   let root = installed();
   addPackage(root, 'omx-dsp', { 'x.json': '{ "TEST_A": ' });
   assert.equal(refusalOf({ dir: root }), CONTRACT_CODES.fileNotJson);
-  for (const items of [{ TEST_A: scalar(1, { unit: 'decibel' }) }, { TEST_A: scalar(1, { colour: 'red' }) }, { lower: scalar(1) }]) {
-    root = installed();
-    addPackage(root, 'omx-dsp', { 'x.json': owned(items) });
-    assert.equal(refusalOf({ dir: root }), CONTRACT_CODES.fileInvalid, JSON.stringify(items));
-  }
+  // a file's own breakage, not one entry's, still refuses the file (a bad entry is dropped alone: the next test)
   root = installed();
   addPackage(root, 'omx-dsp', { 'kernels/k.json': { ...owned({}), controls: [{ name: 'a', kind: 'travel', doc: 'a', travel: { min: 0, max: 1, unit: 'none' } }], extra: {} } });
   assert.equal(refusalOf({ dir: root }), CONTRACT_CODES.fileInvalid, 'an unknown top-level key of a kernel file');
+});
+
+test('a bad entry is dropped alone: 1 bad of N entries keeps N-1 and reports the 1 by file, entry and rule', () => {
+  const N = 5;
+  const good = Object.fromEntries(Array.from({ length: N - 1 }, (_, i) => [`TEST_G${i}`, scalar(i)]));
+  for (const [what, bad] of [['an unknown unit', { TEST_A: scalar(1, { unit: 'decibel' }) }], ['an unknown key', { TEST_A: scalar(1, { colour: 'red' }) }], ['a name that is no item name', { lower: scalar(1) }]]) {
+    const root = installed();
+    addPackage(root, 'omx-dsp', { 'x.json': owned({ ...good, ...bad }) });
+    const read = loadContractDir({ dir: root });
+    const name = Object.keys(bad)[0];
+    for (const g of Object.keys(good)) assert.equal(read.items.get(g)?.pkg, 'omx-dsp', `${what}: ${g} is kept`);
+    assert.equal(read.items.has(name), false, `${what}: ${name} is dropped`);
+    assert.equal(read.refusals.length, 1, `${what}: one refusal`);
+    assert.equal(read.refusals[0].file, 'omx-dsp/x.json');
+    assert.equal(read.refusals[0].entry, name);
+    assert.ok(read.refusals[0].rule && read.refusals[0].message, `${what}: the rule and why`);
+  }
+  assert.deepEqual(loadContractDir({ dir: installed() }).refusals, [], 'a clean read reports none');
+});
+
+test('a bad code of a codes item is dropped alone, the item\'s other codes are read (the incident this was written for)', () => {
+  const root = installed();
+  const codes = { goodOne: { code: 'contract.test.good-one' }, goodTwo: { code: 'contract.test.good-two' }, badOne: { code: 'Bad.Code' }, goodThree: { code: 'contract.test.good-three' } };
+  addPackage(root, 'omx-dsp', { 'codes.json': owned({ TEST_CODES: { kind: 'codes', doc: 'test codes', codes } }) });
+  const read = loadContractDir({ dir: root });
+  assert.deepEqual(Object.keys(read.items.get('TEST_CODES').item.codes).sort(), ['goodOne', 'goodThree', 'goodTwo']);
+  assert.equal(read.refusals.length, 1);
+  assert.equal(read.refusals[0].entry, 'TEST_CODES.badOne');
+  assert.equal(read.refusals[0].file, 'omx-dsp/codes.json');
+  assert.match(read.refusals[0].message, /pattern/);
 });
 
 test('contract.item.duplicate: two packages declare one name', () => {

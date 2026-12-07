@@ -717,7 +717,13 @@ function requirementPlaces(env = process.env) {
  * An owner tree's declared code locations (docs/data-layout.md "Catalogs"): its `data/`, and `schema/codes.json`, a
  * bare item file of kind codes wrapped as `<PACKAGE>_CODES` as the owners' gates wrap it. The packages its files name
  * in `requires` are resolved through `requirementPlaces`: their items join the read (they resolve references, and are
- * no key of this owner's), or the tree is refused with contract.requires.unresolved.
+ * no key of this owner's), or the tree is refused with contract.requires.unresolved. A bad entry of an installed package
+ * is dropped alone and logged, one stderr line each, and the rest load (owner ruling 2026-12-06, degrade per entry).
+ *
+ * PRE: `owner` is a tree holding `data/` or `schema/codes.json`; `name` is the owner's package name.
+ * POST: `{ data, resolved }`, `data.items` holding the tree's items and every item a required package's read kept;
+ * each entry that read dropped is named on stderr (`omx-contract translate: dropped <file>: <entry>: <rule>: <message>`);
+ * a requirement found nowhere throws contract.requires.unresolved.
  */
 function ownerData(owner, name, argv) {
   const tree = resolve(owner);
@@ -748,6 +754,7 @@ function ownerData(owner, name, argv) {
     if (e instanceof ContractRefusal && e.code === CONTRACT_CODES.dirAbsent) unresolved(first, 'was not found');
     throw e;
   }
+  for (const r of installed.refusals) console.error(`omx-contract translate: dropped ${r.file}: ${r.entry}: ${r.rule}: ${r.message}`);
   for (const pkg of needs.keys()) if (!installed.packages.has(pkg)) unresolved(pkg, 'is not installed');
   for (const [n, it] of installed.items) if (!data.items.has(n)) data.items.set(n, it);
   return { data, resolved: true };

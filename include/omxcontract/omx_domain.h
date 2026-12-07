@@ -178,6 +178,36 @@ int omx_domain_word_count(const omx_domain *d, const char *item);
 int omx_domain_word_at(const omx_domain *d, const char *item, int index, omx_domain_word_info *out);
 
 /**
+ * The version the domain document declares (`info.version`, `x.y.z`), as written.
+ *
+ * The version a program checked words against is what it records beside them (the qualification store's
+ * `store_domain`), so a later reader opens the domain at that floor.
+ *
+ * @param d the handle, or NULL
+ * @return the version, a string the handle owns; NULL for a NULL handle
+ */
+const char *omx_domain_version(const omx_domain *d);
+
+/**
+ * How many items the handle serves: its words, range and scalar items (a schema that is none of these is not served).
+ *
+ * @param d the handle, or NULL
+ * @return the count; -1 for a NULL handle
+ */
+int omx_domain_item_count(const omx_domain *d);
+
+/**
+ * The name of an item at an index, in the order the document declares them.
+ *
+ * A program that takes every item of a family (all `HOSTING_<group>_CODES`) walks the names rather than restating them.
+ *
+ * @param d     the handle, or NULL
+ * @param index 0 to the count minus 1
+ * @return the item's name, a string the handle owns; NULL for a NULL handle or an index out of range
+ */
+const char *omx_domain_item_at(const omx_domain *d, int index);
+
+/**
  * The range, unit and default of a named parameter of a range item.
  *
  * @param d    the handle

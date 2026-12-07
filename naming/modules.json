@@ -21,12 +21,16 @@
       "to": "include/omx_contract_codes.h"
      },
      {
-      "from": "include/omxcontract/omx_contract_limits.h",
+      "from": "include/omxcontract/omx_contract.h",
       "to": "include/omx_contract.h"
      },
      {
       "from": "include/omxcontract/omx_domain.h",
       "to": "include/omx_domain.h"
+     },
+     {
+      "from": "include/omxcontract/omx_check.h",
+      "to": "include/omx_check.h"
      },
      {
       "from": "include/omxcontract/omx_json_write.h",

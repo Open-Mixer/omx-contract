@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 Name: omx-contract
-Version: 0.25.1
+Version: 0.26.0
 Release: 1%{?dist}
 # the command carries ajv and its dependencies (vendor/): MIT, and BSD-3-Clause for fast-uri
 License: GPL-3.0-or-later AND MIT AND BSD-3-Clause
@@ -238,8 +238,10 @@ a floor, the lowest release whose functions it calls.
 %license LICENSE
 %doc README.md
 %{_bindir}/omx-contract
+%{_bindir}/omx-contract-ratchet
 %{_prefix}/lib/omx-contract/
 %{_mandir}/man1/omx-contract.1*
+%{_mandir}/man1/omx-contract-ratchet.1*
 
 %files data
 %license LICENSE
@@ -307,6 +309,15 @@ a floor, the lowest release whose functions it calls.
 %{_mandir}/man1/omx-domain.1*
 
 %changelog
+* Mon Dec 07 2026 Pau Aliagas <linuxnow@gmail.com> - 0.26.0-1
+- the readout measurement codes in the contract domain,
+  contract.readout.measurement-* (#301)
+- a bad contract-directory entry is dropped alone and named, never the whole
+  file (#304)
+- libomx-domain answers a handle's version and its items (#308)
+- omx-contract-ratchet: one contract ratchet for TypeScript, C and Python,
+  and omx_check.h (#310)
+
 * Mon Nov 30 2026 Pau Aliagas <linuxnow@gmail.com> - 0.25.1-1
 - The override directories: lib/override-dir.mjs (./override-dir) gives the
   layers (starter, system, user), one file per plugin, and the override

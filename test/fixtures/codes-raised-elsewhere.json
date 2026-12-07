@@ -5,6 +5,9 @@
     "contract.item.unknown": "omx-contract src/c/omx_domain.c: a lookup of an item the domain does not declare (tested by test/c/domain_test.c)",
     "contract.word.unknown": "omx-contract src/c/omx_domain.c: a lookup of a word or a range name the item does not declare (tested by test/c/domain_test.c)",
     "contract.index.range": "omx-contract src/c/omx_domain.c: a lookup of an index at or past the item's word count (tested by test/c/domain_test.c)",
-    "contract.catalog.invalid": "omx-contract src/c/omx_domain.c: a catalog of a domain it cannot read (tested by test/c/domain_test.c)"
+    "contract.catalog.invalid": "omx-contract src/c/omx_domain.c: a catalog of a domain it cannot read (tested by test/c/domain_test.c)",
+    "contract.readout.measurement-unknown": "openmixer carried-series.ts: carriedMeasures, at a carried meter series' registration, a measurement word off the closed list",
+    "contract.readout.measurement-not-level": "openmixer carried-series.ts: carriedMeasures, at a carried meter series' registration, a measurement word on a series that is not a level (undeclared, or a unit other than dBFS or LUFS)",
+    "contract.readout.measurement-missing": "openmixer carried-series.ts: carriedMeasures, at a carried meter series' registration, a level series that states no measurement word"
   }
 }

@@ -1,0 +1,31 @@
+.\" SPDX-License-Identifier: GPL-3.0-or-later
+.\" Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
+.TH OMX-CONTRACT-RATCHET 1 2026-12-07 omx-contract "User Commands"
+.SH NAME
+omx-contract-ratchet \- hold every function a branch touches to its checked contract
+.SH SYNOPSIS
+.B omx-contract-ratchet \-\-self\-test
+.RB [ ts ]
+.RB [ c ]
+.RB [ py ]
+.br
+.B omx-contract-ratchet
+.BR ts | c | py
+.I dir
+.RB [ \-\-base
+.IR ref ]
+.RB [ \-\-src
+.IR path ]...
+.RB [ \-\-check
+.IR regex ]
+.SH DESCRIPTION
+Reads the diff of
+.I dir
+against the base (\fB\-\-base\fR, else $CONTRACT_BASE, else the merge base with origin/devel, origin/main
+where there is no devel) and judges only the functions it touches: each must carry a docstring with PRE: and
+POST: lines and the PRE checked in the body. Existing code is never a debt list.
+.PP
+Exit 0 is green, 1 names each function missing its contract, 2 means not measured and is never a pass.
+The full rules are in docs/contract-ratchet.md.
+.SH SEE ALSO
+.BR omx-contract (1)

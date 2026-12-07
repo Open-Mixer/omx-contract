@@ -1,6 +1,6 @@
 {
   "name": "@openmixer/omx-contract",
-  "version": "0.25.1",
+  "version": "0.26.0",
   "description": "The OpenMixer declarations as data: a JSON Schema, the data, and one CLI that renders them into C, TypeScript and JSON",
   "type": "module",
   "license": "GPL-3.0-or-later",
@@ -11,7 +11,8 @@
     "url": "git+https://github.com/Open-Mixer/omx-contract.git"
   },
   "bin": {
-    "omx-contract": "bin/omx-contract.mjs"
+    "omx-contract": "bin/omx-contract.mjs",
+    "omx-contract-ratchet": "tools/contract-ratchet.mjs"
   },
   "exports": {
     ".": {
@@ -68,6 +69,7 @@
   },
   "files": [
     "bin/",
+    "tools/contract-ratchet.mjs",
     "lib/",
     "render/",
     "data/",

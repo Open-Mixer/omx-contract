@@ -613,6 +613,16 @@ codes). A word's `x-name` is its key, its `const` the code and its place from 0 
 
 A plugin descriptor's own rules carry the `contract.descriptor.*` codes listed in [descriptors.md](descriptors.md).
 
+A level readout's measurement word carries the `contract.readout.*` codes, which no reader of this package raises: a
+consumer that checks its own declaration of a level series raises them (`test/fixtures/codes-raised-elsewhere.json`
+names each raiser).
+
+| Code | When |
+|---|---|
+| `contract.readout.measurement-unknown` | A level readout's measurement word is not one of the closed list the consumer read; the detail names the list. |
+| `contract.readout.measurement-not-level` | A measurement word on a readout that is not a level: undeclared, a unit other than `dBFS` or `LUFS`, or a writable control. |
+| `contract.readout.measurement-missing` | A level readout that states no measurement word. |
+
 ## `links --check`
 
 ```

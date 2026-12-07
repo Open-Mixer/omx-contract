@@ -1,3 +1,15 @@
+omx-contract (0.26.0) unstable; urgency=medium
+
+  * the readout measurement codes in the contract domain,
+    contract.readout.measurement-* (#301)
+  * a bad contract-directory entry is dropped alone and named, never the
+    whole file (#304)
+  * libomx-domain answers a handle's version and its items (#308)
+  * omx-contract-ratchet: one contract ratchet for TypeScript, C and Python,
+    and omx_check.h (#310)
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Mon, 07 Dec 2026 09:41:46 +0100
+
 omx-contract (0.25.1) unstable; urgency=medium
 
   * The override directories: lib/override-dir.mjs (./override-dir) gives

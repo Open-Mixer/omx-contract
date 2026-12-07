@@ -107,7 +107,7 @@ for pkg in "$data" "$devel" "$cli" "$py" "$dlib" "$ddev" $packs; do
     grep -qx /usr/bin/omx-contract "$tmp/got-$pkg" || { echo "$pkg: no /usr/bin/omx-contract"; bad=1; }
     grep -q '^/usr/lib/omx-contract/bin/omx-contract.mjs$' "$tmp/got-$pkg" || { echo "$pkg: no /usr/lib/omx-contract/bin/omx-contract.mjs"; bad=1; }
     grep -qx /usr/bin/omx-contract-ratchet "$tmp/got-$pkg" || { echo "$pkg: no /usr/bin/omx-contract-ratchet"; bad=1; }
-    grep -v -e '^/usr/bin/omx-contract$' -e '^/usr/bin/omx-contract-ratchet$' -e '^/usr/lib/omx-contract/' -e '^/usr/share/man/man1/omx-contract\.1' "$tmp/got-$pkg" > "$tmp/stray" || true
+    grep -v -e '^/usr/bin/omx-contract$' -e '^/usr/bin/omx-contract-ratchet$' -e '^/usr/lib/omx-contract/' -e '^/usr/share/man/man1/omx-contract\.1' -e '^/usr/share/man/man1/omx-contract-ratchet\.1' "$tmp/got-$pkg" > "$tmp/stray" || true
     [ ! -s "$tmp/stray" ] || { echo "$pkg: files outside the command's places:"; cat "$tmp/stray"; bad=1; }
   else
     diff -u "$tmp/want-$pkg" "$tmp/got-$pkg" || { echo "$pkg: the files differ from the tree's (- the tree, + the package)"; bad=1; }

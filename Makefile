@@ -152,6 +152,7 @@ install-cli: all build-lib
 	printf '#!/bin/sh\nexec node %s/tools/contract-ratchet.mjs "$$@"\n' '$(CLIDIR)' > $(DESTDIR)$(BINDIR)/omx-contract-ratchet
 	chmod 0755 $(DESTDIR)$(BINDIR)/omx-contract-ratchet
 	install -m 0644 man/omx-contract.1 $(DESTDIR)$(MANDIR)/man1/
+	install -m 0644 man/omx-contract-ratchet.1 $(DESTDIR)$(MANDIR)/man1/
 
 test:
 	npm test

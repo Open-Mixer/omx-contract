@@ -2,3 +2,4 @@ usr/bin/omx-contract
 usr/bin/omx-contract-ratchet
 usr/lib/omx-contract
 usr/share/man/man1/omx-contract.1
+usr/share/man/man1/omx-contract-ratchet.1

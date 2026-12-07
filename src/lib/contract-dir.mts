@@ -283,6 +283,8 @@ function referencesOf(rel, doc) {
  * file with `pkg`, `path` and `installed: true`, each item with `pkg`), files in the order of their reported path
  * (`<manifest tree>/<file>`, else `<package>/<file>`), `packages` a Map of package name to its manifest and dir.
  * `needs` is what the consumer requires, `{ <package>: '>= x.y.z' }`. A file's `requires` names packages, no version (the devel wave 2026-11-24).
+ * PRE: the contract directory resolves (`dir`, `env`, `pkgConfig`), holds no schema-major level and no package whose manifest mismatches its files; each is a refusal thrown below (a refusal is for the layout, never for one entry).
+ * POST: every file and item that read cleanly is returned; each bad entry (duplicate item, unresolved or undeclared ref, faulty file) is dropped alone, named in `refusals`, and the read goes on.
  * @throws ContractRefusal, the first refusal met; see docs/contract-dir.md for the order.
  */
 export function loadContractDir({ dir, env, pkgConfig, needs = {}, major = SCHEMA_MAJOR, withDomains = [] }: LoadContractDirOptions = {}): {

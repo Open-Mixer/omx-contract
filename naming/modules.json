@@ -29,6 +29,10 @@
       "to": "include/omx_domain.h"
      },
      {
+      "from": "include/omxcontract/omx_check.h",
+      "to": "include/omx_check.h"
+     },
+     {
       "from": "include/omxcontract/omx_json_write.h",
       "to": "include/omx_json_write.h"
      },

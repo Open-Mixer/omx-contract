@@ -30,6 +30,17 @@ VERSION := $(shell sed -n 's/^  "version": "\(.*\)",$$/\1/p' package.json)
 all:
 	@test -n "$(VERSION)" || { echo "no version in package.json" >&2; exit 1; }
 
+# the contract ratchet of this repository (tools/contract-ratchet.mjs, the one every OpenMixer repository runs as the
+# installed omx-contract-ratchet): its self-test, then every touched exported TS/JS, C and Python function against the
+# merge base with origin/devel (CONTRACT_BASE to name another); red-first, a touched function without its contract fails. It
+# comes after all, which stays the default goal (a package build runs a bare make), and reads lib/, so it builds it first
+.PHONY: contract-ratchet
+contract-ratchet: build-lib
+	node tools/contract-ratchet.mjs --self-test
+	node tools/contract-ratchet.mjs ts . --src src --src tools --src bin --src render
+	node tools/contract-ratchet.mjs c . --src include --src src
+	node tools/contract-ratchet.mjs py . --src python --src share
+
 # The library modules (#15): src/lib/*.mts, built by tsc into lib/*.mjs with their .d.mts, a build product the CLI,
 # the npm package and every checkout caller load from lib/. TSC is the checkout's (npm ci), else the system's
 # (typescript >= 4.8.4, < 7). A package build has no network: when node_modules/ holds no @types/node, the build-only
@@ -117,6 +128,8 @@ install-cli: all build-lib
 	install -m 0644 test/golden/ts/shapes/*.d.ts $(DESTDIR)$(CLIDIR)/dist/ts/shapes/
 	# the recipe reader a consumer's completeness proof imports (omx-contract#227); run from here it reads <recipesdir>
 	install -m 0755 tools/kernel-recipe.mjs $(DESTDIR)$(CLIDIR)/tools/
+	# the one contract ratchet every OpenMixer repository's check runs (omx-contract-ratchet; docs/contract-ratchet.md)
+	install -m 0755 tools/contract-ratchet.mjs $(DESTDIR)$(CLIDIR)/tools/
 	install -m 0644 schema/omx-contract.schema.json schema/domain.schema.json $(DESTDIR)$(CLIDIR)/schema/
 	# the naming standard's table (docs/naming.md), read by check-names beside the command
 	install -D -m 0644 naming/modules.json $(DESTDIR)$(CLIDIR)/naming/modules.json
@@ -136,7 +149,10 @@ install-cli: all build-lib
 	done
 	printf '#!/bin/sh\nexec node %s/bin/omx-contract.mjs "$$@"\n' '$(CLIDIR)' > $(DESTDIR)$(BINDIR)/omx-contract
 	chmod 0755 $(DESTDIR)$(BINDIR)/omx-contract
+	printf '#!/bin/sh\nexec node %s/tools/contract-ratchet.mjs "$$@"\n' '$(CLIDIR)' > $(DESTDIR)$(BINDIR)/omx-contract-ratchet
+	chmod 0755 $(DESTDIR)$(BINDIR)/omx-contract-ratchet
 	install -m 0644 man/omx-contract.1 $(DESTDIR)$(MANDIR)/man1/
+	install -m 0644 man/omx-contract-ratchet.1 $(DESTDIR)$(MANDIR)/man1/
 
 test:
 	npm test

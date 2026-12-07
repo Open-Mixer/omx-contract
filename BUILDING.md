@@ -55,6 +55,7 @@ data/                        omx-contract's own definitions, one file per group,
 schema/omx-contract.schema.json   JSON Schema 2020-12: five kinds (scalar, travels, sheet, list, set), closed units, refs, closed derivations
 bin/omx-contract.mjs         the CLI
 man/omx-contract.1           its man page
+man/omx-contract-ratchet.1   the ratchet's man page
 vendor/                      the CLI's runtime dependencies, the npm tarballs package-lock.json pins (test/vendor.test.mjs)
 render/                      the c, ts and json renderers
 include/omxcontract/         the committed c render (what omx-contract-devel installs)

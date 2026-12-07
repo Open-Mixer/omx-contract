@@ -11,7 +11,8 @@
     "url": "git+https://github.com/Open-Mixer/omx-contract.git"
   },
   "bin": {
-    "omx-contract": "bin/omx-contract.mjs"
+    "omx-contract": "bin/omx-contract.mjs",
+    "omx-contract-ratchet": "tools/contract-ratchet.mjs"
   },
   "exports": {
     ".": {
@@ -68,6 +69,7 @@
   },
   "files": [
     "bin/",
+    "tools/contract-ratchet.mjs",
     "lib/",
     "render/",
     "data/",

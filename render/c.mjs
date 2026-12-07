@@ -8,7 +8,7 @@
  * declaration, by reference to the items here.
  */
 import {
-  contractLine, cStringLiteral, described, documented, doxyLine, genDeclaredListsBlock, genDeclaredRates, genDeclaredScalarsBlock,
+  constCase, contractLine, cStringLiteral, described, documented, doxyLine, genDeclaredListsBlock, genDeclaredRates, genDeclaredScalarsBlock,
   genLimitBlock, scalarLiteral,
 } from './c/c-literals.mjs';
 import { ownerNames, renderOwnerHeader } from './c/owner-headers.mjs';
@@ -48,7 +48,6 @@ static inline int omx_declared_rates_multiple_of(unsigned base, int *out, int ca
 `;
 }
 
-const constCase = (s) => String(s).replace(/([a-z0-9])([A-Z])/g, '$1_$2').toUpperCase();
 
 /** Each PARAM_UNITS const by its title (`dB` -> `db`), or an empty map when the read holds no PARAM_UNITS. */
 export const unitTitles = (resolved) => new Map(Object.entries(resolved.get('PARAM_UNITS')?.value ?? {}).map(([title, w]) => [w.word, title]));

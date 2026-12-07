@@ -18,7 +18,7 @@ import { fileProblems } from '../lib/validate.mjs';
 import { renderC } from '../render/c.mjs';
 import { renderJson } from '../render/json.mjs';
 import { renderTs } from '../render/ts.mjs';
-import { DATA, installParamDomain, ROOT } from './helpers.mjs';
+import { DATA, installTreeDomains, ROOT } from './helpers.mjs';
 
 const FIXTURES = join(ROOT, 'examples/descriptors');
 const SCHEMA = JSON.parse(readFileSync(join(ROOT, 'schema/omx-contract.schema.json'), 'utf8'));
@@ -46,7 +46,7 @@ let n = 0;
 function directory(files, pkg = 'omx-plugins') {
   const root = join(SCRATCH, `cd-${n++}`);
   execFileSync('sh', [join(ROOT, 'tools/install-contract-dir.sh'), '-x', 'scale-vectors.json', 'omx-contract', packageVersion(ROOT), DATA, root, 'data'], { stdio: 'ignore' });
-  installParamDomain(root);
+  installTreeDomains(root);
   const dir = join(root, pkg);
   const listed = {};
   for (const [rel, doc] of Object.entries(files)) {
@@ -65,7 +65,12 @@ const raised = new Set();
 function readerRefusal(doc) {
   const root = directory({ 'plugins/omx-delay.json': fixture(AUTHORED), 'plugins/x.json': doc });
   let got;
-  try { got = loadContractDir({ dir: root }); } catch (e) {
+  try {
+    got = loadContractDir({ dir: root });
+    // a fault of one file drops that file, named: the other files are read (owner ruling 2026-12-06)
+    const hit = got.refusals.find((r) => r.entry === '*');
+    if (hit) { raised.add(hit.rule); return hit.rule; }
+  } catch (e) {
     assert.ok(e instanceof ContractRefusal, `a refusal, not ${e.message}`);
     raised.add(e.code);
     assert.equal(got, undefined, 'the read returned nothing');
@@ -286,7 +291,7 @@ const SWEEP_ITEMS = () => ({
 const withLatency = (latency) => { const d = fixture(AUTHORED); d.latency = latency; return d; };
 const sweepRead = (latency) => {
   const root = directory({ 'plugins/omx-delay.json': fixture(AUTHORED), 'plugins/x.json': withLatency(latency), 'plugins/sweep-items.json': { $schema: fixture(AUTHORED).$schema, requires: fixture(AUTHORED).requires, ...SWEEP_ITEMS() } });
-  try { loadContractDir({ dir: root }); } catch (e) { assert.ok(e instanceof ContractRefusal, e.message); raised.add(e.code); return e.code; }
+  try { const hit = loadContractDir({ dir: root }).refusals.find((r) => r.entry === '*'); if (hit) { raised.add(hit.rule); return hit.rule; } } catch (e) { assert.ok(e instanceof ContractRefusal, e.message); raised.add(e.code); return e.code; }
   return undefined;
 };
 
@@ -328,7 +333,7 @@ test('latency: a scalar item in frames is valid, and latency refs to it are read
   const items = { ROT_LAG_FRAMES: { kind: 'scalar', doc: 'The shortest lag, in frames.', unit: 'frames', value: 5 }, ROT_LONG_FRAMES: { kind: 'scalar', doc: 'The longest lag, in frames.', unit: 'frames', value: 47 } };
   const read = (latency) => {
     const root = directory({ 'plugins/omx-delay.json': fixture(AUTHORED), 'plugins/x.json': withLatency(latency), 'plugins/frame-items.json': { $schema: fixture(AUTHORED).$schema, requires: fixture(AUTHORED).requires, ...items } });
-    try { loadContractDir({ dir: root }); } catch (e) { assert.ok(e instanceof ContractRefusal, e.message); return `${e.code}: ${e.message}`; }
+    try { const hit = loadContractDir({ dir: root }).refusals.find((r) => r.entry === '*'); if (hit) return `${hit.rule}: ${hit.message}`; } catch (e) { assert.ok(e instanceof ContractRefusal, e.message); return `${e.code}: ${e.message}`; }
     return undefined;
   };
   assert.equal(read({ reports: true, frames: { ref: 'ROT_LAG_FRAMES' } }), undefined, 'frames: a scalar in frames');

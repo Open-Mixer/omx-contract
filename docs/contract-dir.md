@@ -548,10 +548,15 @@ duplicate, an unresolved reference) stops the read and nothing is returned; a ba
    A bad entry never refuses the file: the item of a data file that breaks a rule, or the one code of a `codes` item
    that does, is dropped alone, the file's other entries are read, and the read returns `refusals`, `[{ file, entry,
    rule, message }]` (`entry` is the item, or `<item>.<code key>`). A consumer logs each by name and offers the operator to
-   report it. A problem of the file itself (shape, an unknown or misplaced word of the file, a descriptor) still refuses.
-   An entry another reads by reference is not guarded: a reference to a dropped entry is refused at step 4.
+   report it. A problem of the file itself (a hash the manifest does not list, not JSON, a `$schema` major, a shape, an
+   unknown or misplaced word of the file, a descriptor) drops THAT file alone, named in `refusals` with `entry: '*'` and
+   its code; the other files are still read (owner ruling 2026-12-06: bad data never refuses the console). The build
+   tool (`render`, `validate` with `--contract-dir`) is a gate, and refuses by the first dropped entry carrying a code.
 4. Merge into one namespace: one name, one declaration. A reference names an item of the same package, of
-   omx-contract, or of a package the file's `requires` names.
+   omx-contract, or of a package the file's `requires` names. A duplicate item (the first declaration stands), an
+   unresolved or undeclared reference, and a reference to an entry dropped here drop the entry of a plain item file
+   alone, cascading (`rule` is the code, `contract.item.duplicate`, `contract.ref.unresolved`, `contract.ref.undeclared`);
+   in a descriptor or a kernel file the file refuses.
 5. Check every verb (above): one owner, a format that starts with its verb, known hosts, and codes that are codes. A
    code whose item no file declares was refused at step 4.
 6. Check what the consumer needs (`--needs <package>@>=<x.y.z>`, repeatable).

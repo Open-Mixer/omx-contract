@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { domainDataFiles } from '../lib/domain.mjs';
-import { controlGlobal, isKernelFile, isUse, loadData, packageVersion, resolveData } from '../lib/data.mjs';
+import { controlGlobal, isKernelFile, isUse, loadData, packageVersion, resolveData, TREE_DOMAINS } from '../lib/data.mjs';
 import { renderC } from '../render/c.mjs';
 import { renderJson } from '../render/json.mjs';
 import { renderTs } from '../render/ts.mjs';
@@ -68,8 +68,8 @@ export function scratchUnion() {
   // and the CLAP terms, omx-clap's `clap` domain now (V27b), as data/formats/clap held them
   cpSync(CLAP_TERMS, join(dir, 'data/formats/clap'), { recursive: true });
   cpSync(join(ROOT, 'schema'), join(dir, 'schema'), { recursive: true });
-  // the standard parameter words are omx-contract's `param` domain, read beside data/ (lib/data.mjs TREE_DOMAINS)
-  cpSync(join(ROOT, 'contract.d/param'), join(dir, 'contract.d/param'), { recursive: true });
+  // omx-contract's own domains read beside data/ (lib/data.mjs TREE_DOMAINS): `param` the standard parameter words, `law` the law vocabulary
+  for (const d of TREE_DOMAINS) cpSync(join(ROOT, 'contract.d', d), join(dir, 'contract.d', d), { recursive: true });
   return join(dir, 'data');
 }
 
@@ -176,9 +176,15 @@ export function packedFiles() {
  */
 export const domainOwner = (dir) => JSON.parse(readFileSync(join(dir, `${dir.replace(/\/+$/, '').split('/').pop()}.json`), 'utf8')).info['x-owner'];
 
-/** The `param` domain (the standard parameter words) installed into the contract directory `root`, as `make install` does beside data/. */
-export function installParamDomain(root) {
-  execFileSync('sh', [join(ROOT, 'tools/install-contract-dir.sh'), '--domain', join(ROOT, 'contract.d/param'), root, 'omx-contract'], { stdio: 'ignore' });
+/**
+ * omx-contract's own domains read beside data/ (lib/data.mjs TREE_DOMAINS: `param`, the standard parameter words, and
+ * `law`, the law vocabulary) installed into the contract directory `root`, as `make install` does beside data/.
+ * PRE: `root` is a path a contract directory may be written at; `tool` a checkout of this tool (this one by default).
+ * POST: every TREE_DOMAINS domain of `tool` is installed under `root` as omx-contract's (install-contract-dir.sh --domain;
+ * its non-zero exit throws).
+ */
+export function installTreeDomains(root, tool = ROOT) {
+  for (const d of TREE_DOMAINS) execFileSync('sh', [join(tool, 'tools/install-contract-dir.sh'), '--domain', join(tool, 'contract.d', d), root, 'omx-contract'], { stdio: 'ignore' });
 }
 
 /**

@@ -12,7 +12,7 @@ import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { main } from '../bin/omx-contract.mjs';
 import { packageVersion } from '../lib/data.mjs';
-import { DATA, ROOT, domainOwner } from './helpers.mjs';
+import { DATA, installTreeDomains, ROOT } from './helpers.mjs';
 
 const SCRATCH = mkdtempSync(join(tmpdir(), 'omx-contract-owner-units-'));
 after(() => rmSync(SCRATCH, { recursive: true, force: true }));
@@ -25,12 +25,12 @@ const quiet = (fn) => {
   try { return fn(); } finally { console.log = log; console.error = error; }
 };
 
-/** A contract directory as an owner's build stages it: omx-contract's data/ and its param domain, then the owner's files. */
+/** A contract directory as an owner's build stages it: omx-contract's data/ and its own domains, then the owner's files. */
 function contractDir() {
   const root = join(SCRATCH, 'dir');
   const sh = (...a) => execFileSync('sh', [join(ROOT, 'tools/install-contract-dir.sh'), ...a], { stdio: 'ignore' });
   sh('-x', 'scale-vectors.json', 'omx-contract', packageVersion(ROOT), DATA, root, 'data');
-  sh('--domain', join(ROOT, 'contract.d/param'), root, domainOwner(join(ROOT, 'contract.d/param')));
+  installTreeDomains(root);
   sh('acme', '0.1.0', OWNER, root, 'data');
   return root;
 }

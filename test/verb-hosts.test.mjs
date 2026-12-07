@@ -18,7 +18,7 @@ import { loadData, packageVersion, resolveData } from '../lib/data.mjs';
 import { validateData } from '../lib/validate.mjs';
 import { renderC } from '../render/c.mjs';
 import { renderVerbsHeader } from '../render/verbs.mjs';
-import { DATA, installParamDomain, resolvedOf, ROOT, texts, VERB_HOSTS_FIXTURE } from './helpers.mjs';
+import { DATA, installTreeDomains, resolvedOf, ROOT, texts, VERB_HOSTS_FIXTURE } from './helpers.mjs';
 
 const SCRATCH = mkdtempSync(join(tmpdir(), 'omx-contract-verb-hosts-'));
 after(() => rmSync(SCRATCH, { recursive: true, force: true }));
@@ -39,7 +39,7 @@ const sh = (...a) => execFileSync('sh', [join(ROOT, 'tools/install-contract-dir.
 function dir(hosting) {
   const root = join(SCRATCH, `cd-${n++}`);
   sh('-x', 'scale-vectors.json', 'omx-contract', packageVersion(ROOT), DATA, root, 'data');
-  installParamDomain(root);
+  installTreeDomains(root);
   sh('verbs-fixture', '1.0.0', VERBS, root, 'data');
   if (hosting) sh('omx-clap', '0.34.0', hosting, root, 'data');
   return root;

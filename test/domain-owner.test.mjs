@@ -19,7 +19,7 @@ import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { CONTRACT_FORMAT } from '../lib/contract-dir.mjs';
 import { packageVersion } from '../lib/data.mjs';
-import { DATA, installParamDomain, installVerbHosts, ROOT, domainOwner } from './helpers.mjs';
+import { DATA, installTreeDomains, installVerbHosts, ROOT, domainOwner } from './helpers.mjs';
 
 const SCRATCH = mkdtempSync(join(tmpdir(), 'omx-domain-owner-'));
 after(() => rmSync(SCRATCH, { recursive: true, force: true }));
@@ -62,7 +62,7 @@ function contractDir() {
   const root = join(SCRATCH, `cd-${n++}`);
   execFileSync('sh', [SH, '-x', 'scale-vectors.json', 'omx-contract', packageVersion(ROOT), DATA, root, 'data'], { stdio: 'ignore' });
   execFileSync('sh', [SH, '--domain', join(ROOT, 'contract.d/contract'), root, domainOwner(join(ROOT, 'contract.d/contract'))], { stdio: 'ignore' });
-  installParamDomain(root);
+  installTreeDomains(root);
   installVerbHosts(root);
   return root;
 }
@@ -80,7 +80,7 @@ test('(a) render --with-domain twice: two domains of one owner rebuild into it a
   assert.match(readFileSync(join(out, 'omx_owned_host_verbs.h'), 'utf8'), /#define OMX_VERB_OWNED_PING_CODES_INIT \{ -901 \} \/\* reply\.owned-host\.busy \*\//);
   const one = cli('render', '--target', 'c', '--out', join(SCRATCH, `out-${n++}`), '--contract-dir', root, '--package', 'omx-owned', '--with-domain', join(t, 'contract.d/owned'));
   assert.notEqual(one.status, 0);
-  assert.match(one.stderr, /OWNED_HOST_REPLY_CODES/);
+  assert.match(one.stderr, /OWNED_HOST_REPLY_CODES|owned-host/);
 });
 
 test('(c) install --owner: a package with no data file, its manifest naming its domains; read with them, refused without', () => {

@@ -11,8 +11,8 @@ import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
-import { refuse } from './codes.mjs';
-import { entriesOf, isDescriptor, isKernelFile, isUse, kernelName } from './data.mjs';
+import { CONTRACT_CODES, ContractRefusal, refuse } from './codes.mjs';
+import { FILE_KEYS, entriesOf, isDescriptor, isKernelFile, isUse, kernelName } from './data.mjs';
 import { SCHEMA_VERSION, fileProblems, useProblems } from './validate.mjs';
 import { verbProblems } from './verbs.mjs';
 import { roleProblems } from './role-meanings.mjs';
@@ -283,6 +283,8 @@ function referencesOf(rel, doc) {
  * file with `pkg`, `path` and `installed: true`, each item with `pkg`), files in the order of their reported path
  * (`<manifest tree>/<file>`, else `<package>/<file>`), `packages` a Map of package name to its manifest and dir.
  * `needs` is what the consumer requires, `{ <package>: '>= x.y.z' }`. A file's `requires` names packages, no version (the devel wave 2026-11-24).
+ * PRE: the contract directory resolves (`dir`, `env`, `pkgConfig`), holds no schema-major level and no package whose manifest mismatches its files; each is a refusal thrown below (a refusal is for the layout, never for one entry).
+ * POST: every file and item that read cleanly is returned; each bad entry (duplicate item, unresolved or undeclared ref, faulty file) is dropped alone, named in `refusals`, and the read goes on.
  * @throws ContractRefusal, the first refusal met; see docs/contract-dir.md for the order.
  */
 export function loadContractDir({ dir, env, pkgConfig, needs = {}, major = SCHEMA_MAJOR, withDomains = [] }: LoadContractDirOptions = {}): {
@@ -371,6 +373,9 @@ export function loadContractDir({ dir, env, pkgConfig, needs = {}, major = SCHEM
     for (const f of present) if (!listed.includes(f)) refuse('manifestMismatch', `${name}/${f}`, 'present in the package directory, and its manifest does not list it');
     for (const f of listed.sort()) {
       const at = `${name}/${f}`;
+      // A fault of the file itself (manifest hash, not JSON, $schema, an invalid file) drops THAT file, named in
+      // `refusals`; the other files are still read (docs/contract-dir.md, "A bad entry").
+      try {
       if (!present.includes(f)) refuse('manifestMismatch', at, 'listed by the manifest, and not installed');
       const bytes = readFileSync(join(pdir, f));
       if (sha256(bytes) !== manifest.files[f]) refuse('manifestMismatch', at, `sha256 ${sha256(bytes)}, and the manifest lists ${manifest.files[f]}`);
@@ -424,6 +429,10 @@ export function loadContractDir({ dir, env, pkgConfig, needs = {}, major = SCHEM
       if (coded) refuse(coded.name, at, problems.filter((p) => p.name === coded.name).map((p) => `${p.item}: ${p.message}`).join('; '));
       if (problems.length) refuse('fileInvalid', at, problems.map((p) => `${p.item}: ${p.rule}: ${p.message}`).join('; '));
       files.push(file);
+      } catch (e) {
+        if (!(e instanceof ContractRefusal)) throw e;
+        refusals.push({ file: at, entry: '*', rule: e.code, message: e.message });
+      }
     }
   }
   for (const withDomain of withDomains) {
@@ -435,11 +444,24 @@ export function loadContractDir({ dir, env, pkgConfig, needs = {}, major = SCHEM
   files.sort((a, b) => (a.rel === b.rel ? (a.pkg < b.pkg ? -1 : 1) : a.rel < b.rel ? -1 : 1));
 
   const items = new Map();
+  // An entry of a plain item file (no descriptor, no kernel) is dropped alone: out of its document, out of `items`,
+  // named in `refusals`; whatever refers to it then refers to nothing, and is dropped in its turn (cascading).
+  const dropped = new Set<string>();
+  const droppable = (f, name) => !isDescriptor(f.doc) && !isKernelFile(f.rel) && Object.hasOwn(f.doc, name) && !FILE_KEYS.includes(name);
+  const drop = (f, name, rule, message) => {
+    delete f.doc[name];
+    if (items.get(name)?.rel === f.rel) items.delete(name);
+    dropped.add(name);
+    refusals.push({ file: f.rel, entry: name, rule, message });
+  };
   for (const f of files) {
-    for (const [name, item] of entriesOf(f.rel, f.doc)) {
+    for (const [name, item] of [...entriesOf(f.rel, f.doc)]) {
       if (items.has(name)) {
         const o = items.get(name);
-        refuse('itemDuplicate', `${f.rel} (${f.pkg})`, `${name}: already declared by ${o.pkg} (${o.rel})`);
+        const message = `${name}: already declared by ${o.pkg} (${o.rel})`;
+        // the first declaration stands; the later duplicate is dropped alone when it is an entry of a plain item file
+        if (droppable(f, name)) { drop(f, name, CONTRACT_CODES.itemDuplicate, message); continue; }
+        refuse('itemDuplicate', `${f.rel} (${f.pkg})`, message);
       }
       items.set(name, { name, rel: f.rel, item, pkg: f.pkg, ...(f.source === undefined ? {} : { source: f.source }) });
     }
@@ -459,18 +481,35 @@ export function loadContractDir({ dir, env, pkgConfig, needs = {}, major = SCHEM
   const ownerOf = (pkg) => packages.get(pkg)?.manifest.owner ?? pkg;
   // the domains rebuilt into a package: a file of it may name one in its requires, and it is in the read
   const rebuiltDomain = (pkg) => { const d = domains.get(pkg); return d?.rebuilt ? d : undefined; };
+  // References resolve to a fixpoint: an entry whose reference is unresolved or undeclared is dropped alone, and what
+  // refers to a dropped entry is dropped in its turn (cascading). Not an entry of a plain item file: the file refuses.
+  for (let changed = true; changed;) {
+    changed = false;
+    for (const f of files) {
+      const own = domains.get(f.pkg);
+      const req = new Set<string>([...(f.doc.requires ?? []), ...(own && !own.rebuilt ? domainRequires(own.doc) : [])]);
+      for (const [name, where] of referencesOf(f.rel, f.doc)) {
+        const target = items.get(name);
+        let rule: 'refUnresolved' | 'refUndeclared' | undefined;
+        let message = '';
+        if (!target) {
+          rule = 'refUnresolved';
+          message = `${where}: refers to ${name}, which ${dropped.has(name) ? 'was dropped' : 'no installed file declares'}`;
+        } else if (target.pkg !== f.pkg && target.pkg !== SCHEMA_PACKAGE && ownerOf(target.pkg) !== SCHEMA_PACKAGE && !req.has(target.pkg)) {
+          rule = 'refUndeclared';
+          message = `${where}: refers to ${name} of ${target.pkg}, which its requires does not name`;
+        }
+        if (rule === undefined) continue;
+        if (!droppable(f, where)) refuse(rule, f.rel, message);
+        drop(f, where, CONTRACT_CODES[rule], message);
+        changed = true;
+      }
+    }
+  }
   for (const f of files) {
     // an installed domain's file requires what its info.x-requires names: packages and domains
     const own = domains.get(f.pkg);
     const req = new Set<string>([...(f.doc.requires ?? []), ...(own && !own.rebuilt ? domainRequires(own.doc) : [])]);
-    for (const [name, where] of referencesOf(f.rel, f.doc)) {
-      const target = items.get(name);
-      if (!target) refuse('refUnresolved', f.rel, `${where}: refers to ${name}, which no installed file declares`);
-      // omx-contract's items, its data's or a domain's it owns, are every package's to name
-      if (target.pkg !== f.pkg && target.pkg !== SCHEMA_PACKAGE && ownerOf(target.pkg) !== SCHEMA_PACKAGE && !req.has(target.pkg)) {
-        refuse('refUndeclared', f.rel, `${where}: refers to ${name} of ${target.pkg}, which its requires does not name`);
-      }
-    }
     for (const pkg of req) if (rebuiltDomain(pkg) === undefined) checkPackage(packages, pkg, f.rel);
     if (isDescriptor(f.doc)) latencyRefs(f.rel, f.doc, items);
   }

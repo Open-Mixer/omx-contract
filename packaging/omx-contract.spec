@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 Name: omx-contract
-Version: 0.26.0
+Version: 0.27.0
 Release: 1%{?dist}
 # the command carries ajv and its dependencies (vendor/): MIT, and BSD-3-Clause for fast-uri
 License: GPL-3.0-or-later AND MIT AND BSD-3-Clause
@@ -309,6 +309,13 @@ a floor, the lowest release whose functions it calls.
 %{_mandir}/man1/omx-domain.1*
 
 %changelog
+* Mon Dec 07 2026 Pau Aliagas <linuxnow@gmail.com> - 0.27.0-1
+- the law domain: contract.d/law/law.json holds LAW_KINDS, the closed law
+  vocabulary a DSP stage's postconditions are classified under, rendered as
+  TS LAW_KINDS and LAW_KINDS_WORDS and C OMX_LAW_KINDS_* (#318)
+- the C renders spell a name's upper snake case with one helper, constCase;
+  every committed render is byte-identical (#318)
+
 * Mon Dec 07 2026 Pau Aliagas <linuxnow@gmail.com> - 0.26.0-1
 - the readout measurement codes in the contract domain,
   contract.readout.measurement-* (#301)

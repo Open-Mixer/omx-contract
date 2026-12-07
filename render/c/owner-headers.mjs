@@ -11,9 +11,8 @@
  * no project here, and no item but that list.
  */
 
-import { documented, doxyLine } from './c-literals.mjs';
+import { constCase, documented, doxyLine } from './c-literals.mjs';
 
-const constCase = (s) => String(s).replace(/([a-z0-9])([A-Z])/g, '$1_$2').toUpperCase();
 
 /**
  * A code's or a word's sentence as defines, when it has one: <MACRO>_TEXT_EN the source sentence, with _ARGS_COUNT and

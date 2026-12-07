@@ -9,10 +9,9 @@
  */
 import { packageItems, sourceOf } from '../lib/data.mjs';
 import { HOSTS_ITEM, NO_HOSTS } from '../lib/verbs.mjs';
-import { cStringLiteral } from './c/c-literals.mjs';
+import { constCase, cStringLiteral } from './c/c-literals.mjs';
 import { vocabularyStem } from './vocabulary.mjs';
 
-const constCase = (s) => String(s).replace(/([a-z0-9])([A-Z])/g, '$1_$2').replace(/[^A-Za-z0-9]+/g, '_').toUpperCase();
 const oneLine = (s) => String(s ?? '').replace(/\*\//g, '* /').replace(/\s+/g, ' ').trim();
 
 /** What a host owes a verb, in the order of the C enum: a host a verb leaves out owes it nothing. */

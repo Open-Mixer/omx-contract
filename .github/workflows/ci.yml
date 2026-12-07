@@ -30,7 +30,7 @@ jobs:
   # (Open-Mixer/.github's deps-render, at the same openmixer-v1 ref every shared action of this repository uses)
   deps-render:
     name: the packaging states floors only
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || vars.OMX_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
@@ -42,7 +42,7 @@ jobs:
   # consumers still passed it). A consumer already behind devel is counted on the last line, never judged here.
   consumer-drift:
     name: no consumer's install interface breaks
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || vars.OMX_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -62,7 +62,7 @@ jobs:
   # POST, its PRE checked; red-first, judged against the merge base with devel
   contract-ratchet:
     name: every touched function carries its contract
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || vars.OMX_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4

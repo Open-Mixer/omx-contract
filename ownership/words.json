@@ -63,6 +63,18 @@
     "verbHostUnknown",
     "wordUnknown"
   ],
+  "LAW_KINDS": [
+    "bypassIdentity",
+    "constantPowerPan",
+    "delayedCopy",
+    "finite",
+    "linearSum",
+    "noDenormalState",
+    "noGainAdded",
+    "outputLeInputPlus",
+    "tailDecays",
+    "unityAtDefault"
+  ],
   "PARAM_FILTER_RESPONSES": [
     "allpass1",
     "allpass2",

@@ -19,7 +19,7 @@ import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { CONTRACT_FORMAT } from '../lib/contract-dir.mjs';
 import { packageVersion } from '../lib/data.mjs';
-import { DATA, installParamDomain, installVerbHosts, ROOT, domainOwner } from './helpers.mjs';
+import { DATA, installTreeDomains, installVerbHosts, ROOT, domainOwner } from './helpers.mjs';
 
 const SCRATCH = mkdtempSync(join(tmpdir(), 'omx-domain-owner-'));
 after(() => rmSync(SCRATCH, { recursive: true, force: true }));
@@ -62,7 +62,7 @@ function contractDir() {
   const root = join(SCRATCH, `cd-${n++}`);
   execFileSync('sh', [SH, '-x', 'scale-vectors.json', 'omx-contract', packageVersion(ROOT), DATA, root, 'data'], { stdio: 'ignore' });
   execFileSync('sh', [SH, '--domain', join(ROOT, 'contract.d/contract'), root, domainOwner(join(ROOT, 'contract.d/contract'))], { stdio: 'ignore' });
-  installParamDomain(root);
+  installTreeDomains(root);
   installVerbHosts(root);
   return root;
 }

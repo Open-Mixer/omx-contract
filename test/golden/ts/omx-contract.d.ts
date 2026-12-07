@@ -295,6 +295,85 @@ export declare const RESOURCE_HINTS: {
 };
 
 /**
+ * The law vocabulary: the closed set of operator-facing guarantees a DSP stage's C postconditions are classified under. A function's OMX_POST tokens implement one or more of these words, never a second vocabulary. Each stage's law list is its stage file's (contract.laws) and each plugin's is its decl file's; this domain holds the vocabulary and neither list. Closed: a word is added only when a stage's postcondition fits none of these (operator ruling 2026-09-17).
+ *
+ * Why: One source for the law words: the console's stage files, the generated C law enum, the contracts battery and the contract_laws tool read this list, so no consumer keeps a copy.
+ * @see contract.d/law/law.json
+ */
+export declare const LAW_KINDS: {
+  readonly noGainAdded: {
+    readonly word: "no-gain-added";
+    readonly doc: "The stage never adds gain: its output level never exceeds its input level.";
+    readonly text: {
+      readonly en: "The stage never adds gain.";
+    };
+  };
+  readonly outputLeInputPlus: {
+    readonly word: "output-le-input-plus";
+    readonly doc: "The output level never exceeds the input level by more than one named parameter (a compressor's makeup gain); it bounds a level, never a sample's peak. A stage's law names the parameter.";
+    readonly text: {
+      readonly en: "The output never exceeds the input by more than the makeup gain.";
+    };
+  };
+  readonly unityAtDefault: {
+    readonly word: "unity-at-default";
+    readonly doc: "At its default settings the stage passes audio through unchanged in level.";
+    readonly text: {
+      readonly en: "At its defaults the stage passes audio at unity level.";
+    };
+  };
+  readonly delayedCopy: {
+    readonly word: "delayed-copy";
+    readonly doc: "The output is an exact copy of the input, delayed by the stage's own reported number of samples.";
+    readonly text: {
+      readonly en: "The output is the input, delayed by the reported samples.";
+    };
+  };
+  readonly bypassIdentity: {
+    readonly word: "bypass-identity";
+    readonly doc: "Bypassed, the stage's output is its input, sample for sample.";
+    readonly text: {
+      readonly en: "Bypassed, the output is the input, sample for sample.";
+    };
+  };
+  readonly tailDecays: {
+    readonly word: "tail-decays";
+    readonly doc: "The stage's tail decays to silence: it never sustains or grows on its own.";
+    readonly text: {
+      readonly en: "The tail always decays to silence.";
+    };
+  };
+  readonly constantPowerPan: {
+    readonly word: "constant-power-pan";
+    readonly doc: "Panning follows a constant-power law: the centre sits 3 dB down on each side, so the perceived loudness stays constant.";
+    readonly text: {
+      readonly en: "Panning keeps constant power.";
+    };
+  };
+  readonly linearSum: {
+    readonly word: "linear-sum";
+    readonly doc: "Every source feeding the bus is summed linearly, coefficient times signal, with no other mixing step.";
+    readonly text: {
+      readonly en: "The bus sums its sources linearly.";
+    };
+  };
+  readonly finite: {
+    readonly word: "finite";
+    readonly doc: "Every sample the stage produces is a finite number: never NaN, never infinite.";
+    readonly text: {
+      readonly en: "Every output sample is finite.";
+    };
+  };
+  readonly noDenormalState: {
+    readonly word: "no-denormal-state";
+    readonly doc: "The stage's internal state never settles into denormal numbers that could stall the audio thread.";
+    readonly text: {
+      readonly en: "The state never holds denormal numbers.";
+    };
+  };
+};
+
+/**
  * How a host draws a parameter: linear, logarithmic (a frequency, a time) or in discrete steps. The words omx-plugins' declarations and plugin-hostd's protocol use; a travel names its own with `scale`.
  * @see contract.d/param/param.json
  */
@@ -1615,6 +1694,12 @@ export declare const RESOURCE_BASES_WORDS: readonly ["declared", "measured", "pr
  * @see data/resource-profile.json
  */
 export declare const RESOURCE_HINTS_WORDS: readonly ["footprint-at-rest", "footprint-per-voice", "shared-load", "threads-spawned", "streams-from-disk", "opens-sockets", "activate-time"];
+
+/**
+ * The words of LAW_KINDS, in their declared order.
+ * @see contract.d/law/law.json
+ */
+export declare const LAW_KINDS_WORDS: readonly ["no-gain-added", "output-le-input-plus", "unity-at-default", "delayed-copy", "bypass-identity", "tail-decays", "constant-power-pan", "linear-sum", "finite", "no-denormal-state"];
 
 /**
  * The words of PARAM_UNITS, in their declared order.

@@ -4,6 +4,14 @@ The releases are in `debian/changelog` and `packaging/omx-contract.spec`. `Unrel
 
 ## Unreleased
 
+- ADDED (MINOR): the `law` domain (contract.d/law/law.json, 0.1.0, owner omx-contract) holds `LAW_KINDS`, the closed
+  law vocabulary a DSP stage's postconditions are classified under: the ten words `no-gain-added` to `no-denormal-state`,
+  in their ruled order, each with its source sentence and six catalog sentences (lane-draft). It renders the TS
+  `LAW_KINDS` words and the `LAW_KINDS_WORDS` tuple, and the C `OMX_LAW_KINDS_*` defines, `OMX_LAW_KINDS(X)`,
+  `OMX_LAW_KINDS_COUNT` and `OMX_LAW_KINDS_INIT` in `omx_vocabulary.h`. openmixer's core kept the list; it reads it
+  from the installed domain now, and the domain holds the vocabulary and no stage's law list.
+- CHANGED: the C renders spell a name's upper snake case with one helper, `constCase` of `render/c/c-literals.mjs`,
+  which turns any character no C identifier holds into `_`; every committed render is byte-identical.
 - ADDED: libomx-domain answers a handle's version and its items: `omx_domain_version(d)` (`info.version` as written),
   `omx_domain_item_count(d)` and `omx_domain_item_at(d, i)` (the served items in document order). The qualification
   store's C writer records the version it checked words against and takes every `HOSTING_<group>_CODES` item from them,

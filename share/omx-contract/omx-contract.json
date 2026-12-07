@@ -326,6 +326,85 @@
         }
       }
     },
+    "LAW_KINDS": {
+      "rel": "law/law.json",
+      "kind": "words",
+      "doc": "The law vocabulary: the closed set of operator-facing guarantees a DSP stage's C postconditions are classified under. A function's OMX_POST tokens implement one or more of these words, never a second vocabulary. Each stage's law list is its stage file's (contract.laws) and each plugin's is its decl file's; this domain holds the vocabulary and neither list. Closed: a word is added only when a stage's postcondition fits none of these (operator ruling 2026-09-17).",
+      "why": "One source for the law words: the console's stage files, the generated C law enum, the contracts battery and the contract_laws tool read this list, so no consumer keeps a copy.",
+      "since": "0.1.0",
+      "value": {
+        "noGainAdded": {
+          "word": "no-gain-added",
+          "doc": "The stage never adds gain: its output level never exceeds its input level.",
+          "text": {
+            "en": "The stage never adds gain."
+          }
+        },
+        "outputLeInputPlus": {
+          "word": "output-le-input-plus",
+          "doc": "The output level never exceeds the input level by more than one named parameter (a compressor's makeup gain); it bounds a level, never a sample's peak. A stage's law names the parameter.",
+          "text": {
+            "en": "The output never exceeds the input by more than the makeup gain."
+          }
+        },
+        "unityAtDefault": {
+          "word": "unity-at-default",
+          "doc": "At its default settings the stage passes audio through unchanged in level.",
+          "text": {
+            "en": "At its defaults the stage passes audio at unity level."
+          }
+        },
+        "delayedCopy": {
+          "word": "delayed-copy",
+          "doc": "The output is an exact copy of the input, delayed by the stage's own reported number of samples.",
+          "text": {
+            "en": "The output is the input, delayed by the reported samples."
+          }
+        },
+        "bypassIdentity": {
+          "word": "bypass-identity",
+          "doc": "Bypassed, the stage's output is its input, sample for sample.",
+          "text": {
+            "en": "Bypassed, the output is the input, sample for sample."
+          }
+        },
+        "tailDecays": {
+          "word": "tail-decays",
+          "doc": "The stage's tail decays to silence: it never sustains or grows on its own.",
+          "text": {
+            "en": "The tail always decays to silence."
+          }
+        },
+        "constantPowerPan": {
+          "word": "constant-power-pan",
+          "doc": "Panning follows a constant-power law: the centre sits 3 dB down on each side, so the perceived loudness stays constant.",
+          "text": {
+            "en": "Panning keeps constant power."
+          }
+        },
+        "linearSum": {
+          "word": "linear-sum",
+          "doc": "Every source feeding the bus is summed linearly, coefficient times signal, with no other mixing step.",
+          "text": {
+            "en": "The bus sums its sources linearly."
+          }
+        },
+        "finite": {
+          "word": "finite",
+          "doc": "Every sample the stage produces is a finite number: never NaN, never infinite.",
+          "text": {
+            "en": "Every output sample is finite."
+          }
+        },
+        "noDenormalState": {
+          "word": "no-denormal-state",
+          "doc": "The stage's internal state never settles into denormal numbers that could stall the audio thread.",
+          "text": {
+            "en": "The state never holds denormal numbers."
+          }
+        }
+      }
+    },
     "PARAM_SCALES": {
       "rel": "param/param.json",
       "kind": "set",

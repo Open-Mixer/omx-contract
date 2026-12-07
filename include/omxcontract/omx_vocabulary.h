@@ -155,6 +155,47 @@
     X(0u, "footprint-at-rest", FOOTPRINT_AT_REST) X(1u, "footprint-per-voice", FOOTPRINT_PER_VOICE) X(2u, "shared-load", SHARED_LOAD) X(3u, "threads-spawned", THREADS_SPAWNED) \
     X(4u, "streams-from-disk", STREAMS_FROM_DISK) X(5u, "opens-sockets", OPENS_SOCKETS) X(6u, "activate-time", ACTIVATE_TIME)
 
+/* LAW_KINDS (contract.d/law/law.json) */
+#define OMX_LAW_KINDS_NO_GAIN_ADDED "no-gain-added" ///< The stage never adds gain: its output level never exceeds its input level.
+/** The source sentence (English) of OMX_LAW_KINDS_NO_GAIN_ADDED. */
+#define OMX_LAW_KINDS_NO_GAIN_ADDED_TEXT_EN "The stage never adds gain."
+#define OMX_LAW_KINDS_OUTPUT_LE_INPUT_PLUS "output-le-input-plus" ///< The output level never exceeds the input level by more than one named parameter (a compressor's makeup gain); it bounds a level, never a sample's peak. A stage's law names the parameter.
+/** The source sentence (English) of OMX_LAW_KINDS_OUTPUT_LE_INPUT_PLUS. */
+#define OMX_LAW_KINDS_OUTPUT_LE_INPUT_PLUS_TEXT_EN "The output never exceeds the input by more than the makeup gain."
+#define OMX_LAW_KINDS_UNITY_AT_DEFAULT "unity-at-default" ///< At its default settings the stage passes audio through unchanged in level.
+/** The source sentence (English) of OMX_LAW_KINDS_UNITY_AT_DEFAULT. */
+#define OMX_LAW_KINDS_UNITY_AT_DEFAULT_TEXT_EN "At its defaults the stage passes audio at unity level."
+#define OMX_LAW_KINDS_DELAYED_COPY "delayed-copy" ///< The output is an exact copy of the input, delayed by the stage's own reported number of samples.
+/** The source sentence (English) of OMX_LAW_KINDS_DELAYED_COPY. */
+#define OMX_LAW_KINDS_DELAYED_COPY_TEXT_EN "The output is the input, delayed by the reported samples."
+#define OMX_LAW_KINDS_BYPASS_IDENTITY "bypass-identity" ///< Bypassed, the stage's output is its input, sample for sample.
+/** The source sentence (English) of OMX_LAW_KINDS_BYPASS_IDENTITY. */
+#define OMX_LAW_KINDS_BYPASS_IDENTITY_TEXT_EN "Bypassed, the output is the input, sample for sample."
+#define OMX_LAW_KINDS_TAIL_DECAYS "tail-decays" ///< The stage's tail decays to silence: it never sustains or grows on its own.
+/** The source sentence (English) of OMX_LAW_KINDS_TAIL_DECAYS. */
+#define OMX_LAW_KINDS_TAIL_DECAYS_TEXT_EN "The tail always decays to silence."
+#define OMX_LAW_KINDS_CONSTANT_POWER_PAN "constant-power-pan" ///< Panning follows a constant-power law: the centre sits 3 dB down on each side, so the perceived loudness stays constant.
+/** The source sentence (English) of OMX_LAW_KINDS_CONSTANT_POWER_PAN. */
+#define OMX_LAW_KINDS_CONSTANT_POWER_PAN_TEXT_EN "Panning keeps constant power."
+#define OMX_LAW_KINDS_LINEAR_SUM "linear-sum" ///< Every source feeding the bus is summed linearly, coefficient times signal, with no other mixing step.
+/** The source sentence (English) of OMX_LAW_KINDS_LINEAR_SUM. */
+#define OMX_LAW_KINDS_LINEAR_SUM_TEXT_EN "The bus sums its sources linearly."
+#define OMX_LAW_KINDS_FINITE "finite" ///< Every sample the stage produces is a finite number: never NaN, never infinite.
+/** The source sentence (English) of OMX_LAW_KINDS_FINITE. */
+#define OMX_LAW_KINDS_FINITE_TEXT_EN "Every output sample is finite."
+#define OMX_LAW_KINDS_NO_DENORMAL_STATE "no-denormal-state" ///< The stage's internal state never settles into denormal numbers that could stall the audio thread.
+/** The source sentence (English) of OMX_LAW_KINDS_NO_DENORMAL_STATE. */
+#define OMX_LAW_KINDS_NO_DENORMAL_STATE_TEXT_EN "The state never holds denormal numbers."
+/** The number of words of LAW_KINDS. */
+#define OMX_LAW_KINDS_COUNT 10u
+/** The words of LAW_KINDS in their declared order, as a C initializer list. */
+#define OMX_LAW_KINDS_INIT { "no-gain-added", "output-le-input-plus", "unity-at-default", "delayed-copy", "bypass-identity", "tail-decays", "constant-power-pan", "linear-sum", "finite", "no-denormal-state" }
+/** Expands `X(code, "word", NAME)` once per word of LAW_KINDS, in order, the code being its place in the order. The law vocabulary: the closed set of operator-facing guarantees a DSP stage's C postconditions are classified under. A function's OMX_POST tokens implement one or more of these words, never a second vocabulary. Each stage's law list is its stage file's (contract.laws) and each plugin's is its decl file's; this domain holds the vocabulary and neither list. Closed: a word is added only when a stage's postcondition fits none of these (operator ruling 2026-09-17). */
+#define OMX_LAW_KINDS(X) \
+    X(0u, "no-gain-added", NO_GAIN_ADDED) X(1u, "output-le-input-plus", OUTPUT_LE_INPUT_PLUS) X(2u, "unity-at-default", UNITY_AT_DEFAULT) X(3u, "delayed-copy", DELAYED_COPY) \
+    X(4u, "bypass-identity", BYPASS_IDENTITY) X(5u, "tail-decays", TAIL_DECAYS) X(6u, "constant-power-pan", CONSTANT_POWER_PAN) X(7u, "linear-sum", LINEAR_SUM) \
+    X(8u, "finite", FINITE) X(9u, "no-denormal-state", NO_DENORMAL_STATE)
+
 /* PARAM_UNITS (contract.d/param/param.json) */
 #define OMX_PARAM_UNITS_DB "dB" ///< Decibels, a gain or a level relative to unity.
 /** The source sentence (English) of OMX_PARAM_UNITS_DB. */

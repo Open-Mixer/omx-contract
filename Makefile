@@ -101,6 +101,7 @@ install: all
 	sh tools/install-contract-dir.sh -x scale-vectors.json omx-contract $(VERSION) data $(DESTDIR)$(CONTRACTDIR) data
 	sh tools/install-contract-dir.sh --domain contract.d/contract $(DESTDIR)$(CONTRACTDIR) omx-contract
 	sh tools/install-contract-dir.sh --domain contract.d/param $(DESTDIR)$(CONTRACTDIR) omx-contract
+	sh tools/install-contract-dir.sh --domain contract.d/law $(DESTDIR)$(CONTRACTDIR) omx-contract
 	sed -e 's|@PREFIX@|$(PREFIX)|' -e 's|@INCLUDEDIR@|$(INCLUDEDIR)|' -e 's|@DATADIR@|$(DATADIR)|' -e 's|@VERSION@|$(VERSION)|' \
 	  -e 's|@CONTRACTDIR@|$(CONTRACTDIR)|' -e 's|@CLIDIR@|$(CLIDIR)|' \
 	  omx-contract.pc.in > $(DESTDIR)$(PKGCONFIGDIR)/omx-contract.pc
@@ -115,7 +116,7 @@ install-rpm-macros: all
 
 install-cli: all build-lib
 	install -d $(DESTDIR)$(CLIDIR)/bin $(DESTDIR)$(CLIDIR)/lib $(DESTDIR)$(CLIDIR)/render/c $(DESTDIR)$(CLIDIR)/schema $(DESTDIR)$(CLIDIR)/tools \
-	  $(DESTDIR)$(CLIDIR)/data $(DESTDIR)$(CLIDIR)/contract.d/contract $(DESTDIR)$(CLIDIR)/contract.d/param $(DESTDIR)$(BINDIR) $(DESTDIR)$(MANDIR)/man1
+	  $(DESTDIR)$(CLIDIR)/data $(DESTDIR)$(CLIDIR)/contract.d/contract $(DESTDIR)$(CLIDIR)/contract.d/param $(DESTDIR)$(CLIDIR)/contract.d/law $(DESTDIR)$(BINDIR) $(DESTDIR)$(MANDIR)/man1
 	install -m 0755 bin/omx-contract.mjs $(DESTDIR)$(CLIDIR)/bin/
 	install -m 0644 lib/*.mjs lib/*.d.mts $(DESTDIR)$(CLIDIR)/lib/
 	install -m 0644 render/*.mjs $(DESTDIR)$(CLIDIR)/render/
@@ -136,6 +137,7 @@ install-cli: all build-lib
 	cd data && find . -name '*.json' | LC_ALL=C sort | while read -r f; do install -D -m 0644 "$$f" "$(DESTDIR)$(CLIDIR)/data/$$f" || exit 1; done
 	install -m 0644 contract.d/contract/contract.json $(DESTDIR)$(CLIDIR)/contract.d/contract/
 	install -m 0644 contract.d/param/param.json $(DESTDIR)$(CLIDIR)/contract.d/param/
+	install -m 0644 contract.d/law/law.json $(DESTDIR)$(CLIDIR)/contract.d/law/
 	install -m 0644 package.json $(DESTDIR)$(CLIDIR)/
 	# the example descriptors package.json exports (./examples/descriptors/*): a consumer's tests resolve them here
 	install -d $(DESTDIR)$(CLIDIR)/examples/descriptors

@@ -26,6 +26,20 @@ export function contractLine(doc, { unit, since } = {}) {
   return `${doxyLine(doc)}${facts.length ? ` (${facts.join('; ')})` : ''}`;
 }
 
+/**
+ * A name as the upper snake case part of a C identifier: a camelCase boundary becomes `_`, and every run of characters
+ * no C identifier may hold (`-` in a word such as `no-gain-added`) becomes one `_` (`noGainAdded` and `no-gain-added`
+ * both -> `NO_GAIN_ADDED`). The one spelling every C render of this tool names a word, a field or a verb with.
+ * PRE: `name` is a non-empty string or number (a throw refuses anything else).
+ * POST: the result is non-empty and holds only `A-Z`, `0-9` and `_`.
+ */
+export function constCase(name) {
+  if ((typeof name !== 'string' && typeof name !== 'number') || String(name) === '') throw new TypeError(`constCase: ${JSON.stringify(name)} is no name`);
+  const out = String(name).replace(/([a-z0-9])([A-Z])/g, '$1_$2').replace(/[^A-Za-z0-9]+/g, '_').toUpperCase();
+  if (!/^[A-Z0-9_]+$/.test(out)) throw new Error(`constCase: ${JSON.stringify(name)} spells no C identifier part (${out})`);
+  return out;
+}
+
 /** A member (an enumerator, a struct field, a word) with its one-line contract as a trailing comment; the member alone when there is none. */
 export const documented = (declaration, line) => (line ? `${declaration} ///< ${line}` : declaration);
 

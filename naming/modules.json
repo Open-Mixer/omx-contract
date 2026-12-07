@@ -21,7 +21,7 @@
       "to": "include/omx_contract_codes.h"
      },
      {
-      "from": "include/omxcontract/omx_contract_limits.h",
+      "from": "include/omxcontract/omx_contract.h",
       "to": "include/omx_contract.h"
      },
      {

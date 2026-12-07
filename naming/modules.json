@@ -12,7 +12,8 @@
    "contractDirs": [
     "omx-contract",
     "contract",
-    "param"
+    "param",
+    "law"
    ],
    "migrate": {
     "headers": [

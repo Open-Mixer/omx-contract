@@ -17,66 +17,76 @@
         "oneOf": [
           {
             "const": "no-gain-added",
-            "title": "no-gain-added",
+            "title": "noGainAdded",
             "description": "The stage never adds gain: its output level never exceeds its input level.",
-            "x-code": 0
+            "x-code": 0,
+            "x-text": "The stage never adds gain."
           },
           {
             "const": "output-le-input-plus",
-            "title": "output-le-input-plus",
+            "title": "outputLeInputPlus",
             "description": "The output level never exceeds the input level by more than one named parameter (a compressor's makeup gain); it bounds a level, never a sample's peak. A stage's law names the parameter.",
-            "x-code": 1
+            "x-code": 1,
+            "x-text": "The output never exceeds the input by more than the makeup gain."
           },
           {
             "const": "unity-at-default",
-            "title": "unity-at-default",
+            "title": "unityAtDefault",
             "description": "At its default settings the stage passes audio through unchanged in level.",
-            "x-code": 2
+            "x-code": 2,
+            "x-text": "At its defaults the stage passes audio at unity level."
           },
           {
             "const": "delayed-copy",
-            "title": "delayed-copy",
+            "title": "delayedCopy",
             "description": "The output is an exact copy of the input, delayed by the stage's own reported number of samples.",
-            "x-code": 3
+            "x-code": 3,
+            "x-text": "The output is the input, delayed by the reported samples."
           },
           {
             "const": "bypass-identity",
-            "title": "bypass-identity",
+            "title": "bypassIdentity",
             "description": "Bypassed, the stage's output is its input, sample for sample.",
-            "x-code": 4
+            "x-code": 4,
+            "x-text": "Bypassed, the output is the input, sample for sample."
           },
           {
             "const": "tail-decays",
-            "title": "tail-decays",
+            "title": "tailDecays",
             "description": "The stage's tail decays to silence: it never sustains or grows on its own.",
-            "x-code": 5
+            "x-code": 5,
+            "x-text": "The tail always decays to silence."
           },
           {
             "const": "constant-power-pan",
-            "title": "constant-power-pan",
+            "title": "constantPowerPan",
             "description": "Panning follows a constant-power law: the centre sits 3 dB down on each side, so the perceived loudness stays constant.",
-            "x-code": 6
+            "x-code": 6,
+            "x-text": "Panning keeps constant power."
           },
           {
             "const": "linear-sum",
-            "title": "linear-sum",
+            "title": "linearSum",
             "description": "Every source feeding the bus is summed linearly, coefficient times signal, with no other mixing step.",
-            "x-code": 7
+            "x-code": 7,
+            "x-text": "The bus sums its sources linearly."
           },
           {
             "const": "finite",
             "title": "finite",
             "description": "Every sample the stage produces is a finite number: never NaN, never infinite.",
-            "x-code": 8
+            "x-code": 8,
+            "x-text": "Every output sample is finite."
           },
           {
             "const": "no-denormal-state",
-            "title": "no-denormal-state",
+            "title": "noDenormalState",
             "description": "The stage's internal state never settles into denormal numbers that could stall the audio thread.",
-            "x-code": 9
+            "x-code": 9,
+            "x-text": "The state never holds denormal numbers."
           }
         ],
-        "x-kind": "set"
+        "x-kind": "words"
       }
     }
   }

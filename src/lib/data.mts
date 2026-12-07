@@ -13,10 +13,10 @@ import type { Json, JsonObject } from './json.mjs';
  * omx-contract's own domains whose items join the read of a data directory: `<dir>/../contract.d/<name>/<name>.json`,
  * read as the classic file of its items at `<name>/<name>.json`, the place a read of the installed contract directory
  * gives it, so the renders of data/ and of the installed tree agree. `param` holds the standard parameter words
- * (PARAM_SCALES, PARAM_UNITS, PARAM_UNIT_DIMENSIONS; sorting pass V21, V23a+b). A data directory with no such domain
- * beside it reads as before.
+ * (PARAM_SCALES, PARAM_UNITS, PARAM_UNIT_DIMENSIONS; sorting pass V21, V23a+b); `law` the law vocabulary (LAW_KINDS).
+ * A data directory with no such domain beside it reads as before.
  */
-export const TREE_DOMAINS = ['param'];
+export const TREE_DOMAINS = ['param', 'law'];
 
 /** The files of the TREE_DOMAINS beside `dir`, `{ rel, text, doc, domain: true }`, each `doc` the classic file of its items. */
 export function treeDomainFiles(dir: string | null): Json[] {

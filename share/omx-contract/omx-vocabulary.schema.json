@@ -263,6 +263,83 @@
         }
       }
     },
+    "LAW_KINDS": {
+      "description": "The law vocabulary: the closed set of operator-facing guarantees a DSP stage's C postconditions are classified under. A function's OMX_POST tokens implement one or more of these words, never a second vocabulary. Each stage's law list is its stage file's (contract.laws) and each plugin's is its decl file's; this domain holds the vocabulary and neither list. Closed: a word is added only when a stage's postcondition fits none of these (operator ruling 2026-09-17).",
+      "enum": [
+        "no-gain-added",
+        "output-le-input-plus",
+        "unity-at-default",
+        "delayed-copy",
+        "bypass-identity",
+        "tail-decays",
+        "constant-power-pan",
+        "linear-sum",
+        "finite",
+        "no-denormal-state"
+      ],
+      "x-omx-texts": {
+        "no-gain-added": {
+          "text": {
+            "en": "The stage never adds gain."
+          },
+          "args": []
+        },
+        "output-le-input-plus": {
+          "text": {
+            "en": "The output never exceeds the input by more than the makeup gain."
+          },
+          "args": []
+        },
+        "unity-at-default": {
+          "text": {
+            "en": "At its defaults the stage passes audio at unity level."
+          },
+          "args": []
+        },
+        "delayed-copy": {
+          "text": {
+            "en": "The output is the input, delayed by the reported samples."
+          },
+          "args": []
+        },
+        "bypass-identity": {
+          "text": {
+            "en": "Bypassed, the output is the input, sample for sample."
+          },
+          "args": []
+        },
+        "tail-decays": {
+          "text": {
+            "en": "The tail always decays to silence."
+          },
+          "args": []
+        },
+        "constant-power-pan": {
+          "text": {
+            "en": "Panning keeps constant power."
+          },
+          "args": []
+        },
+        "linear-sum": {
+          "text": {
+            "en": "The bus sums its sources linearly."
+          },
+          "args": []
+        },
+        "finite": {
+          "text": {
+            "en": "Every output sample is finite."
+          },
+          "args": []
+        },
+        "no-denormal-state": {
+          "text": {
+            "en": "The state never holds denormal numbers."
+          },
+          "args": []
+        }
+      }
+    },
     "PARAM_UNITS": {
       "description": "The one list of standard units (the owner's ruling of 2026-11-20, standard vocabulary in one place; docs/units.md): each word's `x-symbol` is its symbol as written (`%`, `\"\"`, `dB/oct`), the word a name the wire can carry, its `x-dimension` what it measures (a word of PARAM_UNIT_DIMENSIONS) and its group its scope (a word of PARAM_UNIT_SCOPES). The schema's $defs.unit enum is the ids (consts) of the `param` units and $defs.descriptorUnit those of the `descriptor` units and `unknown`, in this order (tools/unit-enum.mjs): the id is the wire word, the `x-symbol` its display rendering only (C2, plugin-hostd#215 D1/D2). A word's code is its position in the list, not a wire number (the wire codes are omx-clap's, the unit codes of org.openmixer.param-contract/1): a reader takes the words, so a unit removed shifts the codes after it (omx-contract#167: `x` went, `coef` is the plain multiplier). A level's own spellings (an LV2 unit, a CLAP unit code) map onto these ids at that level.",
       "enum": [

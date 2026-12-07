@@ -7,6 +7,19 @@ omx-contract \- validate, format and render the OpenMixer declarations
 .B omx-contract validate
 .RI [ input ]
 .br
+.B omx-contract check-names
+.I repo-dir
+.RB [ \-\-module
+.IR module ]
+.RB [ \-\-installed
+.IR includedir ]
+.br
+.B omx-contract migrate-names
+.RB [ \-\-check ]
+.I repo-dir
+.RB [ \-\-module
+.IR module ]
+.br
 .B omx-contract fmt
 .RB [ \-\-check ]
 .RI [ input ]
@@ -165,6 +178,41 @@ of a map of units, and each lookup value of a map row whose word is a unit word.
 Which keys and words are unit-valued is read from the schema. An owner runs it
 over its own data in its own CI (docs/unit-gate.md). A path that
 is absent, a file that is no JSON, or files that state no unit exit 2.
+.TP
+.B check-names
+Hold a source tree to the naming standard (docs/naming.md), its modules read
+from naming/modules.json: the base installs its headers straight into the
+include root and every other module only under include/<module>/; no word of a
+header's include path repeats; the include guard is the include path,
+uppercased, every other character an underscore; pkg-config files are
+<module>.pc or <module>\-<part>.pc and registered; every contract directory a
+tree carries or installs is registered to it. The tree's tracked headers under
+include/, its pc files, its contract.d/ and what its RPM %files and Debian
+\&.install files install are read. The module is
+.BR \-\-module ,
+else the table row named like the tree's origin.
+.B \-\-installed
+holds a staged include root to the same rule. One line per name off the rule,
+then the count per rule.
+.TP
+.B migrate-names
+Apply the naming standard's renames to a source tree in one pass, read from
+the table check-names reads (naming/modules.json: each module's migrate row
+and the renamed packages): in the module's own tree, each move by git mv
+(a plain rename outside git), each include of a moved header by what it
+resolves to, each path naming a moved file, the include guard of each installed
+header from its path, the Cflags of its pc files at the include root and each
+renamed package with its upgrade path for one release; in every tree, each old
+include spelling, directory, pkg-config name (where pkg-config is asked for
+it), package name (where packaging names one) and word. History is kept: a
+spec's %changelog, the files the table keeps, and debian/changelog but for its
+source package name. A tree that is no module of the table is a consumer and
+renames what it spells of the others. A second run changes nothing.
+.B \-\-check
+writes nothing, prints one line per rename it would make
+(<file>: <kind>: <old> -> <new>) and the count per kind, and exits 1 when any
+is left. A table whose migration would not be idempotent, or that gives one old
+spelling to two modules, exits 2 before any write.
 .SH EXIT STATUS
 0 is a pass, 1 a failure naming what failed, and 2 a usage or environment
 error, which is never a pass. A refusal of the contract directory reader

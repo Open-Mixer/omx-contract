@@ -96,26 +96,24 @@ test('each careless edit is named (the check is not blind)', () => {
   }
 });
 
-// publish.yml: npm follows the promotion, never the bare tag. It runs when release completes, and only for a v* tag push
-// of this repository whose run concluded success and whose promote jobs all read success.
+// publish.yml: a tag alone never publishes (owner ruling 2026-12-02): the organisation's npm-publish playbook dispatches it at
+// the release tag. npm still follows the promotion, never the bare tag: a real publish runs only at a v* tag ref, after
+// it found the tag's successful release run and read every promote job of it as success.
 const PUBLISH = readFileSync(join(ROOT, '.github/workflows/publish.yml'), 'utf8');
 
-/** Every finding of publish.yml `text` against "npm at the promotion", as sentences; [] when it holds. */
+/** Every finding of publish.yml `text` against "npm by the playbook, at the promotion", as sentences; [] when it holds. */
 export function publishFindings(text) {
   const out = [];
   const on = text.slice(text.indexOf('\non:\n'), text.indexOf('\npermissions:\n'));
-  if (/^ {2}push:/m.test(on) || /tags:/.test(on)) out.push('publish.yml runs on a tag push: npm would move before (or without) the promotion');
-  if (!/^ {2}workflow_run:\n {4}workflows: \[release\]\n {4}types: \[completed\]$/m.test(on)) out.push('publish.yml does not run on release completing');
+  if (/^ {2}push:/m.test(on) || /tags:/.test(on)) out.push('publish.yml runs on a tag push: a tag alone would publish, beside the playbook');
+  if (/^ {2}workflow_run:/m.test(on)) out.push('publish.yml runs on release completing: a tag alone would publish, beside the playbook');
+  if (!/^ {2}workflow_dispatch:\n {4}inputs:\n {6}dry-run:\n(?: {8}.*\n)*? {8}type: boolean\n {8}default: true$/m.test(on)) out.push('publish.yml: no dispatch with a dry-run input that defaults to true');
   const job = jobs(text).publish ?? '';
-  const cond = /^ {4}if: >-\n((?: {6}.*\n)+)/m.exec(job)?.[1] ?? '';
-  for (const [want, why] of [
-    [/github\.event\.workflow_run\.conclusion == 'success'/, 'the release run concluded success'],
-    [/github\.event\.workflow_run\.event == 'push'/, 'the release run was a push'],
-    [/startsWith\(github\.event\.workflow_run\.head_branch, 'v'\)/, 'the push was a v* tag'],
-    [/github\.event\.workflow_run\.head_repository\.full_name == github\.repository/, 'the run is of this repository'],
-  ]) if (!want.test(cond)) out.push(`publish: its if does not ask that ${why}`);
-  if (!/- name: The release run promoted the tag\n {8}if: github\.event_name == 'workflow_run'\n/.test(job)) out.push('publish: no step reads the promote jobs before publishing');
-  if (!/^ {10}ref: \$\{\{ env\.SHA \}\}$/m.test(job)) out.push('publish: does not check out the tag\'s commit (workflow_run starts on the default branch)');
+  const real = "        if: ${{ !inputs.dry-run }}\n";
+  if (!job.includes(`- name: A real publish is dispatched at a v* tag\n${real}`) || !/\[ "\$GITHUB_REF_TYPE" = tag \] && \[\[ "\$TAG" == v\* \]\]/.test(job)) out.push('publish: a real publish is not refused off a v* tag ref');
+  if (!job.includes(`- name: The release run promoted the tag\n${real}`)) out.push('publish: no step reads the promote jobs before a real publish');
+  if (!/select\(\.path == \\".github\/workflows\/release\.yml\\" and \.head_sha == \\"\$SHA\\" and \.conclusion == \\"success\\"\)/.test(job)) out.push('publish: the gate does not find the tag\'s successful release run at its commit');
+  if (!/^ {10}ref: \$\{\{ env\.SHA \}\}$/m.test(job)) out.push('publish: does not check out the dispatched commit');
   if (job.indexOf('The release run promoted the tag') > job.indexOf('npm publish')) out.push('publish: the promotion is read after the publish');
   // npm 11 applies latest implicitly only to a version above the one latest names; the 0.M.m line sits below 3.x
   const publish = /^ {8}run: (npm publish\b.*)$/m.exec(job)?.[1] ?? '';
@@ -127,8 +125,8 @@ export function publishFindings(text) {
 /** The shell of publish.yml's promotion gate, its jobs list read from `tsv` instead of the API: the gate's exit status. */
 function gate(tsv) {
   const step = /- name: The release run promoted the tag\n[\s\S]*? {8}run: \|\n((?: {10}.*\n)+)/.exec(PUBLISH)[1].replace(/^ {10}/gm, '');
-  const script = step.replace(/^gh api .*> jobs\.tsv$/m, 'cp "$FIXTURE" jobs.tsv');
-  assert.notEqual(script, step, 'positive control: the gate reads the jobs through gh api into jobs.tsv');
+  const script = step.replace(/^gh api .*> jobs\.tsv$/m, 'cp "$FIXTURE" jobs.tsv').replace(/^RUN=\$\(gh api .*$/m, 'RUN=1');
+  assert.ok(!/gh api/.test(script), 'positive control: the gate reads the release run and its jobs through gh api, both replaced');
   const dir = mkdtempSync(join(tmpdir(), 'omx-contract-gate-'));
   try {
     writeFileSync(join(dir, 'fixture.tsv'), tsv);
@@ -136,7 +134,7 @@ function gate(tsv) {
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 
-test('publish.yml: npm runs on release completing, never on the tag, and asks for a successful promotion', () => {
+test('publish.yml: npm runs only when dispatched, never on the tag, and a real publish asks for a successful promotion', () => {
   assert.deepEqual(publishFindings(PUBLISH), []);
 });
 
@@ -157,10 +155,14 @@ test('a refused promotion leaves npm untouched: the gate stops on a failed, skip
 });
 
 const PUBLISH_ARMS = [
-  ['the tag trigger back', (t) => t.replace("on:\n  workflow_run:\n", "on:\n  push:\n    tags: ['v*']\n  workflow_run:\n"), /runs on a tag push/],
-  ['no conclusion asked', (t) => t.replace("github.event.workflow_run.conclusion == 'success' && ", ''), /concluded success/],
+  ['the tag trigger back', (t) => t.replace("on:\n  workflow_dispatch:\n", "on:\n  push:\n    tags: ['v*']\n  workflow_dispatch:\n"), /runs on a tag push/],
+  ['release completion back', (t) => t.replace("on:\n  workflow_dispatch:\n", "on:\n  workflow_run:\n    workflows: [release]\n    types: [completed]\n  workflow_dispatch:\n"), /runs on release completing/],
+  ['a dispatch publishes by default', (t) => t.replace('        type: boolean\n        default: true\n', '        type: boolean\n        default: false\n'), /dry-run input that defaults to true/],
+  ['a real publish off a tag', (t) => t.replace('[ "$GITHUB_REF_TYPE" = tag ] && ', ''), /not refused off a v\* tag ref/],
+  ['no conclusion asked', (t) => t.replace(' and .conclusion == \\"success\\"', ''), /successful release run/],
   ['the gate step gone', (t) => t.replace('- name: The release run promoted the tag', '- name: Note the release run'), /no step reads the promote jobs/],
-  ['the default branch checked out', (t) => t.replace('          ref: ${{ env.SHA }}\n', ''), /does not check out the tag's commit/],
+  ['the gate on a dry run only', (t) => t.replace("- name: The release run promoted the tag\n        if: ${{ !inputs.dry-run }}", "- name: The release run promoted the tag\n        if: ${{ inputs.dry-run }}"), /no step reads the promote jobs/],
+  ['another commit checked out', (t) => t.replace('          ref: ${{ env.SHA }}\n', ''), /does not check out the dispatched commit/],
   ['the explicit latest tag dropped', (t) => t.replace(' --tag latest $DRY', ' $DRY'), /names no --tag latest/],
   ['another dist-tag named', (t) => t.replace(' --tag latest $DRY', ' --tag next $DRY'), /names no --tag latest/],
 ];

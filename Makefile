@@ -25,20 +25,21 @@ RPMMACRODIR ?= $(PREFIX)/lib/rpm/macros.d
 CC ?= cc
 VERSION := $(shell sed -n 's/^  "version": "\(.*\)",$$/\1/p' package.json)
 
-# the contract ratchet of this repository (tools/contract-ratchet.mjs, the one every OpenMixer repository runs as the
-# installed omx-contract-ratchet): its self-test, then every touched exported TS/JS, C and Python function against the
-# merge base with origin/devel (CONTRACT_BASE to name another); red-first, a touched function without its contract fails
-.PHONY: contract-ratchet
-contract-ratchet:
-	node tools/contract-ratchet.mjs --self-test
-	node tools/contract-ratchet.mjs ts . --src src --src tools --src bin --src render
-	node tools/contract-ratchet.mjs c . --src include --src src
-	node tools/contract-ratchet.mjs py . --src python --src share
-
 .PHONY: all build-lib build-c install-c check-abi test-c fuzz fuzz-replay check ownership doxygen-check layout public-sources install install-cli install-python install-rpm-macros test
 
 all:
 	@test -n "$(VERSION)" || { echo "no version in package.json" >&2; exit 1; }
+
+# the contract ratchet of this repository (tools/contract-ratchet.mjs, the one every OpenMixer repository runs as the
+# installed omx-contract-ratchet): its self-test, then every touched exported TS/JS, C and Python function against the
+# merge base with origin/devel (CONTRACT_BASE to name another); red-first, a touched function without its contract fails. It
+# comes after all, which stays the default goal (a package build runs a bare make), and reads lib/, so it builds it first
+.PHONY: contract-ratchet
+contract-ratchet: build-lib
+	node tools/contract-ratchet.mjs --self-test
+	node tools/contract-ratchet.mjs ts . --src src --src tools --src bin --src render
+	node tools/contract-ratchet.mjs c . --src include --src src
+	node tools/contract-ratchet.mjs py . --src python --src share
 
 # The library modules (#15): src/lib/*.mts, built by tsc into lib/*.mjs with their .d.mts, a build product the CLI,
 # the npm package and every checkout caller load from lib/. TSC is the checkout's (npm ci), else the system's

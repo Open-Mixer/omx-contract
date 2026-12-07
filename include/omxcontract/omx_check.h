@@ -1,7 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com> */
-/**
- * @file omx_check.h
+/** @file omx_check.h
  * @brief The checked PRE and POST conditions of every OpenMixer C repository: one header, never a per-repository copy.
  *
  * The house rule (ruled 2026-07-30, restated 2026-12-01 and 2026-12-05): a function a change touches states its PRE

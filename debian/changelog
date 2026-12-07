@@ -1,3 +1,13 @@
+omx-contract (0.27.0) unstable; urgency=medium
+
+  * the law domain: contract.d/law/law.json holds LAW_KINDS, the closed law
+    vocabulary a DSP stage's postconditions are classified under, rendered
+    as TS LAW_KINDS and LAW_KINDS_WORDS and C OMX_LAW_KINDS_* (#318)
+  * the C renders spell a name's upper snake case with one helper,
+    constCase; every committed render is byte-identical (#318)
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Mon, 07 Dec 2026 22:35:29 +0100
+
 omx-contract (0.26.0) unstable; urgency=medium
 
   * the readout measurement codes in the contract domain,

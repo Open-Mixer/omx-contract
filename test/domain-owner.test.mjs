@@ -80,7 +80,7 @@ test('(a) render --with-domain twice: two domains of one owner rebuild into it a
   assert.match(readFileSync(join(out, 'omx_owned_host_verbs.h'), 'utf8'), /#define OMX_VERB_OWNED_PING_CODES_INIT \{ -901 \} \/\* reply\.owned-host\.busy \*\//);
   const one = cli('render', '--target', 'c', '--out', join(SCRATCH, `out-${n++}`), '--contract-dir', root, '--package', 'omx-owned', '--with-domain', join(t, 'contract.d/owned'));
   assert.notEqual(one.status, 0);
-  assert.match(one.stderr, /OWNED_HOST_REPLY_CODES/);
+  assert.match(one.stderr, /OWNED_HOST_REPLY_CODES|owned-host/);
 });
 
 test('(c) install --owner: a package with no data file, its manifest naming its domains; read with them, refused without', () => {

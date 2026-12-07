@@ -116,14 +116,19 @@ test('the host\'s installed contract directory never reaches these tests', () =>
   process.env.PKG_CONFIG_PATH = pc;
   process.env.PKG_CONFIG_LIBDIR = pc;
   try {
-    // positive control: this host's pkg-config names the directory, and a read that looks there is refused
+    // positive control: this host's pkg-config names the directory, and a read that looks there reaches it: the host
+    // package's bad entry is dropped and logged by name, and the rest load (owner ruling 2026-12-06, degrade per entry)
     assert.equal(execFileSync('pkg-config', ['--variable=contractdir', 'omx-contract'], { encoding: 'utf8' }).trim(), host);
     const tree = hostdTree();
     const dir = contractDir();
+    const reached = /dropped host-package\/verbs\.json: HOST_PACKAGE_VERBS: contract\.ref\.undeclared/;
     const raw = spawnSync(process.execPath, [CLI, 'translate', '--check', '--owner', tree, '--lang', 'ca', '--package', 'fixture'], { env: { ...process.env, OMX_CONTRACT_PATH: dir }, encoding: 'utf8' });
-    assert.notEqual(raw.status, 0, 'positive control: the host directory breaks a read that looks in it');
+    assert.match(raw.stderr, reached, 'positive control: a read that looks in the host directory drops its bad entry and logs it');
+    assert.equal(raw.status, 0, `positive control: the rest load: ${raw.stderr}${raw.stdout}`);
+    assert.match(raw.stdout, /whole and none stale/, 'positive control: the rest load');
     const r = run(tree, { OMX_CONTRACT_PATH: dir });
     assert.equal(r.status, 0, r.stderr + r.stdout);
+    assert.doesNotMatch(r.stderr + r.stdout, reached, 'the tests\' read never looks in the host directory');
   } finally {
     for (const [k, v] of Object.entries(saved)) if (v === undefined) delete process.env[k]; else process.env[k] = v;
   }

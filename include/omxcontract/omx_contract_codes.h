@@ -77,7 +77,10 @@ enum omx_contract_code {
   OMX_CONTRACT_CODE_CATALOG_INVALID = 57, ///< `contract.catalog.invalid`: a domain's catalog is not a regular file named by a language tag, or is not an object of {text, by} entries
   OMX_CONTRACT_CODE_DESCRIPTOR_LATENCY = 58, ///< `contract.descriptor.latency`: a latency sweep whose min is above its max, or a latency ref to an item that is no scalar in frames or ms
   OMX_CONTRACT_CODE_DESCRIPTOR_UNIT_DUPLICATE = 59, ///< `contract.descriptor.unit-duplicate`: a unit of the descriptor's own units whose id or symbol is that of a PARAM_UNITS unit, or of another of its own units
-  OMX_CONTRACT_CODE_LAST = 59 ///< the last value: every value from 1 to this one is a code
+  OMX_CONTRACT_CODE_READOUT_MEASUREMENT_UNKNOWN = 60, ///< `contract.readout.measurement-unknown`: a level readout's measurement word that is not one of the closed list of measurement words
+  OMX_CONTRACT_CODE_READOUT_MEASUREMENT_NOT_LEVEL = 61, ///< `contract.readout.measurement-not-level`: a measurement word on a readout whose unit is not a level, or on a writable control
+  OMX_CONTRACT_CODE_READOUT_MEASUREMENT_MISSING = 62, ///< `contract.readout.measurement-missing`: a level readout that states no measurement word
+  OMX_CONTRACT_CODE_LAST = 62 ///< the last value: every value from 1 to this one is a code
 };
 
 /** The table as an X-macro: `X(NAME, value, "code string")` once per code, in value order. */
@@ -140,7 +143,10 @@ enum omx_contract_code {
   X(ITEM_PREFIX, 56, "contract.item.prefix") \
   X(CATALOG_INVALID, 57, "contract.catalog.invalid") \
   X(DESCRIPTOR_LATENCY, 58, "contract.descriptor.latency") \
-  X(DESCRIPTOR_UNIT_DUPLICATE, 59, "contract.descriptor.unit-duplicate")
+  X(DESCRIPTOR_UNIT_DUPLICATE, 59, "contract.descriptor.unit-duplicate") \
+  X(READOUT_MEASUREMENT_UNKNOWN, 60, "contract.readout.measurement-unknown") \
+  X(READOUT_MEASUREMENT_NOT_LEVEL, 61, "contract.readout.measurement-not-level") \
+  X(READOUT_MEASUREMENT_MISSING, 62, "contract.readout.measurement-missing")
 
 #ifdef __cplusplus
 }

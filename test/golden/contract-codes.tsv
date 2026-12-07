@@ -57,3 +57,6 @@
 57	catalogInvalid	contract.catalog.invalid
 58	descriptorLatency	contract.descriptor.latency
 59	descriptorUnitDuplicate	contract.descriptor.unit-duplicate
+60	readoutMeasurementUnknown	contract.readout.measurement-unknown
+61	readoutMeasurementNotLevel	contract.readout.measurement-not-level
+62	readoutMeasurementMissing	contract.readout.measurement-missing

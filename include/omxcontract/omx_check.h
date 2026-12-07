@@ -30,12 +30,28 @@
  *
  * PRE: `kind`, `text`, `file` and `func` are NUL-terminated strings (the macros pass literals).
  * POST: does not return: one line on stderr, then abort().
+ *
+ * @param kind  "PRE" or "POST".
+ * @param text  The text of the condition that was false.
+ * @param file  The source file of the check (__FILE__).
+ * @param line  The source line of the check (__LINE__).
+ * @param func  The enclosing function of the check (__func__).
  */
 static inline void omxc_contract_fail(const char *kind, const char *text, const char *file, int line, const char *func)
 {
     fprintf(stderr, "contract: %s failed: %s (%s:%d %s)\n", kind, text, file, line, func);
     abort();
 }
+/**
+ * @brief The handler a false OMXC_PRE or OMXC_POST calls; the default reports on stderr and aborts.
+ *
+ * Define it before including this header to replace it (a test that observes a violation).
+ * @param kind  "PRE" or "POST".
+ * @param text  The text of the condition that was false.
+ * @param file  The source file of the check.
+ * @param line  The source line of the check.
+ * @param func  The enclosing function of the check.
+ */
 #define OMXC_CONTRACT_FAIL(kind, text, file, line, func) omxc_contract_fail((kind), (text), (file), (line), (func))
 #endif
 
@@ -52,7 +68,9 @@ static inline void omxc_contract_fail(const char *kind, const char *text, const 
 /** @brief A real-time postcondition: nothing at all in a release (NDEBUG) build; `cond` is not evaluated. */
 #define OMXC_RT_POST(cond) ((void)0)
 #else
+/** @brief A real-time precondition: checked like OMXC_PRE in a debug build (NDEBUG undefined). */
 #define OMXC_RT_PRE(cond) OMXC_PRE(cond)
+/** @brief A real-time postcondition: checked like OMXC_POST in a debug build (NDEBUG undefined). */
 #define OMXC_RT_POST(cond) OMXC_POST(cond)
 #endif
 

@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 Name: omx-contract
 Version: 0.27.0
-Release: 1%{?dist}
+Release: %{?omx_build}%{!?omx_build:1}%{?dist}
 # the command carries ajv and its dependencies (vendor/): MIT, and BSD-3-Clause for fast-uri
 License: GPL-3.0-or-later AND MIT AND BSD-3-Clause
 Summary: One shared source of truth for every OpenMixer knob, range and default

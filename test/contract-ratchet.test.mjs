@@ -13,7 +13,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import {
-  changedLines, isTsSource, isCSource, isPySource, judgeTs, judgeC, judgePy, missingParts, blankC, cFunctions, cDocAbove, run, selfTest,
+  PRE_WORD, POST_WORD, changedLines, isTsSource, isCSource, isPySource, judgeTs, judgeC, judgePy, missingParts, blankC, cFunctions, cDocAbove, run, selfTest,
 } from '../tools/contract-ratchet.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -129,4 +129,22 @@ test('sabotage: an OMXC_PRE that never fires is caught by the abort test', () =>
   // the header with its check inverted into a no-op must fail the first header test's expectation
   const r = runC('#define OMXC_CONTRACT_FAIL(k, t, f, l, fn) (void)0\n' + PROG('int n = 0; OMXC_PRE(n > 0);'), ['-DNDEBUG']);
   assert.notEqual(r.signal, 'SIGABRT', 'positive control: with the failure handler emptied, nothing aborts');
+});
+
+test('doxygen @pre/\\pre and @post/\\post are the same words as PRE: and POST: (omx-contract#324)', () => {
+  assert.ok(PRE_WORD.test(' * @pre n >= 0') && PRE_WORD.test('/** \\pre n >= 0 */') && PRE_WORD.test(' * @pre: n'));
+  assert.ok(POST_WORD.test(' * @post the half') && POST_WORD.test('/** \\post n */'));
+  assert.ok(!PRE_WORD.test(' * @prefix x') && !POST_WORD.test(' * @postfix x') && !PRE_WORD.test('the pre value'));
+  const none = '/** x. @pre none @post one */';
+  assert.deepEqual(missingParts(none, () => false, 'f', null), []);
+  assert.deepEqual(missingParts('/** x. @pre n >= 0 @post n */', () => false, 'f', null), ['checked PRE']);
+  assert.deepEqual(missingParts('/** x. @post n */', () => true, 'f', null), ['PRE']);
+});
+
+test('a doxygen-only C function is judged: judged missing, then whole (omx-contract#324)', () => {
+  const h = '/** Halves.\n * @pre n >= 0\n * @post half\n */\nint f(int n);\n';
+  const c = '#include "f.h"\nint f(int n) { return n; }\n';
+  const judged = (cc) => judgeC(new Map([['f.h', h], ['f.c', cc]]), new Map([['f.h', new Set([1, 2, 3, 4, 5])], ['f.c', new Set([2])]]));
+  assert.ok(judged(c).some((f) => f.name === 'f' && f.missing.includes('checked PRE')), JSON.stringify(judged(c)));
+  assert.ok(judged(c.replace('{ return', '{ assert(n >= 0); return')).every((f) => f.missing.length === 0));
 });

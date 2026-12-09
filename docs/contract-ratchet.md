@@ -27,7 +27,7 @@ is never a debt list. It gets its contract when it is next changed.
 | `c` | it is non-static and a header of the repository declares it (or it is a header prototype), in a `.c`/`.h` under a `--src` path (default the tree, without `test/`, `tests/`, `fuzz/`, `bench/`, `examples/`) | a doc comment (`/** */`, `/*! */` or `///`) on its declaration or definition with `PRE:` and `POST:` lines, and the PRE checked in the definition by an assertion |
 | `py` | it is a public module-level `def` in a `.py` under a `--src` path (tests excluded) | a docstring with `PRE:` and `POST:` lines, the PRE checked by `assert` or `raise` |
 
-`PRE: none` needs no check. The long forms `Precondition:` and `Postcondition:` are the same words. In C, an
+`PRE: none` needs no check. The long forms `Precondition:` and `Postcondition:`, and doxygen's `@pre`/`\pre` and `@post`/`\post`, are the same words. In C, an
 assertion is `assert(`, or any macro or function whose name carries a PRE, POST, ASSERT, REQUIRE or INVARIANT word
 (this header's `OMXC_PRE`, omx-dsp's `OMX_PRE`). `--check` adds a repository's own word.
 

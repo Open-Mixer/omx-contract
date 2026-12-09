@@ -57,9 +57,12 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
 import { isMain } from '../lib/entry.mjs';
 
-/** The condition words of the house rule. Exported so the self-test can sabotage them in a copy. */
-export const PRE_WORD = /(?:^|[\s*(.;/!])(PRE|Preconditions?)\s*:\s*(.*)$/m;
-export const POST_WORD = /(?:^|[\s*(.;/!])(POST|Postconditions?)\s*:/m;
+/**
+ * The condition words of the house rule. Exported so the self-test can sabotage them in a copy. Doxygen's `@pre`/`\pre`
+ * and `@post`/`\post` (omx-dsp's headers) are the same words as `PRE:` and `POST:`; group 1 of PRE_WORD is the condition's text.
+ */
+export const PRE_WORD = /(?:^|[\s*(.;/!])(?:(?:PRE|Preconditions?)\s*:|[@\\]pre\b\s*:?)\s*(.*)$/m;
+export const POST_WORD = /(?:^|[\s*(.;/!])(?:(?:POST|Postconditions?)\s*:|[@\\]post\b)/m;
 /** A TS/JS call that checks a precondition: `fooRefusal(...)`, `refuse(...)`, `refuseX(...)`, `schema.parse(...)`, `assert(...)`. */
 const CHECK_CALL = /(Refusal|^refuse\w*|\.parse|^assert(\.\w+)?|\.assert\w*)$/;
 /** A C assertion: `assert(`, or a name carrying a PRE, POST, ASSERT, REQUIRE or INVARIANT word. */
@@ -205,7 +208,7 @@ export function missingParts(doc, checked, name, corpus) {
   if (doc === undefined) missing.push('docstring');
   const pre = doc === undefined ? null : PRE_WORD.exec(doc);
   if (doc !== undefined && pre === null) missing.push('PRE');
-  if (pre !== null && !/^none\b/i.test(pre[2].trim()) && !checked()) missing.push('checked PRE');
+  if (pre !== null && !/^none\b/i.test(pre[1].trim()) && !checked()) missing.push('checked PRE');
   if (doc !== undefined && !POST_WORD.test(doc)) missing.push('POST');
   if (corpus !== null && !new RegExp(`\\b${name.replace(/\$/g, '\\$')}\\b`).test(corpus)) missing.push('test');
   return missing;
@@ -580,6 +583,18 @@ int x_rt(const float *buf, int n);
 /// Docs by line.
 /// PRE: none. POST: zero.
 int x_lines(void);
+/**
+ * Doxygen words, checked.
+ * @pre n >= 0
+ * @post the half
+ */
+int x_doxy(int n);
+/** Doxygen words, no check. \\pre n >= 0 \\post n */
+int x_doxy_unchecked(int n);
+/** Doxygen words, none. \\pre none \\post one */
+int x_doxy_none(void);
+/** Doxygen post only. @post n */
+int x_doxy_nopre(int n);
 int x_untouched(void);
 #ifdef __cplusplus
 }
@@ -600,10 +615,14 @@ int x_noconditions(int n) { return 2 * n; }
 int x_unchecked(int n) { /* assert(n >= 0) only in a comment */ return helper(n); }
 int x_rt(const float *buf, int n) { OMXC_RT_PRE(buf != 0 || n == 0); return n; }
 int x_lines(void) { return 0; }
+int x_doxy(int n) { assert(n >= 0); return n / 2; }
+int x_doxy_unchecked(int n) { return n; }
+int x_doxy_none(void) { return 1; }
+int x_doxy_nopre(int n) { return n; }
 int not_declared(int n) { return n; }
 int x_untouched(void) { return 1; }
 `;
-const C_WANT = [['x_good', ''], ['x_checked', ''], ['x_bare', 'docstring'], ['x_noconditions', 'PRE,POST'], ['x_unchecked', 'checked PRE'], ['x_rt', ''], ['x_lines', '']];
+const C_WANT = [['x_good', ''], ['x_checked', ''], ['x_bare', 'docstring'], ['x_noconditions', 'PRE,POST'], ['x_unchecked', 'checked PRE'], ['x_rt', ''], ['x_lines', ''], ['x_doxy', ''], ['x_doxy_unchecked', 'checked PRE'], ['x_doxy_none', ''], ['x_doxy_nopre', 'PRE']];
 
 const PY_FIXTURE = `
 def good(a, b):

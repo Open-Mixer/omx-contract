@@ -7,7 +7,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync, execFileSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -27,6 +27,24 @@ test('the self-test holds for every judge, and its sabotaged copy fails it', asy
   // selfTest is also callable in process, one judge at a time (a C repository has no typescript)
   const log = console.log; console.log = () => {};
   try { assert.equal(await selfTest(undefined, false, ['c']), 0); } finally { console.log = log; }
+});
+
+test('the TypeScript self-test can use the calling checkout’s TypeScript', () => {
+  const install = mkdtempSync(join(tmpdir(), 'contract-ratchet-install-'));
+  try {
+    mkdirSync(join(install, 'tools'));
+    mkdirSync(join(install, 'lib'));
+    const installedTool = join(install, 'tools', 'contract-ratchet.mjs');
+    copyFileSync(TOOL, installedTool);
+    copyFileSync(join(ROOT, 'lib', 'entry.mjs'), join(install, 'lib', 'entry.mjs'));
+    const env = { ...process.env };
+    delete env.NODE_PATH;
+    const r = spawnSync(process.execPath, [installedTool, '--self-test', 'ts'], {
+      cwd: ROOT, env, encoding: 'utf8',
+    });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.stdout, /--self-test ts: .* the sabotaged detector fails them/);
+  } finally { rmSync(install, { recursive: true, force: true }); }
 });
 
 test('changedLines reads the new side of a zero-context diff', () => {

@@ -52,7 +52,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, lstatSync, readFileSync, statSync, writeFileSync, mkdtempSync, mkdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, relative, resolve, dirname } from 'node:path';
+import { join, relative, resolve, dirname, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
 import { isMain } from '../lib/entry.mjs';
@@ -125,9 +125,9 @@ export function isCSource(rel, srcs = ['.']) {
 
 // --- ts judge ----------------------------------------------------------------------------------------------------
 
-/** typescript, from the judged repository first, then from beside this file; null when neither has it. */
+/** TypeScript from the judged repository, the calling directory, or beside this file, in that order. */
 function loadTs(top) {
-  for (const from of [join(top, 'package.json'), fileURLToPath(import.meta.url)]) {
+  for (const from of [join(top, 'package.json'), join(process.cwd(), 'package.json'), fileURLToPath(import.meta.url)]) {
     try { return createRequire(from)('typescript'); } catch { /* next */ }
   }
   return null;
@@ -476,7 +476,7 @@ export function run(mode, dir, opts = {}) {
   if (ref) base = tryBase(ref);
   else for (const b of ['origin/devel', 'origin/main']) { if (tryBase(b)) { try { base = git('merge-base', 'HEAD', b).trim(); } catch { base = null; } break; } }
   if (!base) { console.log(`NOT MEASURED ${dir}: the base ${ref ?? 'merge-base HEAD origin/devel (or origin/main)'} does not resolve (fetch it, or pass --base)`); return 2; }
-  const relPkg = relative(top, pkg);
+  const relPkg = relative(top, pkg).split(sep).join('/');
   const srcs = opts.srcs && opts.srcs.length > 0 ? opts.srcs : (mode === 'ts' ? ['src', 'app'] : ['.']);
   // the pathspec is the top's: a pathspec relative to the directory matched nothing, and a diff empty for that reason
   // reads exactly as a branch that touched nothing (an end-to-end self-test arm found it)
@@ -488,14 +488,14 @@ export function run(mode, dir, opts = {}) {
     const n = readFileSync(join(top, f), 'utf8').split('\n').length;
     lines.set(f, new Set(Array.from({ length: n }, (_, i) => i + 1)));
   }
-  const rel = (f) => relative(relPkg, f);
+  const rel = (f) => relative(relPkg, f).split(sep).join('/');
   const name = relPkg || '.';
   let findings = [];
   if (mode === 'ts') {
     const changedSrc = [...lines.keys()].filter((f) => isTsSource(rel(f), srcs));
     if (changedSrc.length === 0) { console.log(`contract-ratchet: ts ${name}: 0 exported function(s) touched (no changed source file, base ${base.slice(0, 12)})`); return 0; }
     const ts = loadTs(top);
-    if (!ts) { console.log(`NOT MEASURED ${dir}: typescript resolves neither from ${top} nor beside ${fileURLToPath(import.meta.url)} (npm ci first)`); return 2; }
+    if (!ts) { console.log(`NOT MEASURED ${dir}: typescript could not be resolved from ${top}, the calling directory, or beside ${fileURLToPath(import.meta.url)} (npm ci first)`); return 2; }
     const corpus = walk(pkg, (r) => TEST_FILE.test(r) && !/\.(json|md|txt|wav|bin)$/.test(r)).map((f) => readFileSync(join(pkg, f), 'utf8')).join('\n');
     for (const f of changedSrc) for (const x of judgeTs(ts, f, readFileSync(join(top, f), 'utf8'), lines.get(f), corpus)) findings.push({ file: f, ...x });
   } else if (mode === 'py') {

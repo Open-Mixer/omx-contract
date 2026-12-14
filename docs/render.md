@@ -219,8 +219,7 @@ its `verbs` items as `<stem>_host_verbs.h` (guard `<STEM>_HOST_VERBS_H`), omx-cl
 A verb is `OMX_VERB_<VERB>` and `OMX_VERB_<VERB>_FMT`, spelled alike in every header, so the whole read's header and a
 package's include together; the table is `<stem>_host_verbs()`. A package that declares no verb renders no verbs file.
 
-The render of a whole read (no `--package`) writes `omx_contract.h` and, beside it as
-`<header>`, every declared header that spells no `OMX_` name (no `scalars`, no `limits`): the layout
+The render of a whole read (no `--package`) writes `omx_contract.h` and, beside it at its own path, every declared header that spells no `OMX_` name (no `scalars`, no `limits`): the layout
 omx-contract 2.14.0 installed. Beside them it writes `omx_vocabulary.h`, and the json render
 `omx-vocabulary.schema.json`, from every codes and words item of a file with no render word (docs/data-layout.md), and
 `omx_host_verbs.h` when the read declares a verb. An owner's items are items like any other, so their `OMX_` defines are in

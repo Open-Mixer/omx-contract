@@ -72,7 +72,7 @@ int main(void) {
 test('c: the rate tail of omx_contract.h names the data file that declares the rates', () => {
   const file = own().get('STANDARD_SAMPLE_RATES').rel.split('/').pop();
   const h = readFileSync(join(ROOT, 'include/omx_contract.h'), 'utf8');
-  const tail = h.slice(h.lastIndexOf('#endif /* OMXCONTRACT_CONTRACT_H */') + 1);
+  const tail = h.slice(h.lastIndexOf('#endif /* OMX_CONTRACT_H */') + 1);
   const prose = tail.slice(0, tail.indexOf('#ifndef OMX_DECLARED_RATE_COUNT'));
   assert.ok(prose.includes('STANDARD_SAMPLE_RATES'), 'positive control: the tail introduces the rates');
   assert.ok(prose.includes(`omx-contract's ${file}`), `the rate tail names omx-contract's ${file}`);

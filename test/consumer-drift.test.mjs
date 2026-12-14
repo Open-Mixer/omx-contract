@@ -22,7 +22,7 @@ after(() => rmSync(TMP, { recursive: true, force: true }));
 test('this tree provides the contract directory by its macro and both .pc files', () => {
   assert.ok(have.macros.has('omx_contract_dir'));
   assert.ok(have.pc['omx-contract'].has('contractdir'));
-  assert.ok(have.pc['libomx-contract-domain'].has('contractdir'));
+  assert.ok(have.pc['omx-contract-domain'].has('contractdir'));
   assert.equal(have.noMajor, true);
 });
 

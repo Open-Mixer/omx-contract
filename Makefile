@@ -88,7 +88,7 @@ install-python:
 
 install: all
 	install -d $(DESTDIR)$(INCLUDEDIR) $(DESTDIR)$(DATADIR)/omx-contract $(DESTDIR)$(PKGCONFIGDIR)
-	install -m 0644 $(filter-out $(DOMAIN_HEADERS),$(wildcard include/*.h)) $(DESTDIR)$(INCLUDEDIR)/omx_*.h
+	install -m 0644 $(filter-out $(DOMAIN_HEADERS),$(wildcard include/*.h)) $(DESTDIR)$(INCLUDEDIR)/
 	install -m 0644 share/omx-contract/omx-contract.json share/omx-contract/omx-vocabulary.schema.json share/omx-contract/omx-resource-hints.ttl share/omx-contract/omx_contract_catalog.py share/omx-contract/omx_contract_scale.py share/omx-contract/languages.json share/omx-contract/clap-kind-vectors.json schema/omx-contract.schema.json schema/domain.schema.json data/scale-vectors.json $(DESTDIR)$(DATADIR)/omx-contract/
 	install -m 0755 tools/install-contract-dir.sh $(DESTDIR)$(DATADIR)/omx-contract/
 	# the kernel recipe a consumer's contract tools read (omx-contract#227): <datadir>/omx-contract/recipes/, the .pc's recipesdir
@@ -197,7 +197,7 @@ install-c: build-c
 	ln -sf $(DOMAIN_SO) $(DESTDIR)$(LIBDIR)/libomx-contract-domain.so
 	install -m 0755 $(CBUILD)/omx-domain $(DESTDIR)$(BINDIR)/
 	install -m 0644 man/omx-domain.1 $(DESTDIR)$(MANDIR)/man1/
-	install -m 0644 $(DOMAIN_HEADERS) $(DESTDIR)$(INCLUDEDIR)/omx_*.h
+	install -m 0644 $(DOMAIN_HEADERS) $(DESTDIR)$(INCLUDEDIR)/
 	install -m 0644 abi/libomx-contract-domain.abi $(DESTDIR)$(DATADIR)/omx-contract/abi/
 	sed -e 's|@PREFIX@|$(PREFIX)|' -e 's|@LIBDIR@|$(LIBDIR)|' -e 's|@INCLUDEDIR@|$(INCLUDEDIR)|' -e 's|@DATADIR@|$(DATADIR)|' \
 	  -e 's|@CONTRACTDIR@|$(CONTRACTDIR)|' -e 's|@VERSION@|$(VERSION)|' omx-contract-domain.pc.in > $(DESTDIR)$(CPKGCONFIGDIR)/omx-contract-domain.pc

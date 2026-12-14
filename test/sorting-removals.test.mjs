@@ -129,7 +129,7 @@ test('V23d: a consumer that includes omx_param_units.h fails to build, naming th
     writeFileSync(join(dir, 'consumer.c'), '#include <omx_vocabulary.h>\n#include <omx_param_units.h>\nint main(void) { return (int)OMX_CLAP_UNIT_DB; }\n');
     const r = cc('consumer.c');
     assert.notEqual(r.status, 0, 'the old header still builds');
-    assert.match(r.stderr, \/omx_param_units\.h/);
+    assert.match(r.stderr, /omx_param_units\.h/);
     // positive control: the same consumer without the old header builds
     writeFileSync(join(dir, 'ok.c'), '#include <omx_vocabulary.h>\nint main(void) { return OMX_PARAM_UNITS_COUNT > 0u ? 0 : 1; }\n');
     const ok = cc('ok.c');

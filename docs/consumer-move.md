@@ -94,8 +94,8 @@ omx_domain_close(d);
 ```
 
 A program that opens its domain refuses (exit 78) on an install without it, so the read (this step) and the install
-and requirement (step 6) land in the same release. A program links `omx-contract-domain` (`pkg-config --cflags --libs
-libomx-contract-domain`). `<floor>` is the `info.version` the code needs. TypeScript reads the installed JSON with Ajv 2020 and
+and requirement (step 6) land in the same release. A program links `libomx-contract-domain` (`pkg-config --cflags --libs
+omx-contract-domain`). `<floor>` is the `info.version` the code needs. TypeScript reads the installed JSON with Ajv 2020 and
 `FromSchema<typeof domainSchema>` (`@openmixer/omx-contract/domain-schema`); a browser bundle is handed the document
 by the page (`init(doc)`).
 

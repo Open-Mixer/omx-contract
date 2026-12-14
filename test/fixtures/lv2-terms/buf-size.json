@@ -14,8 +14,8 @@
         "status": "used",
         "by": [
           "omx-clap:include/omx-clap/lv2_features.h",
-          "plugin-qualify:src/host-profiles.ts",
-          "plugin-qualify:native/lv2-measure-options.h"
+          "plugin-qualification:src/host-profiles.ts",
+          "plugin-qualification:native/lv2-measure-options.h"
         ]
       },
       "buf-size.lv2": {
@@ -40,7 +40,7 @@
         "status": "used",
         "by": [
           "omx-clap:include/omx-clap/lv2_features.h",
-          "plugin-qualify:src/hosting-suitability.ts"
+          "plugin-qualification:src/hosting-suitability.ts"
         ]
       },
       "maxBlockLength": {
@@ -49,8 +49,8 @@
         "status": "used",
         "by": [
           "omx-clap:include/omx-clap/lv2_features.h",
-          "plugin-qualify:tools/lv2-measure.mjs",
-          "plugin-qualify:native/lv2-measure-options.c"
+          "plugin-qualification:tools/lv2-measure.mjs",
+          "plugin-qualification:native/lv2-measure-options.c"
         ]
       },
       "minBlockLength": {
@@ -59,8 +59,8 @@
         "status": "used",
         "by": [
           "omx-clap:include/omx-clap/lv2_features.h",
-          "plugin-qualify:tools/lv2-measure.mjs",
-          "plugin-qualify:native/lv2-measure-options.c"
+          "plugin-qualification:tools/lv2-measure.mjs",
+          "plugin-qualification:native/lv2-measure-options.c"
         ]
       },
       "nominalBlockLength": {
@@ -69,8 +69,8 @@
         "status": "used",
         "by": [
           "omx-clap:include/omx-clap/lv2_features.h",
-          "plugin-qualify:tools/lv2-measure.mjs",
-          "plugin-qualify:native/lv2-measure-options.c"
+          "plugin-qualification:tools/lv2-measure.mjs",
+          "plugin-qualification:native/lv2-measure-options.c"
         ]
       },
       "powerOf2BlockLength": {
@@ -79,7 +79,7 @@
         "status": "used",
         "by": [
           "omx-clap:include/omx-clap/lv2_features.h",
-          "plugin-qualify:src/hosting-suitability.ts"
+          "plugin-qualification:src/hosting-suitability.ts"
         ]
       },
       "sequenceSize": {

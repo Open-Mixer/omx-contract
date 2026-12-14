@@ -83,7 +83,7 @@
         "status": "used",
         "by": [
           "omx-clap:include/omx-clap/stage.h",
-          "plugin-qualify:native/clap-qualify.c"
+          "plugin-qualification:native/clap-qualify.c"
         ]
       },
       "eventNoteOff": {
@@ -178,7 +178,7 @@
         "status": "used",
         "by": [
           "omx-clap:include/omx-clap/stage.h",
-          "plugin-qualify:native/clap-qualify.c"
+          "plugin-qualification:native/clap-qualify.c"
         ]
       },
       "noteExpressionTuning": {
@@ -187,7 +187,7 @@
         "status": "used",
         "by": [
           "omx-clap:include/omx-clap/stage.h",
-          "plugin-qualify:native/clap-qualify.c"
+          "plugin-qualification:native/clap-qualify.c"
         ]
       },
       "noteExpressionVibrato": {

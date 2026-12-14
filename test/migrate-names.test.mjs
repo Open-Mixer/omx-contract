@@ -10,7 +10,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, test } from 'node:test';
-import { migrateTableProblems } from '../lib/naming-migrate.mjs';
+import { migrateTableProblems, planMigration, rowProblems, sourceSpec } from '../lib/naming-migrate.mjs';
 import { ROOT } from './helpers.mjs';
 
 const SCRATCH = mkdtempSync(join(tmpdir(), 'omx-migrate-names-'));
@@ -329,4 +329,19 @@ test('the review rows: a second run changes nothing, and a row dropped leaves it
     const names = omx('check-names', d.root, '--table', full.table);
     assert.equal(names.status, 1, `without the ${row} row an old name is left`);
   }
+});
+
+test('sourceSpec, planMigration and rowProblems, called alone: their PRE refused, their POST held', () => {
+  assert.throws(() => sourceSpec('Name: a\n', 'a', 'a'), /not a rename of a package name/);
+  const s = sourceSpec('Name: a\nSummary: s\nRequires: b\n\n%description\nx\n%files\n%changelog\n- %{name} as it was\n', 'a', 'z');
+  assert.equal(s.text, 'Name: z\nSummary: s\n\n%package -n a\nSummary: s\nRequires: b\n\n%description -n a\nx\n%files -n a\n%changelog\n- %{name} as it was\n');
+  assert.ok(s.changes.length >= 3);
+  assert.throws(() => planMigration(join(SCRATCH, 'missing'), ROWS, ROWS.modules[1]), /is not a directory/);
+  assert.throws(() => rowProblems(join(SCRATCH, 'missing'), ROWS, ROWS.modules[1]), /is not a directory/);
+  const t = namedTree('omx-dsp-core', OLD_ROWS, ROWS);
+  const before = fingerprint(t.root);
+  const rules = new Set(rowProblems(t.root, ROWS, ROWS.modules[1]).map((p) => p.rule));
+  assert.deepEqual([...rules].sort(), ['naming.library', 'naming.repo', 'naming.source', 'naming.tool']);
+  assert.ok(planMigration(t.root, ROWS, ROWS.modules[1]).moves.length >= 4);
+  assert.equal(fingerprint(t.root), before, 'planning writes nothing');
 });

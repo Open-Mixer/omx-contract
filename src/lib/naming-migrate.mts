@@ -16,7 +16,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmdirSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, posix } from 'node:path';
-import { debStanza, fieldNames, guardOf, headerGuard, includePathOf, installable, placeOk, specStanza, treeFiles, type NamingModule, type NamingProblem, type NamingTable } from './naming.mjs';
+import { debStanza, fieldNames, guardOf, hyphenatedFile, headerGuard, includePathOf, installable, placeOk, specStanza, treeFiles, type NamingModule, type NamingProblem, type NamingTable } from './naming.mjs';
 
 export interface MigrateChange {
   /** the file as the tree names it before the migration, `:<line>` for a text change */
@@ -66,8 +66,12 @@ const PKG_TAG = /^(Requires(\([^)]*\))?|Provides|Obsoletes|Conflicts|Recommends|
  * package's sections become `-n <was>` (its stanza `%package -n <was>`, with the preamble's Summary and the main package's
  * own tags, each with the comment above it), a relative subpackage `-n <was>-<sub>`, `%{name}` the old name it spelled.
  * A main package's tag inside a preamble conditional is left where it is and named as a conflict, to move by hand.
+ * PRE: `was` and `is` are two package names (non-empty, no white space, not the same); refused with a throw otherwise.
+ * POST: the text from %changelog on is unchanged; `Name:` says `is`; every change made is one entry of `changes`.
+ * @throws Error naming the two names, when the PRE does not hold.
  */
 export function sourceSpec(text: string, was: string, is: string): { text: string; changes: { line: number; detail: string; conflict?: boolean }[] } {
+  if (!/^\S+$/.test(was) || !/^\S+$/.test(is) || was === is) throw new Error(`sourceSpec: ${JSON.stringify(was)} -> ${JSON.stringify(is)} is not a rename of a package name`);
   const cut = text.search(/^%changelog\b/m);
   const head = cut < 0 ? text : text.slice(0, cut);
   const tail = cut < 0 ? '' : text.slice(cut);
@@ -124,7 +128,12 @@ export function sourceSpec(text: string, was: string, is: string): { text: strin
   return { text: out.join('\n') + tail, changes };
 }
 
-/** The problems of the table's migrate rows: what would make a migration incomplete, ambiguous, or not idempotent. */
+/**
+ * The problems of the table's migrate rows: what would make a migration incomplete, ambiguous, or not idempotent, and
+ * a review row off the rule it declares.
+ * PRE: none (a malformed row is a problem reported, never a throw).
+ * POST: one `naming.table` problem per fault found, each naming the module; an empty list is a table migrate-names may run.
+ */
 export function migrateTableProblems(table: NamingTable, file = 'naming/modules.json'): NamingProblem[] {
   const out: NamingProblem[] = [];
   const p = (message: string) => out.push({ file, rule: 'naming.table', message });
@@ -139,6 +148,7 @@ export function migrateTableProblems(table: NamingTable, file = 'naming/modules.
       const is = isOf(h);
       if (h.was?.length && is === undefined) p(`${m.module}: the header row ${h.from ?? h.was.join(', ')} spells was but no include path (is, or a to under include/)`);
       if (is !== undefined && !placeOk(m, is)) p(`${m.module}: the header row ${h.from ?? h.was?.join(', ')} installs <${is}>, off the place rule`);
+      if (is !== undefined && hyphenatedFile(is) !== undefined) p(`${m.module}: the header row ${h.from ?? h.was?.join(', ')} installs <${is}>, a file name with a hyphen (rule 9)`);
       for (const w of wasOf(h)) {
         if (olds.has(w) && olds.get(w) !== m.module) p(`the include spelling ${w} is replaced by ${olds.get(w)} and by ${m.module}`);
         olds.set(w, m.module);
@@ -195,8 +205,12 @@ interface Lit { was: string; is: string; kind: MigrateChange['kind']; left: stri
 /**
  * Plan the migration of the tree at `root`, module `m`: the moves, the new text of each file it changes (by its new
  * path), and one change per rename. Nothing is written.
+ * PRE: `root` is a directory; refused with a throw otherwise.
+ * POST: nothing under `root` is written; every move and every changed text is named by at least one change.
+ * @throws Error naming `root`, when it is not a directory.
  */
 export function planMigration(root: string, table: NamingTable, m: NamingModule): { moves: [string, string][]; texts: Map<string, string>; changes: MigrateChange[] } {
+  if (!existsSync(root) || !statSync(root).isDirectory()) throw new Error(`planMigration: ${root} is not a directory`);
   const files = treeFiles(root);
   const have = new Set(files);
   const changes: MigrateChange[] = [];
@@ -469,8 +483,13 @@ const ROW_RULE: Partial<Record<MigrateChange['kind'], NamingProblem['rule']>> = 
 /**
  * The review rows' old names in the tree at `root` (module `m`): one problem per rename migrate-names would make for a
  * repository, a library, a source package or a tool row (check-names, docs/naming.md).
+ * PRE: `root` is a directory; refused with a throw otherwise.
+ * POST: nothing is written; each problem is a planMigration change of a review row, its rule naming.repo, naming.library,
+ * naming.source or naming.tool.
+ * @throws Error naming `root`, when it is not a directory.
  */
 export function rowProblems(root: string, table: NamingTable, m: NamingModule): NamingProblem[] {
+  if (!existsSync(root) || !statSync(root).isDirectory()) throw new Error(`rowProblems: ${root} is not a directory`);
   return planMigration(root, table, m).changes.flatMap((c) => (ROW_RULE[c.kind] ? [{ file: c.file, rule: ROW_RULE[c.kind]!, message: c.detail }] : []));
 }
 

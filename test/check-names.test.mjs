@@ -8,7 +8,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, test } from 'node:test';
-import { guardOf, repeatedWord, tableProblems } from '../lib/naming.mjs';
+import { guardOf, headerProblems, hyphenatedFile, moduleOfTree, repeatedWord, tableProblems } from '../lib/naming.mjs';
 import { migrateTableProblems } from '../lib/naming-migrate.mjs';
 import { ROOT } from './helpers.mjs';
 
@@ -273,4 +273,36 @@ test('the shipped table declares the owner\'s naming review of omx-contract#336'
   for (const f of ['backend', 'dispatch', 'errors', 'scenario']) assert.equal(to[`include/host-${f}.h`], `include/plugin-hostd-protocol/${f}.h`);
   assert.equal(to['include/plugin-hostd/plugin_hostd_protocol_host_verbs.h'], 'include/plugin-hostd-protocol/verbs.h');
   for (const m of t.modules) assert.ok(m.repo === m.module || (m.library && m.repo === `lib${m.module}`), `${m.module}: its repository ${m.repo}`);
+});
+
+test('sabotage, rule 9: an installed header whose file name joins words with a hyphen is refused, tracked and installed', () => {
+  const r = run({ ...GOOD, 'include/omx-dsp/meter-view.h': guarded('omx-dsp/meter-view.h') });
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /include\/omx-dsp\/meter-view\.h: naming\.header\.underscore: <omx-dsp\/meter-view\.h>: the file name meter-view\.h joins words with a hyphen: meter_view\.h/);
+  // the module's directory is the package name and keeps its hyphen; an underscored file name passes
+  assert.equal(run({ ...GOOD, 'include/omx-dsp/meter_view.h': guarded('omx-dsp/meter_view.h') }).status, 0);
+  const t = tree(GOOD);
+  const inc = join(SCRATCH, `inst-${n++}`);
+  mkdirSync(join(inc, 'omx-dsp'), { recursive: true });
+  writeFileSync(join(inc, 'omx-dsp/host-errors.h'), guarded('omx-dsp/host-errors.h'));
+  assert.match(cli(t.root, '--table', t.table, '--installed', inc).stderr, /naming\.header\.underscore: <omx-dsp\/host-errors\.h>/);
+});
+
+test('a header row that installs a hyphenated file name is refused by the table', () => {
+  const rows = structuredClone(ROWS);
+  rows.modules[1].migrate.headers = [{ from: 'include/x.h', to: 'include/omx-dsp/mod-host.h' }];
+  assert.match(migrateTableProblems(rows).map((p) => p.message).join('\n'), /omx-dsp: the header row include\/x\.h installs <omx-dsp\/mod-host\.h>, a file name with a hyphen \(rule 9\)/);
+  const t = JSON.parse(readFileSync(join(ROOT, 'naming/modules.json'), 'utf8'));
+  const to = Object.fromEntries(t.modules.find((m) => m.module === 'plugin-hostd-protocol').migrate.headers.map((h) => [h.from, h.to]));
+  assert.equal(to['include/mod-host.h'], 'include/plugin-hostd-protocol/mod_host.h');
+});
+
+test('moduleOfTree, headerProblems and hyphenatedFile, called alone', () => {
+  assert.equal(moduleOfTree(join(SCRATCH, 'omx-dsp-core'), ROWS)?.module, 'omx-dsp', 'a tree under the repository the row renamed is the module');
+  assert.equal(moduleOfTree(join(SCRATCH, 'nobody'), ROWS), undefined);
+  assert.equal(hyphenatedFile('omx-dsp/meter-view.h'), 'meter-view.h');
+  assert.equal(hyphenatedFile('plugin-hostd-protocol/mod_host.h'), undefined);
+  const m = ROWS.modules[1];
+  assert.deepEqual(headerProblems(m, 'f', 'omx-dsp/laws.h', guarded('omx-dsp/laws.h')), []);
+  assert.deepEqual(headerProblems(m, 'f', 'omx-dsp/a-b.h', guarded('omx-dsp/a-b.h')).map((p) => p.rule), ['naming.header.underscore']);
 });

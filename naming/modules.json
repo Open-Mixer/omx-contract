@@ -1701,7 +1701,7 @@
      },
      {
       "from": "include/mod-host.h",
-      "to": "include/plugin-hostd-protocol/mod-host.h"
+      "to": "include/plugin-hostd-protocol/mod_host.h"
      },
      {
       "from": "include/plugin-hostd/estimate_codes.h",

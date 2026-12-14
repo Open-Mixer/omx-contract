@@ -75,7 +75,9 @@ package. The names it installs follow from that one name, so a consumer never ha
 9. **File names use underscores.** The words of a header or source file name are joined by underscores
    (`<plugin-hostd-protocol/backend.h>`, `host_curve.c`); the hyphen belongs to a module, package or command name. The
    include path then reads as the module, then what the file holds, and its guard (rule 3) stays one spelling. A file
-   named after a command or a package (a man page, a spec, a debhelper file) spells that name.
+   named after a command or a package (a man page, a spec, a debhelper file) spells that name. `check-names` refuses
+   an installed header whose file name holds a hyphen (`naming.header.underscore`), and the table a header row that
+   would install one.
 10. **Tools are `<module>-<what>`.** A tool's package and its command are one name, the module's then what it does:
     `omx-dsp-rt-gate`, `omx-dsp-rta-read`, `omx-clap-host`. A renamed tool keeps no alias: no second command, no package
     named the old way.
@@ -92,7 +94,7 @@ tree's tracked files: every header under an `include/` segment (test, fixture, v
 `%files` sections and the Debian `.install` files install. The module is `--module`, else the table row whose repository
 is the tree's origin (or its directory). `--installed` holds a staged include root (a `DESTDIR` after `make install`)
 to the same rules, which reaches the headers a build generates. Each name off the rule is one line,
-`<file>: <rule>: <message>`, the rules `naming.header.place`, `naming.header.word`, `naming.header.guard`, `naming.pc`,
+`<file>: <rule>: <message>`, the rules `naming.header.place`, `naming.header.word`, `naming.header.guard`, `naming.header.underscore`, `naming.pc`,
 `naming.contract-dir`, `naming.package-rename`, `naming.package` and `naming.table`, then the count per rule; exit 1 names them, 0 is a pass, 2 a usage error.
 A tree that still spells a name a `repo`, `libs`, `tools` or `source` row renames (below) is refused by `naming.repo`,
 `naming.library`, `naming.tool` or `naming.source`, one line per rename `migrate-names` would make there.
@@ -166,7 +168,7 @@ libomx-dsp-view (with its version script, `door/omxdsp-view.map` -> `door/omx-ds
 and packages, -> libomx-contract-domain; omx-clap's source package omx-clap-host -> omx-clap, omx-clap-host staying the
 tool's package; omx-dsp's tools omx-rt-gate -> omx-dsp-rt-gate and omx-rta-read -> omx-dsp-rta-read; and
 plugin-hostd-protocol's headers `host-{backend,dispatch,errors,scenario}.h` and `host_verbs.h` ->
-`<plugin-hostd-protocol/{backend,dispatch,errors,scenario,verbs}.h>`.
+`<plugin-hostd-protocol/{backend,dispatch,errors,scenario,verbs}.h>`, its `mod-host.h` `<plugin-hostd-protocol/mod_host.h>`.
 
 One pass, `git mv` and then one alternation over each text file, so nothing written is read again; the table is refused
 (exit 2, nothing written) when a name a migration writes contains one it replaces, or when one old spelling belongs to

@@ -105,7 +105,7 @@ export interface NamingTable {
 
 export interface NamingProblem {
   file: string;
-  rule: 'naming.header.place' | 'naming.header.word' | 'naming.header.guard' | 'naming.pc' | 'naming.contract-dir' | 'naming.package-rename' | 'naming.package' | 'naming.table' | 'naming.repo' | 'naming.library' | 'naming.source' | 'naming.tool';
+  rule: 'naming.header.place' | 'naming.header.word' | 'naming.header.guard' | 'naming.header.underscore' | 'naming.pc' | 'naming.contract-dir' | 'naming.package-rename' | 'naming.package' | 'naming.table' | 'naming.repo' | 'naming.library' | 'naming.source' | 'naming.tool';
   message: string;
 }
 
@@ -176,7 +176,12 @@ export function assertHeaderPath(module: string | undefined, header: string): vo
   if (w !== undefined) throw new Error(`the header ${header} repeats the word ${w}: a name says only what the file holds (docs/naming.md)`);
 }
 
-/** The problems of the table itself: a module twice, a pc name off the rule, a contract directory owned twice. */
+/**
+ * The problems of the table itself: a module twice, a pc name off the rule, a contract directory owned twice, a
+ * repository not named like its module.
+ * PRE: none (a fault of the table is a problem reported, never a throw).
+ * POST: one `naming.table` problem per fault found; an empty list is a table check-names may hold a tree to.
+ */
 export function tableProblems(table: NamingTable, file = 'naming/modules.json'): NamingProblem[] {
   const out: NamingProblem[] = [];
   const modules = new Map<string, NamingModule>();
@@ -222,7 +227,12 @@ export function treeFiles(root: string): string[] {
   }
 }
 
-/** The module a tree is: `--module`, else the table row whose repo is the tree's origin's name or its directory's. */
+/**
+ * The module a tree is: `--module`, else the table row whose repo is the tree's origin's name or its directory's, else
+ * the row whose repo row renamed that name.
+ * PRE: none (a tree that is no module answers undefined).
+ * POST: the answer is a row of `table.modules`, or undefined; nothing is written.
+ */
 export function moduleOfTree(root: string, table: NamingTable, name?: string): NamingModule | undefined {
   if (name !== undefined) return table.modules.find((m) => m.module === name);
   const names: string[] = [];
@@ -259,7 +269,23 @@ export const placeOk = (m: NamingModule, inc: string): boolean => (m.base ? !inc
 
 const placeRule = (m: NamingModule): string => (m.base ? 'the base installs its headers straight into the include root, no directory' : `${m.module} installs its headers only under include/${m.module}/`);
 
-/** The header problems of one include path and its text. */
+/**
+ * Rule 9: the file name of an include path when it joins words with a hyphen, or undefined. The module's directory is
+ * the package's name and keeps its hyphens; only what follows it is the file's.
+ * PRE: none.
+ * POST: the answer is the include path's last segment when it holds a hyphen, else undefined.
+ */
+export function hyphenatedFile(inc: string): string | undefined {
+  const file = inc.split('/').pop() ?? '';
+  return file.includes('-') ? file : undefined;
+}
+
+/**
+ * The header problems of one include path and its text: place (rule 1), repeated word (rule 2), hyphenated file name
+ * (rule 9), guard (rule 3).
+ * PRE: none (a header off the rule is a problem reported, never a throw).
+ * POST: one problem per rule the header breaks, each naming `file`.
+ */
 export function headerProblems(m: NamingModule, file: string, inc: string, text: string, table?: NamingTable): NamingProblem[] {
   const out: NamingProblem[] = [];
   if (!placeOk(m, inc)) {
@@ -268,6 +294,8 @@ export function headerProblems(m: NamingModule, file: string, inc: string, text:
   }
   const w = repeatedWord(inc);
   if (w !== undefined) out.push({ file, rule: 'naming.header.word', message: `<${inc}> repeats the word ${w}: a name says only what the file holds` });
+  const hy = hyphenatedFile(inc);
+  if (hy !== undefined) out.push({ file, rule: 'naming.header.underscore', message: `<${inc}>: the file name ${hy} joins words with a hyphen: ${hy.replace(/-/g, '_')}` });
   const want = guardOf(inc);
   const got = headerGuard(text);
   if (got !== want) out.push({ file, rule: 'naming.header.guard', message: `<${inc}> is guarded by ${got ?? 'nothing'}, not ${want}, its path` });

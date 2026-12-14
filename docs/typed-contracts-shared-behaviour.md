@@ -188,7 +188,7 @@ Protobuf adds a binary wire and C structs; it is taken only for a real binary wi
 
 Today's reference is JavaScript (`tools/gestures.mjs`) and the C (`input.c`) is "carried rule for rule" from it. The
 direction reverses: the gesture arithmetic becomes one C unit in omx-panel, `renderer/src/gesture.c` with
-`include/omx_panel_gesture.h`, pure (no renderer, no window, no I/O; the declaration is handed in as the JSON text of
+`include/omx-panel/gesture.h`, pure (no renderer, no window, no I/O; the declaration is handed in as the JSON text of
 `gestures.json` and parsed with cJSON, as `input.c` does today), exported in libomx_panel's ABI:
 
 - `omx_gesture_open(const char *gestures_json, const char *settings_json)` — a context holding the timings and the
@@ -330,7 +330,7 @@ by the gestures lane carries over).
 | S1 | omx-contract | the shapes facility of §3.1–3.2: schema install rule, `render --shapes` for ts (json-schema-to-typescript) and py (datamodel-code-generator), the C defines, `render --check`, `docs/shapes.md` | a fixture schema renders three targets held by `--check`; red first: a hand-edited render fails |
 | S2 | omx-panel | `gestures.schema.json`, `gesture-io.schema.json`, look-roles and codes schemas; TS and Python renders published; omx-panel#52 closed | zynthian-ui imports the Python module; the console imports the TS types |
 | S3 | plugin-hostd-protocol | reply schemas; the TS render published with the protocol (with the console's lane D) | the console deletes its two protocol generators; its declarations package re-exports |
-| B1 | omx-panel | `gesture.c` and `omx_panel_gesture.h` of §4.1; `input.c` on it; the C fixture test; the ABI file | the 20 scripts green from C, red first; `gestures.mjs` still the JS until B2 |
+| B1 | omx-panel | `gesture.c` and `omx-panel/gesture.h` of §4.1; `input.c` on it; the C fixture test; the ABI file | the 20 scripts green from C, red first; `gestures.mjs` still the JS until B2 |
 | B2 | omx-panel | the wasm build of §4.3 on the three distributions; `gestures.mjs` as the loader; `omx-panel-wasm` noarch; the fixtures through the wasm | the scripts green through the wasm; the JS arithmetic deleted; measured size in the CHANGELOG |
 | B3 | zynthian-ui | `zynthian_panel_gestures.py` as ctypes on libomx_panel; `tests/test_bar_xy_gestures.py` on the shipped scripts | green on the Pi from the installed package; the Python arithmetic deleted |
 | B4 | omx-dsp | `curve-io.schema.json` (with S1), `omx_curve_points_json`, `vectors/curve-points.json` with its oracle, the wasm build, `@openmixer/omx-dsp` as the loader; the TS twins deleted | the vectors green natively and through the wasm; `agreement.test.mjs` replaced by the vectors; `omx-dsp-wasm` noarch |

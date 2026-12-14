@@ -14,8 +14,8 @@
         "status": "used",
         "by": [
           "omx-clap:src/effects.c",
-          "omx-clap:src/clap_meters.h",
-          "omx-clap:src/clap_host.h"
+          "omx-clap:include/omx-clap/meters.h",
+          "omx-clap:include/omx-clap/host.h"
         ]
       },
       "pathSize": {

@@ -14,7 +14,7 @@
         "kind": "factory",
         "status": "used",
         "by": [
-          "omx-clap:src/omx_clap_raw.h",
+          "omx-clap:include/omx-clap/raw.h",
           "omx-clap:src/effects.c",
           "omx-clap:src/clap_host.c"
         ]

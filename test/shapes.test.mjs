@@ -41,7 +41,7 @@ test('the committed C and TypeScript renders are the render of the shapes (--che
     assert.equal(r.status, 0, `${target}: ${r.stdout}${r.stderr}`);
     assert.match(r.stdout, /byte-identical/);
   }
-  const h = readFileSync(join(ROOT, 'include/omxcontract/omx_travel_shape.h'), 'utf8');
+  const h = readFileSync(join(ROOT, 'include/omx_travel_shape.h'), 'utf8');
   for (const key of ['scale', 'min', 'max', 'step', 'points']) assert.match(h, new RegExp(`X\\(${key}, "${key}"\\)`), `the header names the key ${key}`);
   for (const word of ['linear', 'log', 'stepped', 'unknown']) assert.match(h, new RegExp(`X\\(${word}, "${word}"\\)`), `the header names the word ${word}`);
   assert.match(h, /OMX_SHAPE_SCALE_MAP_REQUIRED\(X\) X\(scale, "scale"\) X\(points, "points"\)/, 'the required keys of ScaleMap');
@@ -73,7 +73,7 @@ test('the plain renders know the shapes files beside them: --check of c, ts, jso
 test('a hand-edited render is named by --check (sabotage), for each target', () => {
   const dir = tmp();
   cpSync(join(ROOT, 'include'), join(dir, 'include'), { recursive: true });
-  const h = join(dir, 'include/omxcontract/omx_travel_shape.h');
+  const h = join(dir, 'include/omx_travel_shape.h');
   writeFileSync(h, readFileSync(h, 'utf8').replace('X(step, "step")', 'X(step, "stepp")'));
   const r = cli(['render', '--target', 'c', '--shapes', '--out', join(dir, 'include'), '--check']);
   assert.equal(r.status, 1);
@@ -134,7 +134,7 @@ test('a shape that breaks a rule is refused by name and nothing is rendered (sab
     const r = cli(['render', '--target', 'c', '--shapes', '--out', join(dir, 'include'), '--shapes-dir', join(dir, 'shapes')]);
     assert.equal(r.status, 1, `${rule}: the render refuses`);
     assert.match(r.stderr, new RegExp(`travel\\.schema\\.json: ${rule.replace('$', '\\$')} at `), `${rule}: named in the refusal`);
-    assert.ok(!existsSync(join(dir, 'include/omxcontract/omx_travel_shape.h')), `${rule}: nothing rendered`);
+    assert.ok(!existsSync(join(dir, 'include/omx_travel_shape.h')), `${rule}: nothing rendered`);
   }
 });
 
@@ -179,7 +179,7 @@ test('two shapes that share a title are refused by both files, since their macro
   const r = cli(['render', '--target', 'c', '--shapes', '--out', join(dir, 'include'), '--shapes-dir', join(dir, 'shapes')]);
   assert.equal(r.status, 1);
   assert.match(r.stderr, /travel\.schema\.json: titles at \/\$defs\/ScaleMap: the title ScaleMap renders the same macros as ScaleMap of shapes\/other\.schema\.json/);
-  assert.ok(!existsSync(join(dir, 'include/omxcontract/omx_other_shape.h')), 'nothing rendered');
+  assert.ok(!existsSync(join(dir, 'include/omx_other_shape.h')), 'nothing rendered');
 });
 
 // #78: a render names the repository that owns the schema, read from its $id (https://openmixer.org/schema/<owner>/...),

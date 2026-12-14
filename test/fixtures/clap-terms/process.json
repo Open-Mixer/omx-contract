@@ -22,7 +22,7 @@
         "id": "CLAP_PROCESS_CONTINUE_IF_NOT_QUIET",
         "kind": "process-status",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#196"
+        "issue": "FreeMixer/omx-clap#196"
       },
       "processError": {
         "id": "CLAP_PROCESS_ERROR",
@@ -38,13 +38,13 @@
         "id": "CLAP_PROCESS_SLEEP",
         "kind": "process-status",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#196"
+        "issue": "FreeMixer/omx-clap#196"
       },
       "processTail": {
         "id": "CLAP_PROCESS_TAIL",
         "kind": "process-status",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#196"
+        "issue": "FreeMixer/omx-clap#196"
       }
     }
   }

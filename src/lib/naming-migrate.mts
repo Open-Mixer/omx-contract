@@ -294,7 +294,7 @@ export function planMigration(root: string, table: NamingTable, m: NamingModule)
 
   // pkg-config names, where pkg-config is asked for one
   const pcs = table.modules.flatMap((x) => x.migrate?.pc ?? []).sort((a, b) => b.was.length - a.was.length);
-  // a pkg-config name, never a library file of the same name (libomx-domain.so.0 is the ABI's, rule 4)
+  // a pkg-config name, never a library file of the same name (libomx-contract-domain.so.0 is the ABI's, rule 4)
   const pcAlt = pcs.map((x) => esc(x.was)).join('|');
   const pcRe = pcs.length ? new RegExp(`(?<![A-Za-z0-9_.+-])(${pcAlt})(?![A-Za-z0-9_+-]|\\.(?:so|a)\\b)`, 'g') : undefined;
   // a pc file named anywhere: <name>.pc

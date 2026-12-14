@@ -13,79 +13,79 @@
         "value": "clap.project-location/2",
         "kind": "extension",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#207"
+        "issue": "FreeMixer/omx-clap#207"
       },
       "projectLocationAudioTrack": {
         "id": "CLAP_PROJECT_LOCATION_AUDIO_TRACK",
         "kind": "enum-value",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#207"
+        "issue": "FreeMixer/omx-clap#207"
       },
       "projectLocationDevice": {
         "id": "CLAP_PROJECT_LOCATION_DEVICE",
         "kind": "enum-value",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#207"
+        "issue": "FreeMixer/omx-clap#207"
       },
       "projectLocationHasColor": {
         "id": "CLAP_PROJECT_LOCATION_HAS_COLOR",
         "kind": "flag",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#207"
+        "issue": "FreeMixer/omx-clap#207"
       },
       "projectLocationHasIndex": {
         "id": "CLAP_PROJECT_LOCATION_HAS_INDEX",
         "kind": "flag",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#207"
+        "issue": "FreeMixer/omx-clap#207"
       },
       "projectLocationHybridTrack": {
         "id": "CLAP_PROJECT_LOCATION_HYBRID_TRACK",
         "kind": "enum-value",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#207"
+        "issue": "FreeMixer/omx-clap#207"
       },
       "projectLocationInstumentTrack": {
         "id": "CLAP_PROJECT_LOCATION_INSTUMENT_TRACK",
         "kind": "enum-value",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#207"
+        "issue": "FreeMixer/omx-clap#207"
       },
       "projectLocationMasterTrack": {
         "id": "CLAP_PROJECT_LOCATION_MASTER_TRACK",
         "kind": "enum-value",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#207"
+        "issue": "FreeMixer/omx-clap#207"
       },
       "projectLocationNestedDeviceChain": {
         "id": "CLAP_PROJECT_LOCATION_NESTED_DEVICE_CHAIN",
         "kind": "enum-value",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#207"
+        "issue": "FreeMixer/omx-clap#207"
       },
       "projectLocationProject": {
         "id": "CLAP_PROJECT_LOCATION_PROJECT",
         "kind": "enum-value",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#207"
+        "issue": "FreeMixer/omx-clap#207"
       },
       "projectLocationReturnTrack": {
         "id": "CLAP_PROJECT_LOCATION_RETURN_TRACK",
         "kind": "enum-value",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#207"
+        "issue": "FreeMixer/omx-clap#207"
       },
       "projectLocationTrack": {
         "id": "CLAP_PROJECT_LOCATION_TRACK",
         "kind": "enum-value",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#207"
+        "issue": "FreeMixer/omx-clap#207"
       },
       "projectLocationTrackGroup": {
         "id": "CLAP_PROJECT_LOCATION_TRACK_GROUP",
         "kind": "enum-value",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#207"
+        "issue": "FreeMixer/omx-clap#207"
       }
     }
   }

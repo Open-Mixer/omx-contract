@@ -12,7 +12,7 @@
         "id": "CLAP_TIMESTAMP_UNKNOWN",
         "kind": "constant",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#196"
+        "issue": "FreeMixer/omx-clap#196"
       }
     }
   }

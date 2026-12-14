@@ -13,7 +13,7 @@
         "value": "clap.param-hovered/1",
         "kind": "extension",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#207"
+        "issue": "FreeMixer/omx-clap#207"
       }
     }
   }

@@ -13,7 +13,7 @@
         "value": "clap.plugin-state-converter-factory/1",
         "kind": "factory",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#207"
+        "issue": "FreeMixer/omx-clap#207"
       }
     }
   }

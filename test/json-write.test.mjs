@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /**
- * include/omxcontract/omx_json_write.h, the one JSON string writer of the C programs (omx-contract#158): what it writes is a
+ * include/omx_json_write.h, the one JSON string writer of the C programs (omx-contract#158): what it writes is a
  * JSON string literal JSON.parse reads back to the bytes given, for every byte; the buffer form reports the length the
  * way snprintf does and cuts without overrunning.
  */
@@ -15,7 +15,7 @@ import { ROOT, scratchDir } from './helpers.mjs';
 function probe() {
   const dir = scratchDir('json-write');
   const src = join(dir, 'probe.c');
-  writeFileSync(src, `#include <omxcontract/omx_json_write.h>
+  writeFileSync(src, `#include <omx_json_write.h>
 #include <stdlib.h>
 #include <string.h>
 /* every byte 1..255 once, the escapes in between, as one string: the FILE form on the first line, the buffer form on

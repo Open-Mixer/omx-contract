@@ -13,44 +13,44 @@
         "value": "clap.param-indication.draft/4",
         "kind": "extension",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#187"
+        "issue": "FreeMixer/omx-clap#187"
       },
       "param-indication/4": {
         "id": "CLAP_EXT_PARAM_INDICATION",
         "value": "clap.param-indication/4",
         "kind": "extension",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#187"
+        "issue": "FreeMixer/omx-clap#187"
       },
       "paramIndicationAutomationNone": {
         "id": "CLAP_PARAM_INDICATION_AUTOMATION_NONE",
         "kind": "enum-value",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#187"
+        "issue": "FreeMixer/omx-clap#187"
       },
       "paramIndicationAutomationOverriding": {
         "id": "CLAP_PARAM_INDICATION_AUTOMATION_OVERRIDING",
         "kind": "enum-value",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#187"
+        "issue": "FreeMixer/omx-clap#187"
       },
       "paramIndicationAutomationPlaying": {
         "id": "CLAP_PARAM_INDICATION_AUTOMATION_PLAYING",
         "kind": "enum-value",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#187"
+        "issue": "FreeMixer/omx-clap#187"
       },
       "paramIndicationAutomationPresent": {
         "id": "CLAP_PARAM_INDICATION_AUTOMATION_PRESENT",
         "kind": "enum-value",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#187"
+        "issue": "FreeMixer/omx-clap#187"
       },
       "paramIndicationAutomationRecording": {
         "id": "CLAP_PARAM_INDICATION_AUTOMATION_RECORDING",
         "kind": "enum-value",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#187"
+        "issue": "FreeMixer/omx-clap#187"
       }
     }
   }

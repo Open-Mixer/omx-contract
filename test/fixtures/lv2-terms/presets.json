@@ -12,7 +12,7 @@
         "uri": "http://lv2plug.in/ns/ext/presets#Bank",
         "kind": "class",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "Preset": {
         "uri": "http://lv2plug.in/ns/ext/presets#Preset",
@@ -35,7 +35,7 @@
         "uri": "http://lv2plug.in/ns/ext/presets#preset",
         "kind": "property",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "presets.lv2": {
         "uri": "http://lv2plug.in/ns/ext/presets",
@@ -49,7 +49,7 @@
         "uri": "http://lv2plug.in/ns/ext/presets#value",
         "kind": "property",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       }
     }
   }

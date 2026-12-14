@@ -1,14 +1,14 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com> */
 /*
- * The C loader of a contract domain (docs/runtime-data.md, "The C loader"; include/omxcontract/omx_domain.h).
+ * The C loader of a contract domain (docs/runtime-data.md, "The C loader"; include/omx_domain.h).
  *
  * open reads `<dir>/<domain>/<last segment>.json` and each catalog of `catalogs/` with jansson, checks the shape the lookups read, and
  * copies every string and number a lookup returns into the handle's own arrays; the jansson documents are released
  * before open returns, so a lookup touches no jansson object and the handle is read-only afterwards.
  */
 #define _POSIX_C_SOURCE 200809L
-#include <omxcontract/omx_domain.h>
+#include <omx_domain.h>
 
 #include <dirent.h>
 #include <errno.h>

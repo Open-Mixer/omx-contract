@@ -13,7 +13,7 @@
         "value": "clap.scratch-memory/1",
         "kind": "extension",
         "status": "supported-later",
-        "issue": "FreeMixer/plugin-qualify#116"
+        "issue": "FreeMixer/plugin-qualification#116"
       }
     }
   }

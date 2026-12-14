@@ -13,21 +13,21 @@
         "value": "clap.audio-ports-config",
         "kind": "extension",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#92"
+        "issue": "FreeMixer/omx-clap#92"
       },
       "audio-ports-config-info/1": {
         "id": "CLAP_EXT_AUDIO_PORTS_CONFIG_INFO",
         "value": "clap.audio-ports-config-info/1",
         "kind": "extension",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#92"
+        "issue": "FreeMixer/omx-clap#92"
       },
       "audio-ports-config-info/draft-0": {
         "id": "CLAP_EXT_AUDIO_PORTS_CONFIG_INFO_COMPAT",
         "value": "clap.audio-ports-config-info/draft-0",
         "kind": "extension",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#92"
+        "issue": "FreeMixer/omx-clap#92"
       }
     }
   }

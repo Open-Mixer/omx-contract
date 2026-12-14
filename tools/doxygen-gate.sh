@@ -63,13 +63,13 @@ for need in 'EXTRACT_STATIC = YES' 'WARN_NO_PARAMDOC = YES' 'WARN_IF_UNDOC_ENUM_
   grep -qE "^${need%% =*}[[:space:]]*=[[:space:]]*${need##*= }\$" "$tmp/cfg" || { echo "doxygen-gate: Doxyfile drops a setting the gate needs: $need" >&2; exit 1; }
 done
 
-# the headers read: the tracked ones of include/omxcontract/, or every header of --input
+# the headers read: the tracked ones of include/, or every header of --input
 if [ -n "$input" ]; then
   headers=$(ls "$input"/*.h 2>/dev/null || true)
   [ -n "$headers" ] || { echo "doxygen-gate: no header under $input" >&2; exit 2; }
 else
-  headers=$(git ls-files -- 'include/omxcontract/*.h' 2>/dev/null) || { echo "doxygen-gate: git ls-files failed; the tracked headers cannot be listed" >&2; exit 2; }
-  [ -n "$headers" ] || { echo "doxygen-gate: no tracked header under include/omxcontract/" >&2; exit 2; }
+  headers=$(git ls-files -- 'include/*.h' 2>/dev/null) || { echo "doxygen-gate: git ls-files failed; the tracked headers cannot be listed" >&2; exit 2; }
+  [ -n "$headers" ] || { echo "doxygen-gate: no tracked header under include/" >&2; exit 2; }
 fi
 # shellcheck disable=SC2086 # $headers is a newline-separated list of paths with no spaces, meant to split
 set -- $headers

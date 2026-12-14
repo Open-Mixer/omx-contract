@@ -13,14 +13,14 @@
         "value": "clap.audio-ports-activation/2",
         "kind": "extension",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#90"
+        "issue": "FreeMixer/omx-clap#90"
       },
       "audio-ports-activation/draft-2": {
         "id": "CLAP_EXT_AUDIO_PORTS_ACTIVATION_COMPAT",
         "value": "clap.audio-ports-activation/draft-2",
         "kind": "extension",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#90"
+        "issue": "FreeMixer/omx-clap#90"
       }
     }
   }

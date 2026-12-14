@@ -35,55 +35,55 @@
         "id": "CLAP_AUDIO_PORT_PREFERS_64BITS",
         "kind": "flag",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#196"
+        "issue": "FreeMixer/omx-clap#196"
       },
       "audioPortRequiresCommonSampleSize": {
         "id": "CLAP_AUDIO_PORT_REQUIRES_COMMON_SAMPLE_SIZE",
         "kind": "flag",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#196"
+        "issue": "FreeMixer/omx-clap#196"
       },
       "audioPortSupports64bits": {
         "id": "CLAP_AUDIO_PORT_SUPPORTS_64BITS",
         "kind": "flag",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#196"
+        "issue": "FreeMixer/omx-clap#196"
       },
       "audioPortsRescanChannelCount": {
         "id": "CLAP_AUDIO_PORTS_RESCAN_CHANNEL_COUNT",
         "kind": "flag",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#196"
+        "issue": "FreeMixer/omx-clap#196"
       },
       "audioPortsRescanFlags": {
         "id": "CLAP_AUDIO_PORTS_RESCAN_FLAGS",
         "kind": "flag",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#196"
+        "issue": "FreeMixer/omx-clap#196"
       },
       "audioPortsRescanInPlacePair": {
         "id": "CLAP_AUDIO_PORTS_RESCAN_IN_PLACE_PAIR",
         "kind": "flag",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#196"
+        "issue": "FreeMixer/omx-clap#196"
       },
       "audioPortsRescanList": {
         "id": "CLAP_AUDIO_PORTS_RESCAN_LIST",
         "kind": "flag",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#196"
+        "issue": "FreeMixer/omx-clap#196"
       },
       "audioPortsRescanNames": {
         "id": "CLAP_AUDIO_PORTS_RESCAN_NAMES",
         "kind": "flag",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#196"
+        "issue": "FreeMixer/omx-clap#196"
       },
       "audioPortsRescanPortType": {
         "id": "CLAP_AUDIO_PORTS_RESCAN_PORT_TYPE",
         "kind": "flag",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#196"
+        "issue": "FreeMixer/omx-clap#196"
       },
       "mono": {
         "id": "CLAP_PORT_MONO",

@@ -103,49 +103,49 @@
             "CLAP_CONTEXT_MENU_ITEM_BEGIN_SUBMENU": {
               "term": "CLAP_EXT_CONTEXT_MENU_TERMS#contextMenuItemBeginSubmenu",
               "dropped": {
-                "ruling": "CLAP_EXT_CONTEXT_MENU_TERMS#contextMenuItemBeginSubmenu out-of-scope: The console draws its own menus (ruled 2026-10-19, #95) (omx-clap-core doc/reference.md, FreeMixer/omx-clap-core#95)."
+                "ruling": "CLAP_EXT_CONTEXT_MENU_TERMS#contextMenuItemBeginSubmenu out-of-scope: The console draws its own menus (ruled 2026-10-19, #95) (omx-clap-core doc/reference.md, FreeMixer/omx-clap#95)."
               }
             },
             "CLAP_CONTEXT_MENU_ITEM_CHECK_ENTRY": {
               "term": "CLAP_EXT_CONTEXT_MENU_TERMS#contextMenuItemCheckEntry",
               "dropped": {
-                "ruling": "CLAP_EXT_CONTEXT_MENU_TERMS#contextMenuItemCheckEntry out-of-scope: The console draws its own menus (ruled 2026-10-19, #95) (omx-clap-core doc/reference.md, FreeMixer/omx-clap-core#95)."
+                "ruling": "CLAP_EXT_CONTEXT_MENU_TERMS#contextMenuItemCheckEntry out-of-scope: The console draws its own menus (ruled 2026-10-19, #95) (omx-clap-core doc/reference.md, FreeMixer/omx-clap#95)."
               }
             },
             "CLAP_CONTEXT_MENU_ITEM_END_SUBMENU": {
               "term": "CLAP_EXT_CONTEXT_MENU_TERMS#contextMenuItemEndSubmenu",
               "dropped": {
-                "ruling": "CLAP_EXT_CONTEXT_MENU_TERMS#contextMenuItemEndSubmenu out-of-scope: The console draws its own menus (ruled 2026-10-19, #95) (omx-clap-core doc/reference.md, FreeMixer/omx-clap-core#95)."
+                "ruling": "CLAP_EXT_CONTEXT_MENU_TERMS#contextMenuItemEndSubmenu out-of-scope: The console draws its own menus (ruled 2026-10-19, #95) (omx-clap-core doc/reference.md, FreeMixer/omx-clap#95)."
               }
             },
             "CLAP_CONTEXT_MENU_ITEM_ENTRY": {
               "term": "CLAP_EXT_CONTEXT_MENU_TERMS#contextMenuItemEntry",
               "dropped": {
-                "ruling": "CLAP_EXT_CONTEXT_MENU_TERMS#contextMenuItemEntry out-of-scope: The console draws its own menus (ruled 2026-10-19, #95) (omx-clap-core doc/reference.md, FreeMixer/omx-clap-core#95)."
+                "ruling": "CLAP_EXT_CONTEXT_MENU_TERMS#contextMenuItemEntry out-of-scope: The console draws its own menus (ruled 2026-10-19, #95) (omx-clap-core doc/reference.md, FreeMixer/omx-clap#95)."
               }
             },
             "CLAP_CONTEXT_MENU_ITEM_SEPARATOR": {
               "term": "CLAP_EXT_CONTEXT_MENU_TERMS#contextMenuItemSeparator",
               "dropped": {
-                "ruling": "CLAP_EXT_CONTEXT_MENU_TERMS#contextMenuItemSeparator out-of-scope: The console draws its own menus (ruled 2026-10-19, #95) (omx-clap-core doc/reference.md, FreeMixer/omx-clap-core#95)."
+                "ruling": "CLAP_EXT_CONTEXT_MENU_TERMS#contextMenuItemSeparator out-of-scope: The console draws its own menus (ruled 2026-10-19, #95) (omx-clap-core doc/reference.md, FreeMixer/omx-clap#95)."
               }
             },
             "CLAP_CONTEXT_MENU_ITEM_TITLE": {
               "term": "CLAP_EXT_CONTEXT_MENU_TERMS#contextMenuItemTitle",
               "dropped": {
-                "ruling": "CLAP_EXT_CONTEXT_MENU_TERMS#contextMenuItemTitle out-of-scope: The console draws its own menus (ruled 2026-10-19, #95) (omx-clap-core doc/reference.md, FreeMixer/omx-clap-core#95)."
+                "ruling": "CLAP_EXT_CONTEXT_MENU_TERMS#contextMenuItemTitle out-of-scope: The console draws its own menus (ruled 2026-10-19, #95) (omx-clap-core doc/reference.md, FreeMixer/omx-clap#95)."
               }
             },
             "CLAP_CONTEXT_MENU_TARGET_KIND_GLOBAL": {
               "term": "CLAP_EXT_CONTEXT_MENU_TERMS#contextMenuTargetKindGlobal",
               "dropped": {
-                "ruling": "CLAP_EXT_CONTEXT_MENU_TERMS#contextMenuTargetKindGlobal out-of-scope: The console draws its own menus (ruled 2026-10-19, #95) (omx-clap-core doc/reference.md, FreeMixer/omx-clap-core#95)."
+                "ruling": "CLAP_EXT_CONTEXT_MENU_TERMS#contextMenuTargetKindGlobal out-of-scope: The console draws its own menus (ruled 2026-10-19, #95) (omx-clap-core doc/reference.md, FreeMixer/omx-clap#95)."
               }
             },
             "CLAP_CONTEXT_MENU_TARGET_KIND_PARAM": {
               "term": "CLAP_EXT_CONTEXT_MENU_TERMS#contextMenuTargetKindParam",
               "dropped": {
-                "ruling": "CLAP_EXT_CONTEXT_MENU_TERMS#contextMenuTargetKindParam out-of-scope: The console draws its own menus (ruled 2026-10-19, #95) (omx-clap-core doc/reference.md, FreeMixer/omx-clap-core#95)."
+                "ruling": "CLAP_EXT_CONTEXT_MENU_TERMS#contextMenuTargetKindParam out-of-scope: The console draws its own menus (ruled 2026-10-19, #95) (omx-clap-core doc/reference.md, FreeMixer/omx-clap#95)."
               }
             },
             "CLAP_CORE_EVENT_SPACE_ID": {
@@ -271,13 +271,13 @@
             "CLAP_EXT_CONTEXT_MENU": {
               "term": "CLAP_EXT_CONTEXT_MENU_TERMS#context-menu/1",
               "dropped": {
-                "ruling": "CLAP_EXT_CONTEXT_MENU_TERMS#context-menu/1 out-of-scope: The console draws its own menus (ruled 2026-10-19, #95) (omx-clap-core doc/reference.md, FreeMixer/omx-clap-core#95)."
+                "ruling": "CLAP_EXT_CONTEXT_MENU_TERMS#context-menu/1 out-of-scope: The console draws its own menus (ruled 2026-10-19, #95) (omx-clap-core doc/reference.md, FreeMixer/omx-clap#95)."
               }
             },
             "CLAP_EXT_CONTEXT_MENU_COMPAT": {
               "term": "CLAP_EXT_CONTEXT_MENU_TERMS#context-menu.draft/0",
               "dropped": {
-                "ruling": "CLAP_EXT_CONTEXT_MENU_TERMS#context-menu.draft/0 out-of-scope: The console draws its own menus (ruled 2026-10-19, #95) (omx-clap-core doc/reference.md, FreeMixer/omx-clap-core#95)."
+                "ruling": "CLAP_EXT_CONTEXT_MENU_TERMS#context-menu.draft/0 out-of-scope: The console draws its own menus (ruled 2026-10-19, #95) (omx-clap-core doc/reference.md, FreeMixer/omx-clap#95)."
               }
             },
             "CLAP_EXT_EVENT_REGISTRY": {
@@ -299,7 +299,7 @@
             "CLAP_EXT_GUI": {
               "term": "CLAP_EXT_GUI_TERMS#gui",
               "dropped": {
-                "ruling": "CLAP_EXT_GUI_TERMS#gui out-of-scope: Never in the console (GUI ruling 2026-10-19); native windows in the standalone omx-clap-host are #180 (omx-clap-core doc/reference.md, FreeMixer/omx-clap-core#95)."
+                "ruling": "CLAP_EXT_GUI_TERMS#gui out-of-scope: Never in the console (GUI ruling 2026-10-19); native windows in the standalone omx-clap-host are #180 (omx-clap-core doc/reference.md, FreeMixer/omx-clap#95)."
               }
             },
             "CLAP_EXT_LATENCY": {
@@ -440,19 +440,19 @@
             "CLAP_EXT_UNDO": {
               "term": "CLAP_EXT_DRAFT_UNDO_TERMS#undo/4",
               "dropped": {
-                "ruling": "CLAP_EXT_DRAFT_UNDO_TERMS#undo/4 out-of-scope: The console keeps its own undo (ruled 2026-10-19, #95) (omx-clap-core doc/reference.md, FreeMixer/omx-clap-core#95)."
+                "ruling": "CLAP_EXT_DRAFT_UNDO_TERMS#undo/4 out-of-scope: The console keeps its own undo (ruled 2026-10-19, #95) (omx-clap-core doc/reference.md, FreeMixer/omx-clap#95)."
               }
             },
             "CLAP_EXT_UNDO_CONTEXT": {
               "term": "CLAP_EXT_DRAFT_UNDO_TERMS#undo_context/4",
               "dropped": {
-                "ruling": "CLAP_EXT_DRAFT_UNDO_TERMS#undo_context/4 out-of-scope: The console keeps its own undo (ruled 2026-10-19, #95) (omx-clap-core doc/reference.md, FreeMixer/omx-clap-core#95)."
+                "ruling": "CLAP_EXT_DRAFT_UNDO_TERMS#undo_context/4 out-of-scope: The console keeps its own undo (ruled 2026-10-19, #95) (omx-clap-core doc/reference.md, FreeMixer/omx-clap#95)."
               }
             },
             "CLAP_EXT_UNDO_DELTA": {
               "term": "CLAP_EXT_DRAFT_UNDO_TERMS#undo_delta/4",
               "dropped": {
-                "ruling": "CLAP_EXT_DRAFT_UNDO_TERMS#undo_delta/4 out-of-scope: The console keeps its own undo (ruled 2026-10-19, #95) (omx-clap-core doc/reference.md, FreeMixer/omx-clap-core#95)."
+                "ruling": "CLAP_EXT_DRAFT_UNDO_TERMS#undo_delta/4 out-of-scope: The console keeps its own undo (ruled 2026-10-19, #95) (omx-clap-core doc/reference.md, FreeMixer/omx-clap#95)."
               }
             },
             "CLAP_EXT_VOICE_INFO": {
@@ -462,7 +462,7 @@
             "CLAP_EXT_WEBVIEW": {
               "term": "CLAP_EXT_DRAFT_WEBVIEW_TERMS#webview/3",
               "dropped": {
-                "ruling": "CLAP_EXT_DRAFT_WEBVIEW_TERMS#webview/3 out-of-scope: A plugin's own UI, as `gui` (GUI ruling 2026-10-19) (omx-clap-core doc/reference.md, FreeMixer/omx-clap-core#95)."
+                "ruling": "CLAP_EXT_DRAFT_WEBVIEW_TERMS#webview/3 out-of-scope: A plugin's own UI, as `gui` (GUI ruling 2026-10-19) (omx-clap-core doc/reference.md, FreeMixer/omx-clap#95)."
               }
             },
             "CLAP_INVALID_ID": {
@@ -1320,37 +1320,37 @@
             "CLAP_WINDOW_API_COCOA": {
               "term": "CLAP_EXT_GUI_TERMS#cocoa",
               "dropped": {
-                "ruling": "CLAP_EXT_GUI_TERMS#cocoa out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap-core#180)."
+                "ruling": "CLAP_EXT_GUI_TERMS#cocoa out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap#180)."
               }
             },
             "CLAP_WINDOW_API_UIKIT": {
               "term": "CLAP_EXT_GUI_TERMS#uikit",
               "dropped": {
-                "ruling": "CLAP_EXT_GUI_TERMS#uikit out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap-core#180)."
+                "ruling": "CLAP_EXT_GUI_TERMS#uikit out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap#180)."
               }
             },
             "CLAP_WINDOW_API_WAYLAND": {
               "term": "CLAP_EXT_GUI_TERMS#wayland",
               "dropped": {
-                "ruling": "CLAP_EXT_GUI_TERMS#wayland out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap-core#180)."
+                "ruling": "CLAP_EXT_GUI_TERMS#wayland out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap#180)."
               }
             },
             "CLAP_WINDOW_API_WEBVIEW": {
               "term": "CLAP_EXT_DRAFT_WEBVIEW_TERMS#webview",
               "dropped": {
-                "ruling": "CLAP_EXT_DRAFT_WEBVIEW_TERMS#webview out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap-core#180)."
+                "ruling": "CLAP_EXT_DRAFT_WEBVIEW_TERMS#webview out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap#180)."
               }
             },
             "CLAP_WINDOW_API_WIN32": {
               "term": "CLAP_EXT_GUI_TERMS#win32",
               "dropped": {
-                "ruling": "CLAP_EXT_GUI_TERMS#win32 out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap-core#180)."
+                "ruling": "CLAP_EXT_GUI_TERMS#win32 out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap#180)."
               }
             },
             "CLAP_WINDOW_API_X11": {
               "term": "CLAP_EXT_GUI_TERMS#x11",
               "dropped": {
-                "ruling": "CLAP_EXT_GUI_TERMS#x11 out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap-core#180)."
+                "ruling": "CLAP_EXT_GUI_TERMS#x11 out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap#180)."
               }
             },
             "clap_audio_port_info.channel_count": {

@@ -77,7 +77,7 @@
         "id": "CLAP_NOTE_PORTS_RESCAN_NAMES",
         "kind": "flag",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#196"
+        "issue": "FreeMixer/omx-clap#196"
       }
     }
   }

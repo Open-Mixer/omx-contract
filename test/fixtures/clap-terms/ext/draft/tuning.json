@@ -13,7 +13,7 @@
         "value": "clap.tuning/2",
         "kind": "extension",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#186"
+        "issue": "FreeMixer/omx-clap#186"
       }
     }
   }

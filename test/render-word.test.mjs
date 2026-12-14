@@ -105,7 +105,7 @@ const EXPECTED = `/* SPDX-License-Identifier: GPL-3.0-or-later */
 
 test('the word renders the whole header, byte for byte, beside omx_contract.h', () => {
   assert.equal(header(), EXPECTED);
-  assert.equal(renderC(resolveData(loadData(null, texts()))).find((f) => f.path === 'omxcontract/acme_limits.h').text, EXPECTED);
+  assert.equal(renderC(resolveData(loadData(null, texts()))).find((f) => f.path === 'acme_limits.h').text, EXPECTED);
   assert.deepEqual(problems(), []);
 });
 
@@ -129,8 +129,8 @@ test('perturbation: every word of render.c moves the header', () => {
   moved((d, c) => { c.numbers.comment = 'other numbers'; }, /^\/\*\* other numbers \*\/\n#define ACME_QUEUE_DEPTH/m);
   moved((d, c) => { delete c.codes; }, /^#define ACME_FLOOR_DBFS -6\.5f\n\n#endif/m);
   moved((d, c) => { c.scalars = { comment: 'as the contract spells them' }; }, /^\/\*\* as the contract spells them \*\/\n\/\*\*\n \* @name ACME_LIMITS\n(?: \* .*\n)? \*\/\n\/\/\/ @\{\n\/\*\* .* \*\/\n#define OMX_ACME_ADAPTER_RING 64\n\/\*\* .* \*\/\n#define OMX_ACME_CLAMP_DBFS 12\n/m);
-  assert.ok(renderC(resolveData(loadData(null, texts((d, c) => { c.header = 'acme/limits.h'; })))).some((f) => f.path === 'omxcontract/acme/limits.h'), 'the header is where the word puts it');
-  assert.equal(renderC(resolveData(loadData(null, texts((d, c) => { c.scalars = { comment: 'x' }; })))).some((f) => f.path === 'omxcontract/acme_limits.h'), false, 'a header of OMX_ names is not written twice by the whole read');
+  assert.ok(renderC(resolveData(loadData(null, texts((d, c) => { c.header = 'acme/limits.h'; })))).some((f) => f.path === 'acme/limits.h'), 'the header is where the word puts it');
+  assert.equal(renderC(resolveData(loadData(null, texts((d, c) => { c.scalars = { comment: 'x' }; })))).some((f) => f.path === 'acme_limits.h'), false, 'a header of OMX_ names is not written twice by the whole read');
 });
 
 test('perturbation: a moved number, code or prose of the items moves the header', () => {
@@ -210,8 +210,8 @@ test('render --package: the owner renders only its own headers, at their own pat
   assert.equal(mod.ACME_LIMITS.queueDepth, 16);
   const whole = join(SCRATCH, `whole-${n++}`);
   assert.equal(quiet(() => main(['render', '--target', 'c', '--contract-dir', root, '--out', whole])), 0);
-  assert.equal(readFileSync(join(whole, 'omxcontract/acme_limits.h'), 'utf8'), EXPECTED, 'the whole read places it beside omx_contract.h');
-  assert.match(readFileSync(join(whole, 'omxcontract/omx_contract.h'), 'utf8'), /^#define OMX_ACME_QUEUE_DEPTH 16$/m, 'and its numbers are items like any other');
+  assert.equal(readFileSync(join(whole, 'acme_limits.h'), 'utf8'), EXPECTED, 'the whole read places it beside omx_contract.h');
+  assert.match(readFileSync(join(whole, 'omx_contract.h'), 'utf8'), /^#define OMX_ACME_QUEUE_DEPTH 16$/m, 'and its numbers are items like any other');
 });
 
 test('a data directory is the package it is rendered for: an owner renders from its own tree', () => {
@@ -262,7 +262,7 @@ test('a package-scope limits header frames the OMX_* defines of every item of it
   const defines = lines.filter((l) => l.startsWith('#define OMX_'));
   assert.deepEqual(defines.filter((l) => / OMX_ACME_(TABLE_RATIO|GAIN_RANGE)_(MIN|MAX|DEFAULT) /.test(`${l} `)).length, 6, 'the table and the travel');
   assert.ok(defines.includes('#define OMX_ACME_READOUT_LEVEL_RATE_HZ 30'), 'the kernel\'s readouts');
-  const whole = renderC(r).find((f) => f.path === 'omxcontract/omx_contract.h').text.split('\n');
+  const whole = renderC(r).find((f) => f.path === 'omx_contract.h').text.split('\n');
   for (const d of defines) assert.ok(whole.includes(d), `${d} is the whole read's line`);
   assert.ok(defines.includes('#define OMX_PARAM_SCALES_COUNT 3u'), 'a data directory is one package: every item of it, the scales beside the kernel included');
   assert.equal(renderC(r).some((f) => f.path.includes('acme_definitions')), false, 'the whole read holds these defines in omx_contract.h, not twice');

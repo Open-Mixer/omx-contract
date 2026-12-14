@@ -12,7 +12,7 @@
         "uri": "http://lv2plug.in/ns/extensions/units#Conversion",
         "kind": "class",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "Unit": {
         "uri": "http://lv2plug.in/ns/extensions/units#Unit",
@@ -28,13 +28,13 @@
         "uri": "http://lv2plug.in/ns/extensions/units#bar",
         "kind": "unit",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "beat": {
         "uri": "http://lv2plug.in/ns/extensions/units#beat",
         "kind": "unit",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "bpm": {
         "uri": "http://lv2plug.in/ns/extensions/units#bpm",
@@ -59,7 +59,7 @@
         "uri": "http://lv2plug.in/ns/extensions/units#cm",
         "kind": "unit",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "coef": {
         "uri": "http://lv2plug.in/ns/extensions/units#coef",
@@ -103,7 +103,7 @@
         "uri": "http://lv2plug.in/ns/extensions/units#factor",
         "kind": "property",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "frame": {
         "uri": "http://lv2plug.in/ns/extensions/units#frame",
@@ -133,31 +133,31 @@
         "uri": "http://lv2plug.in/ns/extensions/units#inch",
         "kind": "unit",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "khz": {
         "uri": "http://lv2plug.in/ns/extensions/units#khz",
         "kind": "unit",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "km": {
         "uri": "http://lv2plug.in/ns/extensions/units#km",
         "kind": "unit",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "m": {
         "uri": "http://lv2plug.in/ns/extensions/units#m",
         "kind": "unit",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "mhz": {
         "uri": "http://lv2plug.in/ns/extensions/units#mhz",
         "kind": "unit",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "midiNote": {
         "uri": "http://lv2plug.in/ns/extensions/units#midiNote",
@@ -172,7 +172,7 @@
         "uri": "http://lv2plug.in/ns/extensions/units#mile",
         "kind": "unit",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "min": {
         "uri": "http://lv2plug.in/ns/extensions/units#min",
@@ -187,7 +187,7 @@
         "uri": "http://lv2plug.in/ns/extensions/units#mm",
         "kind": "unit",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "ms": {
         "uri": "http://lv2plug.in/ns/extensions/units#ms",
@@ -228,7 +228,7 @@
         "uri": "http://lv2plug.in/ns/extensions/units#prefixConversion",
         "kind": "property",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "render": {
         "uri": "http://lv2plug.in/ns/extensions/units#render",
@@ -273,7 +273,7 @@
         "uri": "http://lv2plug.in/ns/extensions/units#to",
         "kind": "property",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "unit": {
         "uri": "http://lv2plug.in/ns/extensions/units#unit",

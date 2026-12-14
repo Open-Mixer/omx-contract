@@ -12,13 +12,13 @@
         "uri": "http://lv2plug.in/ns/ext/options#Option",
         "kind": "class",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "interface": {
         "uri": "http://lv2plug.in/ns/ext/options#interface",
         "kind": "extension-data",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "options": {
         "uri": "http://lv2plug.in/ns/ext/options#options",
@@ -43,13 +43,13 @@
         "uri": "http://lv2plug.in/ns/ext/options#requiredOption",
         "kind": "property",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "supportedOption": {
         "uri": "http://lv2plug.in/ns/ext/options#supportedOption",
         "kind": "property",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       }
     }
   }

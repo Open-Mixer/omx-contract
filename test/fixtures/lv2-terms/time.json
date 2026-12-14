@@ -23,13 +23,13 @@
         "uri": "http://lv2plug.in/ns/ext/time#Rate",
         "kind": "class",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "Time": {
         "uri": "http://lv2plug.in/ns/ext/time#Time",
         "kind": "class",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "bar": {
         "uri": "http://lv2plug.in/ns/ext/time#bar",
@@ -51,7 +51,7 @@
         "uri": "http://lv2plug.in/ns/ext/time#beat",
         "kind": "property",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "beatUnit": {
         "uri": "http://lv2plug.in/ns/ext/time#beatUnit",
@@ -91,13 +91,13 @@
         "uri": "http://lv2plug.in/ns/ext/time#framesPerSecond",
         "kind": "property",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "position": {
         "uri": "http://lv2plug.in/ns/ext/time#position",
         "kind": "property",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "speed": {
         "uri": "http://lv2plug.in/ns/ext/time#speed",
@@ -111,7 +111,7 @@
         "uri": "http://lv2plug.in/ns/ext/time",
         "kind": "specification",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       }
     }
   }

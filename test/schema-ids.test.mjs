@@ -37,9 +37,9 @@ test('an issue may name either organisation, one ref of each accepted, another r
     assert.ok(pats.length > 0, `${p} declares an issue pattern`);
     for (const pat of pats) {
       const re = new RegExp(pat);
-      assert.ok(re.test('FreeMixer/omx-clap-core#12'), `${p}: a record of the old organisation is accepted (${pat})`);
-      assert.ok(re.test('Open-Mixer/omx-clap-core#3'), `${p}: a record of the new organisation is accepted (${pat})`);
-      assert.ok(!re.test('Elsewhere/omx-clap-core#3'), `${p}: another owner is refused (${pat})`);
+      assert.ok(re.test('FreeMixer/omx-clap#12'), `${p}: a record of the old organisation is accepted (${pat})`);
+      assert.ok(re.test('Open-Mixer/omx-clap#3'), `${p}: a record of the new organisation is accepted (${pat})`);
+      assert.ok(!re.test('Elsewhere/omx-clap#3'), `${p}: another owner is refused (${pat})`);
     }
   }
 });

@@ -18,8 +18,8 @@
  * A repository that already has a contract macro (omx-dsp's OMX_PRE, compiled by OMX_CONTRACTS) keeps it: the ratchet
  * accepts any assertion whose name carries a PRE, POST, ASSERT, REQUIRE or INVARIANT word.
  */
-#ifndef OMXCONTRACT_OMX_CHECK_H
-#define OMXCONTRACT_OMX_CHECK_H
+#ifndef OMX_CHECK_H
+#define OMX_CHECK_H
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -74,4 +74,4 @@ static inline void omxc_contract_fail(const char *kind, const char *text, const 
 #define OMXC_RT_POST(cond) OMXC_POST(cond)
 #endif
 
-#endif /* OMXCONTRACT_OMX_CHECK_H */
+#endif /* OMX_CHECK_H */

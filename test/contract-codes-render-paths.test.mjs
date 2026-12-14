@@ -40,7 +40,7 @@ test('no vocabulary render carries CONTRACT_CODES, from the installed tree', () 
   const dir = installedWithDomain();
   for (const target of ['c', 'json', 'ts']) {
     for (const f of renderTarget(target, ['--contract-dir', dir])) {
-      if (f.path === 'omxcontract/omx_contract_codes.h') continue;
+      if (f.path === 'omx_contract_codes.h') continue;
       assert.ok(!/contract\.dir\.absent|CONTRACT_CODES/.test(f.text), `${target}: ${f.path} carries the reader's own table`);
     }
   }
@@ -91,7 +91,7 @@ test('a second item of the contract domain renders on both paths, and the two pa
     for (const f of filesUnder(plain)) {
       const a = readFileSync(join(plain, f), 'utf8');
       assert.equal(readFileSync(join(inst, f), 'utf8'), a, `${target}: ${f} differs between the paths`);
-      if (f === 'omxcontract/omx_contract_codes.h') continue;
+      if (f === 'omx_contract_codes.h') continue;
       assert.ok(!a.includes('contract.dir.absent'), `${target}: ${f} carries the reader's own table`);
       if (/CONTRACT_STATES/.test(a)) carries = true;
     }

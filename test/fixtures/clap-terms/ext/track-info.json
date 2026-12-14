@@ -33,7 +33,7 @@
         "id": "CLAP_TRACK_INFO_HAS_AUDIO_CHANNEL",
         "kind": "flag",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#196"
+        "issue": "FreeMixer/omx-clap#196"
       },
       "trackInfoHasTrackColor": {
         "id": "CLAP_TRACK_INFO_HAS_TRACK_COLOR",

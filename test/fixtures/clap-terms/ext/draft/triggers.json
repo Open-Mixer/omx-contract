@@ -12,62 +12,62 @@
         "id": "CLAP_EVENT_TRIGGER",
         "kind": "event-type",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#207"
+        "issue": "FreeMixer/omx-clap#207"
       },
       "triggerClearAll": {
         "id": "CLAP_TRIGGER_CLEAR_ALL",
         "kind": "flag",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#207"
+        "issue": "FreeMixer/omx-clap#207"
       },
       "triggerClearAutomations": {
         "id": "CLAP_TRIGGER_CLEAR_AUTOMATIONS",
         "kind": "flag",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#207"
+        "issue": "FreeMixer/omx-clap#207"
       },
       "triggerIsAutomatablePerChannel": {
         "id": "CLAP_TRIGGER_IS_AUTOMATABLE_PER_CHANNEL",
         "kind": "flag",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#207"
+        "issue": "FreeMixer/omx-clap#207"
       },
       "triggerIsAutomatablePerKey": {
         "id": "CLAP_TRIGGER_IS_AUTOMATABLE_PER_KEY",
         "kind": "flag",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#207"
+        "issue": "FreeMixer/omx-clap#207"
       },
       "triggerIsAutomatablePerNoteId": {
         "id": "CLAP_TRIGGER_IS_AUTOMATABLE_PER_NOTE_ID",
         "kind": "flag",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#207"
+        "issue": "FreeMixer/omx-clap#207"
       },
       "triggerIsAutomatablePerPort": {
         "id": "CLAP_TRIGGER_IS_AUTOMATABLE_PER_PORT",
         "kind": "flag",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#207"
+        "issue": "FreeMixer/omx-clap#207"
       },
       "triggerRescanAll": {
         "id": "CLAP_TRIGGER_RESCAN_ALL",
         "kind": "flag",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#207"
+        "issue": "FreeMixer/omx-clap#207"
       },
       "triggerRescanInfo": {
         "id": "CLAP_TRIGGER_RESCAN_INFO",
         "kind": "flag",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#207"
+        "issue": "FreeMixer/omx-clap#207"
       },
       "triggers/1": {
         "id": "CLAP_EXT_TRIGGERS",
         "value": "clap.triggers/1",
         "kind": "extension",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#207"
+        "issue": "FreeMixer/omx-clap#207"
       }
     }
   }

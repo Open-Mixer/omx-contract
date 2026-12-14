@@ -125,9 +125,9 @@
       "step": "render",
       "layer": "render",
       "made": "GENERATED",
-      "target": "include/omxcontract/, share/omx-contract/omx-contract.json, test/golden/ts/",
+      "target": "include/, share/omx-contract/omx-contract.json, test/golden/ts/",
       "paths": [
-        "include/omxcontract/**",
+        "include/**",
         "share/omx-contract/omx-contract.json",
         "test/golden/ts/**"
       ],

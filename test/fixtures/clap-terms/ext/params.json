@@ -20,13 +20,13 @@
         "id": "CLAP_PARAM_CLEAR_AUTOMATIONS",
         "kind": "flag",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#196"
+        "issue": "FreeMixer/omx-clap#196"
       },
       "paramClearModulations": {
         "id": "CLAP_PARAM_CLEAR_MODULATIONS",
         "kind": "flag",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#196"
+        "issue": "FreeMixer/omx-clap#196"
       },
       "paramIsAutomatable": {
         "id": "CLAP_PARAM_IS_AUTOMATABLE",
@@ -215,13 +215,13 @@
         "id": "CLAP_PARAM_RESCAN_TEXT",
         "kind": "flag",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#196"
+        "issue": "FreeMixer/omx-clap#196"
       },
       "paramRescanValues": {
         "id": "CLAP_PARAM_RESCAN_VALUES",
         "kind": "flag",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#196"
+        "issue": "FreeMixer/omx-clap#196"
       },
       "params": {
         "id": "CLAP_EXT_PARAMS",

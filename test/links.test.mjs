@@ -20,7 +20,7 @@ const OTHER = scratchDir('omx-links-other-');
 after(() => { rmSync(TREE, { recursive: true, force: true }); rmSync(OTHER, { recursive: true, force: true }); });
 const put = (root, rel, text) => { mkdirSync(dirname(join(root, rel)), { recursive: true }); writeFileSync(join(root, rel), text); };
 
-put(TREE, 'include/omxdsp/omx_k.h', `/* OMX_K_MAX_MS is the longest; a comment that names omx_k_plan( { is no definition */
+put(TREE, 'include/omx-dsp/omx_k.h', `/* OMX_K_MAX_MS is the longest; a comment that names omx_k_plan( { is no definition */
 #define OMX_K_MAX_MS 100
 #define OMX_K_Q 0.70710678f
 #define OMX_K_NAME "kay"
@@ -35,7 +35,7 @@ enum omx_k_kind {
 };
 void omx_k_plan(int n);
 `);
-put(TREE, 'src/omx_k.c', `#include "omxdsp/omx_k.h"
+put(TREE, 'src/omx_k.c', `#include "omx-dsp/omx_k.h"
 struct omx_k_row { int maxVoices; };
 static const struct omx_k_row omx_k_table[] = { { 4 } };
 void
@@ -54,10 +54,10 @@ export const K_LIMIT = 7;
 
 const items = (extra = {}) => ({
   $schema: '../schema/omx-contract.schema.json',
-  K_MAX_MS: { kind: 'scalar', doc: 'd', unit: 'ms', value: 100, source: { from: 'include/omxdsp/omx_k.h#OMX_K_MAX_MS', impl: 'src/omx_k.c#omx_k_plan' } },
-  K_Q: { kind: 'scalar', doc: 'd', unit: 'none', value: 0.7071067811865476, source: { from: 'include/omxdsp/omx_k.h#OMX_K_Q', impl: 'include/omxdsp/omx_k.h#OMX_K_Q' } },
-  K_KINDS: { kind: 'set', doc: 'd', ids: ['peak', 'lowShelf', 'highShelf'], source: { from: 'include/omxdsp/omx_k.h#enum omx_k_kind', impl: 'include/omxdsp/omx_k.h#enum omx_k_kind' } },
-  K_TRAVEL: { kind: 'travels', doc: 'd', travel: { min: 0, max: 100, unit: 'ms' }, source: { from: { max: 'include/omxdsp/omx_k.h#OMX_K_MAX_MS' }, impl: 'src/omx_k.c#omx_k_travel_clamp' } },
+  K_MAX_MS: { kind: 'scalar', doc: 'd', unit: 'ms', value: 100, source: { from: 'include/omx-dsp/omx_k.h#OMX_K_MAX_MS', impl: 'src/omx_k.c#omx_k_plan' } },
+  K_Q: { kind: 'scalar', doc: 'd', unit: 'none', value: 0.7071067811865476, source: { from: 'include/omx-dsp/omx_k.h#OMX_K_Q', impl: 'include/omx-dsp/omx_k.h#OMX_K_Q' } },
+  K_KINDS: { kind: 'set', doc: 'd', ids: ['peak', 'lowShelf', 'highShelf'], source: { from: 'include/omx-dsp/omx_k.h#enum omx_k_kind', impl: 'include/omx-dsp/omx_k.h#enum omx_k_kind' } },
+  K_TRAVEL: { kind: 'travels', doc: 'd', travel: { min: 0, max: 100, unit: 'ms' }, source: { from: { max: 'include/omx-dsp/omx_k.h#OMX_K_MAX_MS' }, impl: 'src/omx_k.c#omx_k_travel_clamp' } },
   K_RATES: { kind: 'list', doc: 'd', unit: 'none', values: [44100, 48000], source: { from: 'src/k.ts#K_RATES', impl: 'src/k.ts#K_RATES', at: 'openmixer@6ee8a9b' } },
   ...extra,
 });
@@ -71,7 +71,7 @@ const arm = (doc, item, name, opts) => {
 };
 
 test('a link splits into path, tag, symbol and selectors', () => {
-  assert.deepEqual(parseLink('include/omxdsp/omx_eq_design.h#enum omx_eq_kind'), { path: 'include/omxdsp/omx_eq_design.h', tag: 'enum', symbol: 'omx_eq_kind', selectors: [] });
+  assert.deepEqual(parseLink('include/omx-dsp/eq_design.h#enum omx_eq_kind'), { path: 'include/omx-dsp/eq_design.h', tag: 'enum', symbol: 'omx_eq_kind', selectors: [] });
   assert.deepEqual(parseLink('a/b.h#omx_hrp_family_search[guitar].maxVoices').selectors, [{ key: 'guitar' }, { field: 'maxVoices' }]);
   assert.equal(parseLink('no-symbol'), undefined);
 });
@@ -104,11 +104,11 @@ test('contract.source.absent: the link\'s path is not in the tree, or leaves it'
 
 test('contract.source.symbol-absent: the symbol was renamed or moved', () => {
   arm(items({ K_A: { kind: 'scalar', doc: 'd', unit: 'none', value: 1, source: { impl: 'src/omx_k.c#omx_k_plan_renamed' } } }), 'K_A', 'sourceSymbolAbsent');
-  arm(items({ K_A: { kind: 'scalar', doc: 'd', unit: 'none', value: 1, source: { impl: 'include/omxdsp/omx_k.h#struct omx_k_kind' } } }), 'K_A', 'sourceSymbolAbsent');
+  arm(items({ K_A: { kind: 'scalar', doc: 'd', unit: 'none', value: 1, source: { impl: 'include/omx-dsp/omx_k.h#struct omx_k_kind' } } }), 'K_A', 'sourceSymbolAbsent');
 });
 
 test('contract.source.ambiguous: the path defines the symbol twice', () => {
-  arm(items({ K_A: { kind: 'scalar', doc: 'd', unit: 'none', value: 1, source: { from: 'include/omxdsp/omx_k.h#OMX_K_TWICE' } } }), 'K_A', 'sourceAmbiguous');
+  arm(items({ K_A: { kind: 'scalar', doc: 'd', unit: 'none', value: 1, source: { from: 'include/omx-dsp/omx_k.h#OMX_K_TWICE' } } }), 'K_A', 'sourceAmbiguous');
 });
 
 test('contract.source.differs: the code holds another value than the definition', () => {
@@ -130,7 +130,7 @@ test('contract.source.differs: the code holds another value than the definition'
 });
 
 test('contract.source.unevaluable: a selector into a table, a function, a macro with parameters', () => {
-  for (const from of ['src/omx_k.c#omx_k_table[0].maxVoices', 'src/omx_k.c#omx_k_plan', 'include/omxdsp/omx_k.h#OMX_K_SQUARE']) {
+  for (const from of ['src/omx_k.c#omx_k_table[0].maxVoices', 'src/omx_k.c#omx_k_plan', 'include/omx-dsp/omx_k.h#OMX_K_SQUARE']) {
     arm(items({ K_A: { kind: 'scalar', doc: 'd', unit: 'none', value: 4, source: { from } } }), 'K_A', 'sourceUnevaluable');
   }
 });
@@ -139,7 +139,7 @@ test('contract.source.unread: the connector does not name the item', () => {
   arm(items({ K_LIMIT: { kind: 'scalar', doc: 'd', unit: 'none', value: 1, source: { impl: 'src/omx_k.c#omx_k_other' } } }), 'K_LIMIT', 'sourceUnread');
   // the enum is K_KINDS's twin: an impl that is the item's own from link holds it; any other enum must name it
   const twin = items();
-  twin.K_KINDS.source.impl = 'include/omxdsp/omx_k.h#enum omx_k_kind';
+  twin.K_KINDS.source.impl = 'include/omx-dsp/omx_k.h#enum omx_k_kind';
   assert.deepEqual(codesOf(twin), []);
   delete twin.K_KINDS.source.from;
   arm(twin, 'K_KINDS', 'sourceUnread');
@@ -163,7 +163,7 @@ test('the CLI: links --check exits 1 naming the code first, 0 over a clean tree;
   const run = (...a) => spawnSync(process.execPath, [join(ROOT, 'bin/omx-contract.mjs'), 'links', ...a], { encoding: 'utf8' });
   const bad = run('--check', '--root', TREE, '--data', join(dir, 'data'), '--json');
   assert.equal(bad.status, 1);
-  assert.match(bad.stderr, /^contract\.source\.differs data\/x\.json: K_MAX_MS: include\/omxdsp\/omx_k\.h#OMX_K_MAX_MS: /m);
+  assert.match(bad.stderr, /^contract\.source\.differs data\/x\.json: K_MAX_MS: include\/omx-dsp\/omx_k\.h#OMX_K_MAX_MS: /m);
   assert.deepEqual(JSON.parse(bad.stdout.split('\n')[0]).problems.map((p) => p.code), ['contract.source.differs']);
   put(dir, 'data/x.json', JSON.stringify(items()));
   assert.equal(run('--check', '--root', TREE, '--data', join(dir, 'data')).status, 0);

@@ -154,7 +154,7 @@ jobs:
           node bin/omx-contract.mjs fmt --check --contract-dir "$vdir"
           node bin/omx-contract.mjs render --target c --package verbs-fixture --contract-dir "$vdir" --out test/golden/verbs/c --check
           node bin/omx-contract.mjs render --target c --contract-dir "$vdir" --out "$RUNNER_TEMP/verbs-c"
-          cmp "$RUNNER_TEMP/verbs-c/omxcontract/omx_host_verbs.h" test/golden/verbs/omx_host_verbs.h
+          cmp "$RUNNER_TEMP/verbs-c/omx_host_verbs.h" test/golden/verbs/omx_host_verbs.h
       - id: handback-installed-cli
         name: The installed omx-contract command, with its vendored dependencies only, reads the installed directory
         run: |
@@ -341,11 +341,11 @@ jobs:
           dnf install -y --setopt=install_weak_deps=False --setopt=retries=5 rpms/python3-omx-contract-[0-9]*.noarch.rpm
           sh tools/python-import-check.sh
       - id: handback-rpm-c-loader
-        name: libomx-domain and its development package build a consumer, export the ABI list, refuse with 78
+        name: libomx-contract-domain and its development package build a consumer, export the ABI list, refuse with 78
         run: |
           set -eu
           dnf install -y --setopt=install_weak_deps=False --setopt=retries=5 gcc binutils pkgconf-pkg-config \
-            rpms/libomx-domain-[0-9]*."$(uname -m)".rpm rpms/libomx-domain-devel-[0-9]*."$(uname -m)".rpm
+            rpms/libomx-contract-domain-[0-9]*."$(uname -m)".rpm rpms/libomx-contract-domain-devel-[0-9]*."$(uname -m)".rpm
           sh tools/c-loader-check.sh
 
   deb:
@@ -392,8 +392,8 @@ jobs:
           apt-get install -y --no-install-recommends ./debs/python3-omx-contract_*_all.deb
           sh tools/python-import-check.sh
       - id: handback-deb-c-loader
-        name: libomx-domain0 and libomx-domain-dev build a consumer, export the ABI list, refuse with 78
+        name: libomx-contract-domain0 and libomx-contract-domain-dev build a consumer, export the ABI list, refuse with 78
         run: |
           set -eu
-          apt-get install -y --no-install-recommends gcc libc6-dev binutils pkgconf ./debs/libomx-domain0_*_"$(dpkg --print-architecture)".deb ./debs/libomx-domain-dev_*_"$(dpkg --print-architecture)".deb
+          apt-get install -y --no-install-recommends gcc libc6-dev binutils pkgconf ./debs/libomx-contract-domain0_*_"$(dpkg --print-architecture)".deb ./debs/libomx-contract-domain-dev_*_"$(dpkg --print-architecture)".deb
           sh tools/c-loader-check.sh

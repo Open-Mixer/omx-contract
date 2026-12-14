@@ -73,7 +73,7 @@ export function checkHeader(text) {
   return bad;
 }
 
-const headerText = () => read('include/omxcontract/omx_resource_hints.h');
+const headerText = () => read('include/omx_resource_hints.h');
 
 test('the CLAP header is the declaration', () => {
   assert.deepEqual(checkHeader(headerText()), []);
@@ -95,7 +95,7 @@ test('the header compiles as C, and its mask and members hold what the declarati
   const dir = scratchDir('omx-hints-');
   dirs.push(dir);
   const src = join(dir, 'h.c');
-  writeFileSync(src, `#include <omxcontract/omx_resource_hints.h>
+  writeFileSync(src, `#include <omx_resource_hints.h>
 #include <stddef.h>
 _Static_assert(OMX_RESOURCE_HINT_COUNT == ${HINTS.length}, "count");
 _Static_assert(OMX_RESOURCE_HINT_${constOf(HINTS[HINTS.length - 1][0])} == (1u << ${HINTS.length - 1}), "last bit");
@@ -104,7 +104,7 @@ int main(void) { omx_resource_hints_t h = {0}; return (int)(h.declared + sizeof(
   execFileSync('cc', ['-std=c11', '-Wall', '-Wextra', '-Werror', `-I${join(ROOT, 'include')}`, src, '-o', join(dir, 'h')]);
   assert.equal(spawnSync(join(dir, 'h')).status, 0);
   // the negative control: a header with the count altered fails the same compile
-  writeFileSync(join(dir, 'bad.c'), `#include <omxcontract/omx_resource_hints.h>\n_Static_assert(OMX_RESOURCE_HINT_COUNT == ${HINTS.length + 1}, "count");\nint main(void) { return 0; }\n`);
+  writeFileSync(join(dir, 'bad.c'), `#include <omx_resource_hints.h>\n_Static_assert(OMX_RESOURCE_HINT_COUNT == ${HINTS.length + 1}, "count");\nint main(void) { return 0; }\n`);
   assert.notEqual(spawnSync('cc', ['-std=c11', `-I${join(ROOT, 'include')}`, join(dir, 'bad.c'), '-o', join(dir, 'bad')]).status, 0);
 });
 
@@ -254,7 +254,7 @@ test('sabotage: a changed word in the ts module or the json is named', async () 
 
 test('the committed header, Turtle, ts and json are a fresh render of the data', () => {
   const resolved = resolveData(loadData(DATA));
-  const c = renderC(resolved).find((f) => f.path === 'omxcontract/omx_resource_hints.h');
+  const c = renderC(resolved).find((f) => f.path === 'omx_resource_hints.h');
   assert.equal(c.text, headerText());
   assert.equal(renderLv2(resolved)[0].text, turtleText());
   assert.equal(renderJson(resolved, JSON.parse(read('package.json')).version)[0].text, read('share/omx-contract/omx-contract.json'));

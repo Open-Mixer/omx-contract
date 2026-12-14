@@ -22,7 +22,7 @@
         "id": "CLAP_PATH_SIZE",
         "kind": "enum-value",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#196"
+        "issue": "FreeMixer/omx-clap#196"
       }
     }
   }

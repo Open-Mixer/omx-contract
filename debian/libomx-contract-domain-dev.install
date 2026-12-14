@@ -1,0 +1,7 @@
+usr/include/omx_domain.h
+usr/include/omx_contract_codes.h
+usr/lib/*/libomx-contract-domain.so
+usr/lib/*/pkgconfig/omx-contract-domain.pc
+usr/share/omx-contract/abi/libomx-contract-domain.abi
+usr/bin/omx-domain
+usr/share/man/man1/omx-domain.1

@@ -32,7 +32,7 @@
         "uri": "http://lv2plug.in/ns/ext/buf-size#coarseBlockLength",
         "kind": "feature",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "fixedBlockLength": {
         "uri": "http://lv2plug.in/ns/ext/buf-size#fixedBlockLength",
@@ -86,7 +86,7 @@
         "uri": "http://lv2plug.in/ns/ext/buf-size#sequenceSize",
         "kind": "option",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       }
     }
   }

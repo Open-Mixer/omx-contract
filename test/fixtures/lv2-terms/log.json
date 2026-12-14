@@ -12,7 +12,7 @@
         "uri": "http://lv2plug.in/ns/ext/log#Entry",
         "kind": "class",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "Error": {
         "uri": "http://lv2plug.in/ns/ext/log#Error",

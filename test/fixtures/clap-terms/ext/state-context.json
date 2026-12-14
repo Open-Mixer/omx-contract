@@ -13,25 +13,25 @@
         "value": "clap.state-context/2",
         "kind": "extension",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#90"
+        "issue": "FreeMixer/omx-clap#90"
       },
       "stateContextForDuplicate": {
         "id": "CLAP_STATE_CONTEXT_FOR_DUPLICATE",
         "kind": "enum-value",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#90"
+        "issue": "FreeMixer/omx-clap#90"
       },
       "stateContextForPreset": {
         "id": "CLAP_STATE_CONTEXT_FOR_PRESET",
         "kind": "enum-value",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#90"
+        "issue": "FreeMixer/omx-clap#90"
       },
       "stateContextForProject": {
         "id": "CLAP_STATE_CONTEXT_FOR_PROJECT",
         "kind": "enum-value",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#90"
+        "issue": "FreeMixer/omx-clap#90"
       }
     }
   }

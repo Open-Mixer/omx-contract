@@ -8,12 +8,12 @@ License: GPL-3.0-or-later AND MIT AND BSD-3-Clause
 Summary: One shared source of truth for every OpenMixer knob, range and default
 URL: https://github.com/Open-Mixer/omx-contract
 # the main package is the command, a script; it is arch-dependent only because the C loader of the same source is built
-# here (libomx-domain below), and a spec has one source: every other package that needs no compiler is noarch
+# here (libomx-contract-domain below), and a spec has one source: every other package that needs no compiler is noarch
 
 Source0: %{url}/archive/v%{version}/%{name}-%{version}.tar.gz
 
 BuildRequires: gcc
-# the C loader (libomx-domain) reads JSON with the distribution's jansson
+# the C loader (libomx-contract-domain) reads JSON with the distribution's jansson
 BuildRequires: pkgconfig(jansson)
 BuildRequires: binutils
 BuildRequires: make
@@ -180,38 +180,44 @@ Provides: %{name}-static = %{version}-%{release}
 
 %description devel
 Everything you need to build against omx-contract: the C render of
-omx-contract under include/omxcontract (the limits header), omx-contract.pc
+omx-contract under include (the limits header), omx-contract.pc
 (version, datadir, contractdir) and install-contract-dir.sh, which an owner's
 build installs its definitions with. The data it builds against is
 omx-contract-data, which it requires. A consumer names it with no version: it
 builds against the release installed beside it.
 Its documentation is on openmixer.org.
 
-%package -n libomx-domain
+%package -n libomx-contract-domain
 License: GPL-3.0-or-later
 Summary: The C loader of an OpenMixer contract domain
-# the library only: its header, pkg-config file and ABI list are libomx-domain-devel's
+# the upgrade path from libomx-domain (omx-contract docs/naming.md, rule 6): it goes in the next release
+Obsoletes: libomx-domain < %{version}-%{release}
+Provides: libomx-domain = %{version}-%{release}
+# the library only: its header, pkg-config file and ABI list are libomx-contract-domain-devel's
 
-%description -n libomx-domain
-libomx-domain reads a contract domain (the installed
+%description -n libomx-contract-domain
+libomx-contract-domain reads a contract domain (the installed
 contract.d/<domain>/<last segment>.json and its catalogs, omx-contract-data and the
 owners' packages install them) at program start-up: a word, a range, a sentence,
 looked up by function instead of compiled in. A missing or invalid domain is
 refused with a code of CONTRACT_CODES. It is a start-up library and is never
 called from an audio thread. It reads JSON with jansson.
 
-%package -n libomx-domain-devel
+%package -n libomx-contract-domain-devel
 License: GPL-3.0-or-later
-Summary: Headers, pkg-config file and ABI list to build on libomx-domain
-Requires: libomx-domain%{?_isa} >= %{version}-%{release}
+Summary: Headers, pkg-config file and ABI list to build on omx-contract-domain
+# the upgrade path from libomx-domain-devel (omx-contract docs/naming.md, rule 6): it goes in the next release
+Obsoletes: libomx-domain-devel < %{version}-%{release}
+Provides: libomx-domain-devel = %{version}-%{release}
+Requires: libomx-contract-domain%{?_isa} >= %{version}-%{release}
 Requires: pkgconfig(jansson)
 Requires: /usr/bin/pkg-config
 
-%description -n libomx-domain-devel
-Everything to build a program on libomx-domain: omxcontract/omx_domain.h,
-omxcontract/omx_contract_codes.h (the CONTRACT_CODES values the functions
-return), libomx-domain.pc, the list of the library's exports
-(share/omx-contract/abi/libomx-domain.abi) and the omx-domain command, which
+%description -n libomx-contract-domain-devel
+Everything to build a program on libomx-contract-domain: omx_domain.h,
+omx_contract_codes.h (the CONTRACT_CODES values the functions
+return), omx-contract-domain.pc, the list of the library's exports
+(share/omx-contract/abi/libomx-contract-domain.abi) and the omx-domain command, which
 opens a domain and prints a word or a range. A consumer requires the library at
 a floor, the lowest release whose functions it calls.
 
@@ -231,7 +237,7 @@ a floor, the lowest release whose functions it calls.
 
 %check
 %make_build check
-# the library exports exactly what abi/libomx-domain.abi lists
+# the library exports exactly what abi/libomx-contract-domain.abi lists
 %make_build check-abi CONTRACTDIR=%{_datadir}/omx-contract/contract.d CFLAGS="%{build_cflags}" LDFLAGS="%{build_ldflags}"
 
 %files
@@ -286,24 +292,24 @@ a floor, the lowest release whose functions it calls.
 %files devel
 %license LICENSE
 %doc README.md
-%{_includedir}/omxcontract/
-%exclude %{_includedir}/omxcontract/omx_domain.h
-%exclude %{_includedir}/omxcontract/omx_contract_codes.h
+%{_includedir}/omx_*.h
+%exclude %{_includedir}/omx_domain.h
+%exclude %{_includedir}/omx_contract_codes.h
 %{_datadir}/omx-contract/install-contract-dir.sh
 %{_datadir}/omx-contract/recipes/
 %{_datadir}/pkgconfig/omx-contract.pc
 %{_rpmmacrodir}/macros.omx-contract
 
-%files -n libomx-domain
+%files -n libomx-contract-domain
 %license LICENSE
-%{_libdir}/libomx-domain.so.0
+%{_libdir}/libomx-contract-domain.so.0
 
-%files -n libomx-domain-devel
+%files -n libomx-contract-domain-devel
 %license LICENSE
-%{_libdir}/libomx-domain.so
-%{_libdir}/pkgconfig/libomx-domain.pc
-%{_includedir}/omxcontract/omx_domain.h
-%{_includedir}/omxcontract/omx_contract_codes.h
+%{_libdir}/libomx-contract-domain.so
+%{_libdir}/pkgconfig/omx-contract-domain.pc
+%{_includedir}/omx_domain.h
+%{_includedir}/omx_contract_codes.h
 %{_datadir}/omx-contract/abi/
 %{_bindir}/omx-domain
 %{_mandir}/man1/omx-domain.1*

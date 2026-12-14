@@ -66,7 +66,7 @@
         "uri": "http://lv2plug.in/ns/lv2core#Channel",
         "kind": "class",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "ChorusPlugin": {
         "uri": "http://lv2plug.in/ns/lv2core#ChorusPlugin",
@@ -132,7 +132,7 @@
         "uri": "http://lv2plug.in/ns/lv2core#Designation",
         "kind": "class",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "DistortionPlugin": {
         "uri": "http://lv2plug.in/ns/lv2core#DistortionPlugin",
@@ -181,13 +181,13 @@
         "uri": "http://lv2plug.in/ns/lv2core#ExtensionData",
         "kind": "class",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "Feature": {
         "uri": "http://lv2plug.in/ns/lv2core#Feature",
         "kind": "class",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "FilterPlugin": {
         "uri": "http://lv2plug.in/ns/lv2core#FilterPlugin",
@@ -286,7 +286,7 @@
         "uri": "http://lv2plug.in/ns/lv2core#Markdown",
         "kind": "datatype",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "MixerPlugin": {
         "uri": "http://lv2plug.in/ns/lv2core#MixerPlugin",
@@ -383,31 +383,31 @@
         "uri": "http://lv2plug.in/ns/lv2core#PluginBase",
         "kind": "class",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "Point": {
         "uri": "http://lv2plug.in/ns/lv2core#Point",
         "kind": "class",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "Port": {
         "uri": "http://lv2plug.in/ns/lv2core#Port",
         "kind": "class",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "PortBase": {
         "uri": "http://lv2plug.in/ns/lv2core#PortBase",
         "kind": "class",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "PortProperty": {
         "uri": "http://lv2plug.in/ns/lv2core#PortProperty",
         "kind": "class",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "ReverbPlugin": {
         "uri": "http://lv2plug.in/ns/lv2core#ReverbPlugin",
@@ -421,7 +421,7 @@
         "uri": "http://lv2plug.in/ns/lv2core#ScalePoint",
         "kind": "class",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "SimulatorPlugin": {
         "uri": "http://lv2plug.in/ns/lv2core#SimulatorPlugin",
@@ -443,7 +443,7 @@
         "uri": "http://lv2plug.in/ns/lv2core#Specification",
         "kind": "class",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "SpectralPlugin": {
         "uri": "http://lv2plug.in/ns/lv2core#SpectralPlugin",
@@ -457,7 +457,7 @@
         "uri": "http://lv2plug.in/ns/lv2core#Symbol",
         "kind": "datatype",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "UtilityPlugin": {
         "uri": "http://lv2plug.in/ns/lv2core#UtilityPlugin",
@@ -507,7 +507,7 @@
         "uri": "http://lv2plug.in/ns/lv2core#control",
         "kind": "channel",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "core.lv2": {
         "uri": "http://lv2plug.in/ns/lv2core",
@@ -545,7 +545,7 @@
         "uri": "http://lv2plug.in/ns/lv2core#documentation",
         "kind": "property",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "enabled": {
         "uri": "http://lv2plug.in/ns/lv2core#enabled",
@@ -581,7 +581,7 @@
         "uri": "http://lv2plug.in/ns/lv2core#freeWheeling",
         "kind": "property",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "hardRTCapable": {
         "uri": "http://lv2plug.in/ns/lv2core#hardRTCapable",
@@ -627,7 +627,7 @@
         "uri": "http://lv2plug.in/ns/lv2core#isLive",
         "kind": "feature",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "isSideChain": {
         "uri": "http://lv2plug.in/ns/lv2core#isSideChain",
@@ -749,7 +749,7 @@
         "uri": "http://lv2plug.in/ns/lv2core#prototype",
         "kind": "property",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "reportsLatency": {
         "uri": "http://lv2plug.in/ns/lv2core#reportsLatency",
@@ -777,7 +777,7 @@
         "uri": "http://lv2plug.in/ns/lv2core#sampleRate",
         "kind": "port-property",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "scalePoint": {
         "uri": "http://lv2plug.in/ns/lv2core#scalePoint",
@@ -794,7 +794,7 @@
         "uri": "http://lv2plug.in/ns/lv2core#shortName",
         "kind": "property",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "symbol": {
         "uri": "http://lv2plug.in/ns/lv2core#symbol",

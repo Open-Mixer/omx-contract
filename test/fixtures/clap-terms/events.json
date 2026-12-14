@@ -22,13 +22,13 @@
         "id": "CLAP_EVENT_DONT_RECORD",
         "kind": "flag",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#196"
+        "issue": "FreeMixer/omx-clap#196"
       },
       "eventIsLive": {
         "id": "CLAP_EVENT_IS_LIVE",
         "kind": "flag",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#196"
+        "issue": "FreeMixer/omx-clap#196"
       },
       "eventMidi": {
         "id": "CLAP_EVENT_MIDI",
@@ -164,13 +164,13 @@
         "id": "CLAP_NOTE_EXPRESSION_EXPRESSION",
         "kind": "enum-value",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#196"
+        "issue": "FreeMixer/omx-clap#196"
       },
       "noteExpressionPan": {
         "id": "CLAP_NOTE_EXPRESSION_PAN",
         "kind": "enum-value",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#196"
+        "issue": "FreeMixer/omx-clap#196"
       },
       "noteExpressionPressure": {
         "id": "CLAP_NOTE_EXPRESSION_PRESSURE",
@@ -194,13 +194,13 @@
         "id": "CLAP_NOTE_EXPRESSION_VIBRATO",
         "kind": "enum-value",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#196"
+        "issue": "FreeMixer/omx-clap#196"
       },
       "noteExpressionVolume": {
         "id": "CLAP_NOTE_EXPRESSION_VOLUME",
         "kind": "enum-value",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#196"
+        "issue": "FreeMixer/omx-clap#196"
       },
       "transportHasBeatsTimeline": {
         "id": "CLAP_TRANSPORT_HAS_BEATS_TIMELINE",
@@ -246,7 +246,7 @@
         "id": "CLAP_TRANSPORT_IS_LOOP_ACTIVE",
         "kind": "flag",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#196"
+        "issue": "FreeMixer/omx-clap#196"
       },
       "transportIsPlaying": {
         "id": "CLAP_TRANSPORT_IS_PLAYING",
@@ -261,13 +261,13 @@
         "id": "CLAP_TRANSPORT_IS_RECORDING",
         "kind": "flag",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#196"
+        "issue": "FreeMixer/omx-clap#196"
       },
       "transportIsWithinPreRoll": {
         "id": "CLAP_TRANSPORT_IS_WITHIN_PRE_ROLL",
         "kind": "flag",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#196"
+        "issue": "FreeMixer/omx-clap#196"
       }
     }
   }

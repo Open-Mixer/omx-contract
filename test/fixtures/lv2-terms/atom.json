@@ -12,13 +12,13 @@
         "uri": "http://lv2plug.in/ns/ext/atom#Atom",
         "kind": "class",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "AtomPort": {
         "uri": "http://lv2plug.in/ns/ext/atom#AtomPort",
         "kind": "class",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "Blank": {
         "uri": "http://lv2plug.in/ns/ext/atom#Blank",
@@ -41,7 +41,7 @@
         "uri": "http://lv2plug.in/ns/ext/atom#Chunk",
         "kind": "class",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "Double": {
         "uri": "http://lv2plug.in/ns/ext/atom#Double",
@@ -55,7 +55,7 @@
         "uri": "http://lv2plug.in/ns/ext/atom#Event",
         "kind": "class",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "Float": {
         "uri": "http://lv2plug.in/ns/ext/atom#Float",
@@ -77,7 +77,7 @@
         "uri": "http://lv2plug.in/ns/ext/atom#Literal",
         "kind": "class",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "Long": {
         "uri": "http://lv2plug.in/ns/ext/atom#Long",
@@ -91,7 +91,7 @@
         "uri": "http://lv2plug.in/ns/ext/atom#Number",
         "kind": "class",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "Object": {
         "uri": "http://lv2plug.in/ns/ext/atom#Object",
@@ -115,7 +115,7 @@
         "uri": "http://lv2plug.in/ns/ext/atom#Property",
         "kind": "class",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "Resource": {
         "uri": "http://lv2plug.in/ns/ext/atom#Resource",
@@ -137,7 +137,7 @@
         "uri": "http://lv2plug.in/ns/ext/atom#Sound",
         "kind": "class",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "String": {
         "uri": "http://lv2plug.in/ns/ext/atom#String",
@@ -153,13 +153,13 @@
         "uri": "http://lv2plug.in/ns/ext/atom#Tuple",
         "kind": "class",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "URI": {
         "uri": "http://lv2plug.in/ns/ext/atom#URI",
         "kind": "class",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "URID": {
         "uri": "http://lv2plug.in/ns/ext/atom#URID",
@@ -173,7 +173,7 @@
         "uri": "http://lv2plug.in/ns/ext/atom#Vector",
         "kind": "class",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "atom.lv2": {
         "uri": "http://lv2plug.in/ns/ext/atom",
@@ -188,13 +188,13 @@
         "uri": "http://lv2plug.in/ns/ext/atom#atomTransfer",
         "kind": "port-protocol",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "beatTime": {
         "uri": "http://lv2plug.in/ns/ext/atom#beatTime",
         "kind": "property",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "bufferType": {
         "uri": "http://lv2plug.in/ns/ext/atom#bufferType",
@@ -208,25 +208,25 @@
         "uri": "http://lv2plug.in/ns/ext/atom#cType",
         "kind": "property",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "childType": {
         "uri": "http://lv2plug.in/ns/ext/atom#childType",
         "kind": "property",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "eventTransfer": {
         "uri": "http://lv2plug.in/ns/ext/atom#eventTransfer",
         "kind": "port-protocol",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "frameTime": {
         "uri": "http://lv2plug.in/ns/ext/atom#frameTime",
         "kind": "property",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "supports": {
         "uri": "http://lv2plug.in/ns/ext/atom#supports",

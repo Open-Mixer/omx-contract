@@ -12,19 +12,19 @@
         "id": "CLAP_VERSION",
         "kind": "constant",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#196"
+        "issue": "FreeMixer/omx-clap#196"
       },
       "versionMajor": {
         "id": "CLAP_VERSION_MAJOR",
         "kind": "constant",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#196"
+        "issue": "FreeMixer/omx-clap#196"
       },
       "versionMinor": {
         "id": "CLAP_VERSION_MINOR",
         "kind": "constant",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#196"
+        "issue": "FreeMixer/omx-clap#196"
       },
       "versionRevision": {
         "id": "CLAP_VERSION_REVISION",

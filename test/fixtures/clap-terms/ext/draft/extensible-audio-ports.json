@@ -13,7 +13,7 @@
         "value": "clap.extensible-audio-ports/1",
         "kind": "extension",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#92"
+        "issue": "FreeMixer/omx-clap#92"
       }
     }
   }

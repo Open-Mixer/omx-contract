@@ -13,8 +13,8 @@
         "kind": "constant",
         "status": "used",
         "by": [
-          "omx-clap-core:src/host_transport.h",
-          "omx-clap-core:lv2/clap/lv2_clap.c"
+          "omx-clap:src/host_transport.h",
+          "omx-clap:lv2/clap/lv2_clap.c"
         ]
       },
       "sectimeFactor": {
@@ -22,7 +22,7 @@
         "kind": "constant",
         "status": "used",
         "by": [
-          "omx-clap-core:src/host_transport.h"
+          "omx-clap:src/host_transport.h"
         ]
       }
     }

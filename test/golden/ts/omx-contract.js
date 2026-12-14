@@ -35,14 +35,14 @@ export const STANDARD_QUANTA = [
 export const RESOURCE_KINDS = {
   "cpu": {
     "word": "cpu",
-    "doc": "The cost per sample at a rate and quantum, its percentile and its tail (plugin-qualify#115).",
+    "doc": "The cost per sample at a rate and quantum, its percentile and its tail (plugin-qualification#115).",
     "text": {
       "en": "The cost per sample at a rate and quantum, its percentile and its tail."
     }
   },
   "memory": {
     "word": "memory",
-    "doc": "The footprint per instance and its growth over a soak (plugin-qualify#114).",
+    "doc": "The footprint per instance and its growth over a soak (plugin-qualification#114).",
     "text": {
       "en": "The footprint per instance and its growth over a soak."
     }

@@ -57,8 +57,8 @@
         "kind": "class",
         "status": "used",
         "by": [
-          "omx-clap-core:lv2/core/lv2_core.h",
-          "omx-clap-core:lv2/clap/lv2_clap.c"
+          "omx-clap:lv2/core/lv2_core.h",
+          "omx-clap:lv2/clap/lv2_clap.c"
         ],
         "word": "ports.kind cv"
       },
@@ -66,7 +66,7 @@
         "uri": "http://lv2plug.in/ns/lv2core#Channel",
         "kind": "class",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "ChorusPlugin": {
         "uri": "http://lv2plug.in/ns/lv2core#ChorusPlugin",
@@ -132,7 +132,7 @@
         "uri": "http://lv2plug.in/ns/lv2core#Designation",
         "kind": "class",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "DistortionPlugin": {
         "uri": "http://lv2plug.in/ns/lv2core#DistortionPlugin",
@@ -181,13 +181,13 @@
         "uri": "http://lv2plug.in/ns/lv2core#ExtensionData",
         "kind": "class",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "Feature": {
         "uri": "http://lv2plug.in/ns/lv2core#Feature",
         "kind": "class",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "FilterPlugin": {
         "uri": "http://lv2plug.in/ns/lv2core#FilterPlugin",
@@ -254,7 +254,7 @@
         "kind": "plugin-class",
         "status": "used",
         "by": [
-          "plugin-qualify:tools/benchmark.py"
+          "plugin-qualification:tools/benchmark.py"
         ],
         "word": "features instrument"
       },
@@ -286,7 +286,7 @@
         "uri": "http://lv2plug.in/ns/lv2core#Markdown",
         "kind": "datatype",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "MixerPlugin": {
         "uri": "http://lv2plug.in/ns/lv2core#MixerPlugin",
@@ -348,8 +348,8 @@
         "kind": "class",
         "status": "used",
         "by": [
-          "omx-clap-core:lv2/core/lv2_world.c",
-          "omx-clap-core:lv2/core/lv2_core.h",
+          "omx-clap:lv2/core/lv2_world.c",
+          "omx-clap:lv2/core/lv2_core.h",
           "openmixer:console"
         ]
       },
@@ -383,31 +383,31 @@
         "uri": "http://lv2plug.in/ns/lv2core#PluginBase",
         "kind": "class",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "Point": {
         "uri": "http://lv2plug.in/ns/lv2core#Point",
         "kind": "class",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "Port": {
         "uri": "http://lv2plug.in/ns/lv2core#Port",
         "kind": "class",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "PortBase": {
         "uri": "http://lv2plug.in/ns/lv2core#PortBase",
         "kind": "class",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "PortProperty": {
         "uri": "http://lv2plug.in/ns/lv2core#PortProperty",
         "kind": "class",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "ReverbPlugin": {
         "uri": "http://lv2plug.in/ns/lv2core#ReverbPlugin",
@@ -421,7 +421,7 @@
         "uri": "http://lv2plug.in/ns/lv2core#ScalePoint",
         "kind": "class",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "SimulatorPlugin": {
         "uri": "http://lv2plug.in/ns/lv2core#SimulatorPlugin",
@@ -443,7 +443,7 @@
         "uri": "http://lv2plug.in/ns/lv2core#Specification",
         "kind": "class",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "SpectralPlugin": {
         "uri": "http://lv2plug.in/ns/lv2core#SpectralPlugin",
@@ -457,7 +457,7 @@
         "uri": "http://lv2plug.in/ns/lv2core#Symbol",
         "kind": "datatype",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "UtilityPlugin": {
         "uri": "http://lv2plug.in/ns/lv2core#UtilityPlugin",
@@ -480,8 +480,8 @@
         "kind": "property",
         "status": "used",
         "by": [
-          "omx-clap-core:lv2/core/lv2_world.c",
-          "omx-clap-core:lv2/core/lv2_core.h"
+          "omx-clap:lv2/core/lv2_world.c",
+          "omx-clap:lv2/core/lv2_core.h"
         ]
       },
       "binary": {
@@ -507,14 +507,14 @@
         "uri": "http://lv2plug.in/ns/lv2core#control",
         "kind": "channel",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "core.lv2": {
         "uri": "http://lv2plug.in/ns/lv2core",
         "kind": "specification",
         "status": "used",
         "by": [
-          "omx-clap-core:lv2/core/lv2_world.c",
+          "omx-clap:lv2/core/lv2_world.c",
           "omx-plugins:tools/port-groups-probe.c",
           "omx-plugins:tools/modgui-gen.mjs"
         ]
@@ -524,8 +524,8 @@
         "kind": "property",
         "status": "used",
         "by": [
-          "omx-clap-core:lv2/core/lv2_world.c",
-          "omx-clap-core:lv2/core/lv2_core.h",
+          "omx-clap:lv2/core/lv2_world.c",
+          "omx-clap:lv2/core/lv2_core.h",
           "omx-plugins:tools/gen.mjs"
         ],
         "word": "travel.default"
@@ -545,15 +545,15 @@
         "uri": "http://lv2plug.in/ns/lv2core#documentation",
         "kind": "property",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "enabled": {
         "uri": "http://lv2plug.in/ns/lv2core#enabled",
         "kind": "property",
         "status": "used",
         "by": [
-          "omx-clap-core:src/effects.c",
-          "omx-clap-core:lv2/core/lv2_core.h",
+          "omx-clap:src/effects.c",
+          "omx-clap:lv2/core/lv2_core.h",
           "omx-plugins:tools/gen.mjs"
         ],
         "word": "meaning enabled"
@@ -581,7 +581,7 @@
         "uri": "http://lv2plug.in/ns/lv2core#freeWheeling",
         "kind": "property",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "hardRTCapable": {
         "uri": "http://lv2plug.in/ns/lv2core#hardRTCapable",
@@ -598,7 +598,7 @@
         "kind": "feature",
         "status": "used",
         "by": [
-          "omx-clap-core:lv2/core/lv2_instance.c"
+          "omx-clap:lv2/core/lv2_instance.c"
         ]
       },
       "index": {
@@ -627,15 +627,15 @@
         "uri": "http://lv2plug.in/ns/lv2core#isLive",
         "kind": "feature",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "isSideChain": {
         "uri": "http://lv2plug.in/ns/lv2core#isSideChain",
         "kind": "port-property",
         "status": "used",
         "by": [
-          "omx-clap-core:lv2/core/lv2_world.c",
-          "omx-clap-core:lv2/clap/lv2_clap.c",
+          "omx-clap:lv2/core/lv2_world.c",
+          "omx-clap:lv2/clap/lv2_clap.c",
           "omx-plugins:tools/gen.mjs"
         ],
         "word": "role sidechain"
@@ -656,7 +656,7 @@
         "kind": "property",
         "status": "used",
         "by": [
-          "omx-clap-core:lv2/core/lv2_core.h",
+          "omx-clap:lv2/core/lv2_core.h",
           "omx-plugins:tools/gen.mjs",
           "omx-plugins:plugins/omx-tremolo/generated/omx-tremolo.lv2/omx-tremolo.ttl"
         ],
@@ -677,8 +677,8 @@
         "kind": "property",
         "status": "used",
         "by": [
-          "omx-clap-core:lv2/core/lv2_world.c",
-          "omx-clap-core:lv2/core/lv2_core.h",
+          "omx-clap:lv2/core/lv2_world.c",
+          "omx-clap:lv2/core/lv2_core.h",
           "omx-plugins:tools/gen.mjs"
         ],
         "word": "travel.min"
@@ -698,8 +698,8 @@
         "kind": "property",
         "status": "used",
         "by": [
-          "omx-clap-core:lv2/core/lv2_core.h",
-          "omx-clap-core:lv2/clap/lv2_clap.c",
+          "omx-clap:lv2/core/lv2_core.h",
+          "omx-clap:lv2/clap/lv2_clap.c",
           "omx-plugins:tools/modgui-terms.ttl"
         ],
         "word": "name"
@@ -749,7 +749,7 @@
         "uri": "http://lv2plug.in/ns/lv2core#prototype",
         "kind": "property",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "reportsLatency": {
         "uri": "http://lv2plug.in/ns/lv2core#reportsLatency",
@@ -767,9 +767,9 @@
         "kind": "property",
         "status": "used",
         "by": [
-          "omx-clap-core:lv2/core/lv2_world.c",
-          "omx-clap-core:lv2/core/lv2_core.h",
-          "plugin-qualify:native/lv2-measure.c"
+          "omx-clap:lv2/core/lv2_world.c",
+          "omx-clap:lv2/core/lv2_core.h",
+          "plugin-qualification:native/lv2-measure.c"
         ],
         "word": "needs.extensions.required"
       },
@@ -777,7 +777,7 @@
         "uri": "http://lv2plug.in/ns/lv2core#sampleRate",
         "kind": "port-property",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "scalePoint": {
         "uri": "http://lv2plug.in/ns/lv2core#scalePoint",
@@ -794,16 +794,16 @@
         "uri": "http://lv2plug.in/ns/lv2core#shortName",
         "kind": "property",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "symbol": {
         "uri": "http://lv2plug.in/ns/lv2core#symbol",
         "kind": "property",
         "status": "used",
         "by": [
-          "omx-clap-core:src/effects.c",
-          "omx-clap-core:lv2/core/lv2_world.c",
-          "omx-clap-core:lv2/core/lv2_core.h"
+          "omx-clap:src/effects.c",
+          "omx-clap:lv2/core/lv2_world.c",
+          "omx-clap:lv2/core/lv2_core.h"
         ],
         "word": "id"
       },

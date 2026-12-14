@@ -14,8 +14,8 @@
         "kind": "extension",
         "status": "used",
         "by": [
-          "omx-clap-core:src/clap_host.c",
-          "plugin-qualify:native/clap-qualify.c"
+          "omx-clap:src/clap_host.c",
+          "plugin-qualification:native/clap-qualify.c"
         ]
       },
       "remote-controls/2": {
@@ -24,7 +24,7 @@
         "kind": "extension",
         "status": "used",
         "by": [
-          "omx-clap-core:src/clap_host.c",
+          "omx-clap:src/clap_host.c",
           "omx-plugins:tools/clap-ext-probe.c",
           "omx-plugins:plugins/omx-tremolo/omx_tremolo_clap.c"
         ]

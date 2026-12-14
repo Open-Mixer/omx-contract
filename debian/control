@@ -64,7 +64,7 @@ Description: one shared source of truth for every OpenMixer knob, range, default
  a JSON Schema, so tools in any language can read them, and they are rendered
  as C headers for the code that is built from them.
  .
- This package holds the c render under /usr/include/omxcontract,
+ This package holds the c render under /usr/include,
  omx-contract.pc and install-contract-dir.sh, which an owner's build
  installs its definitions with. The data it builds against is
  omx-contract-data, which it depends on. A consumer names it with no
@@ -156,13 +156,16 @@ Description: Portuguese sentences of the OpenMixer declarations' codes and words
  on a host in that language, and the English source sentence for any key the
  catalog lacks.
 
-Package: libomx-domain0
+Package: libomx-contract-domain0
 Architecture: any
 Multi-Arch: same
 Section: libs
 Depends: ${shlibs:Depends}, ${misc:Depends}
+# the upgrade path from libomx-domain0 (omx-contract docs/naming.md, rule 6): it goes in the next release
+Replaces: libomx-domain0 (<< ${binary:Version})
+Breaks: libomx-domain0 (<< ${binary:Version})
 Description: C loader of an OpenMixer contract domain: the library
- libomx-domain reads a contract domain (the installed
+ libomx-contract-domain reads a contract domain (the installed
  contract.d/<domain>/<domain>.json and its catalogs, which
  omx-contract-data and the owners' packages install) at program start-up: a
  word, a range, a sentence, looked up by function instead of compiled in. A
@@ -170,14 +173,17 @@ Description: C loader of an OpenMixer contract domain: the library
  start-up library and is never called from an audio thread. It reads JSON
  with jansson.
 
-Package: libomx-domain-dev
+Package: libomx-contract-domain-dev
 Architecture: any
 Section: libdevel
-Depends: ${shlibs:Depends}, libomx-domain0 (>= ${binary:Version}), libjansson-dev, pkgconf | pkg-config, ${misc:Depends}
+Depends: ${shlibs:Depends}, libomx-contract-domain0 (>= ${binary:Version}), libjansson-dev, pkgconf | pkg-config, ${misc:Depends}
+# the upgrade path from libomx-domain-dev (omx-contract docs/naming.md, rule 6): it goes in the next release
+Replaces: libomx-domain-dev (<< ${binary:Version})
+Breaks: libomx-domain-dev (<< ${binary:Version})
 Description: C loader of an OpenMixer contract domain: headers and ABI list
- Everything to build a program on libomx-domain: omxcontract/omx_domain.h,
- omxcontract/omx_contract_codes.h (the CONTRACT_CODES values the functions
- return), libomx-domain.pc, the list of the library's exports
- (/usr/share/omx-contract/abi/libomx-domain.abi) and the omx-domain command,
+ Everything to build a program on libomx-contract-domain: omx_domain.h,
+ omx_contract_codes.h (the CONTRACT_CODES values the functions
+ return), omx-contract-domain.pc, the list of the library's exports
+ (/usr/share/omx-contract/abi/libomx-contract-domain.abi) and the omx-domain command,
  which opens a domain and prints a word or a range. A consumer requires the
  library at a floor, the lowest release whose functions it calls.

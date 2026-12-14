@@ -60,7 +60,7 @@ export interface NamingMigrate {
   files?: { from: string; to: string }[];
   /**
    * a word `was` -> `is`, everywhere (a repository, an npm package, a command), never inside a longer name; a `stem`
-   * renames the names it starts too (omx-panel-store-devel, libomx-panel-store0)
+   * renames the names it starts too (omx-panel-db-devel, libomx-panel-db0)
    */
   words?: { was: string; is: string; stem?: boolean }[];
   /**
@@ -69,13 +69,13 @@ export interface NamingMigrate {
    */
   repo?: { was: string; is: string };
   /**
-   * a shared library renamed (`libomxdsp-view` -> `libomx-dsp-view`), everywhere: its file names (`.so.0`, `.a`), its packages
+   * a shared library renamed (`libomx-dsp-view` -> `libomx-dsp-view`), everywhere: its file names (`.so.0`, `.a`), its packages
    * (`<lib>0`, `<lib>-dev`, `<lib>-devel`), its link flag (`-l<name>`); in the module's own tree the files named after it
    * move. A pkg-config name of the same spelling is the pc row's (rule 4).
    */
   libs?: { was: string; is: string }[];
   /**
-   * a tool renamed, its package and its command together and with no alias (`omx-rt-gate` -> `omx-dsp-rt-gate`): the word
+   * a tool renamed, its package and its command together and with no alias (`omx-dsp-rt-gate` -> `omx-dsp-rt-gate`): the word
    * everywhere, a debhelper `-p`/`-N` option's too; in the module's own tree every path segment named after it moves
    */
   tools?: { was: string; is: string }[];

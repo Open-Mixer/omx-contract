@@ -13,28 +13,28 @@
         "kind": "flag",
         "status": "used",
         "by": [
-          "omx-clap-core:src/clap_host.c"
+          "omx-clap:src/clap_host.c"
         ]
       },
       "paramClearAutomations": {
         "id": "CLAP_PARAM_CLEAR_AUTOMATIONS",
         "kind": "flag",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#196"
+        "issue": "FreeMixer/omx-clap#196"
       },
       "paramClearModulations": {
         "id": "CLAP_PARAM_CLEAR_MODULATIONS",
         "kind": "flag",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#196"
+        "issue": "FreeMixer/omx-clap#196"
       },
       "paramIsAutomatable": {
         "id": "CLAP_PARAM_IS_AUTOMATABLE",
         "kind": "flag",
         "status": "used",
         "by": [
-          "omx-clap-core:src/scan.c",
-          "omx-clap-core:lv2/clap/lv2_clap.c",
+          "omx-clap:src/scan.c",
+          "omx-clap:lv2/clap/lv2_clap.c",
           "omx-plugins:plugins/omx-tremolo/omx_tremolo_clap.c"
         ],
         "word": "automatable"
@@ -44,8 +44,8 @@
         "kind": "flag",
         "status": "used",
         "by": [
-          "omx-clap-core:src/scan.c",
-          "plugin-qualify:native/clap-qualify.c"
+          "omx-clap:src/scan.c",
+          "plugin-qualification:native/clap-qualify.c"
         ]
       },
       "paramIsAutomatablePerKey": {
@@ -53,8 +53,8 @@
         "kind": "flag",
         "status": "used",
         "by": [
-          "omx-clap-core:src/scan.c",
-          "plugin-qualify:native/clap-qualify.c"
+          "omx-clap:src/scan.c",
+          "plugin-qualification:native/clap-qualify.c"
         ]
       },
       "paramIsAutomatablePerNoteId": {
@@ -62,8 +62,8 @@
         "kind": "flag",
         "status": "used",
         "by": [
-          "omx-clap-core:src/scan.c",
-          "plugin-qualify:native/clap-qualify.c"
+          "omx-clap:src/scan.c",
+          "plugin-qualification:native/clap-qualify.c"
         ]
       },
       "paramIsAutomatablePerPort": {
@@ -71,8 +71,8 @@
         "kind": "flag",
         "status": "used",
         "by": [
-          "omx-clap-core:src/scan.c",
-          "plugin-qualify:native/clap-qualify.c"
+          "omx-clap:src/scan.c",
+          "plugin-qualification:native/clap-qualify.c"
         ]
       },
       "paramIsBypass": {
@@ -80,9 +80,9 @@
         "kind": "flag",
         "status": "used",
         "by": [
-          "omx-clap-core:src/scan.c",
-          "omx-clap-core:src/param_contract.h",
-          "omx-clap-core:src/effects.c"
+          "omx-clap:src/scan.c",
+          "omx-clap:src/param_contract.h",
+          "omx-clap:src/effects.c"
         ],
         "word": "meaning bypass"
       },
@@ -91,9 +91,9 @@
         "kind": "flag",
         "status": "used",
         "by": [
-          "omx-clap-core:src/scan.c",
-          "omx-clap-core:src/param_contract.h",
-          "omx-clap-core:src/clap_host.h"
+          "omx-clap:src/scan.c",
+          "omx-clap:src/param_contract.h",
+          "omx-clap:src/clap_host.h"
         ],
         "word": "kind choice"
       },
@@ -102,9 +102,9 @@
         "kind": "flag",
         "status": "used",
         "by": [
-          "omx-clap-core:src/scan.c",
-          "omx-clap-core:src/clap_host.c",
-          "omx-clap-core:lv2/clap/lv2_clap.c"
+          "omx-clap:src/scan.c",
+          "omx-clap:src/clap_host.c",
+          "omx-clap:lv2/clap/lv2_clap.c"
         ],
         "word": "hidden"
       },
@@ -113,9 +113,9 @@
         "kind": "flag",
         "status": "used",
         "by": [
-          "omx-clap-core:src/scan.c",
-          "omx-clap-core:src/clap_host.h",
-          "omx-clap-core:src/clap_host.c"
+          "omx-clap:src/scan.c",
+          "omx-clap:src/clap_host.h",
+          "omx-clap:src/clap_host.c"
         ]
       },
       "paramIsModulatablePerChannel": {
@@ -123,8 +123,8 @@
         "kind": "flag",
         "status": "used",
         "by": [
-          "omx-clap-core:src/scan.c",
-          "plugin-qualify:native/clap-qualify.c"
+          "omx-clap:src/scan.c",
+          "plugin-qualification:native/clap-qualify.c"
         ]
       },
       "paramIsModulatablePerKey": {
@@ -132,8 +132,8 @@
         "kind": "flag",
         "status": "used",
         "by": [
-          "omx-clap-core:src/scan.c",
-          "plugin-qualify:native/clap-qualify.c"
+          "omx-clap:src/scan.c",
+          "plugin-qualification:native/clap-qualify.c"
         ]
       },
       "paramIsModulatablePerNoteId": {
@@ -141,8 +141,8 @@
         "kind": "flag",
         "status": "used",
         "by": [
-          "omx-clap-core:src/scan.c",
-          "plugin-qualify:native/clap-qualify.c"
+          "omx-clap:src/scan.c",
+          "plugin-qualification:native/clap-qualify.c"
         ]
       },
       "paramIsModulatablePerPort": {
@@ -150,8 +150,8 @@
         "kind": "flag",
         "status": "used",
         "by": [
-          "omx-clap-core:src/scan.c",
-          "plugin-qualify:native/clap-qualify.c"
+          "omx-clap:src/scan.c",
+          "plugin-qualification:native/clap-qualify.c"
         ]
       },
       "paramIsPeriodic": {
@@ -159,9 +159,9 @@
         "kind": "flag",
         "status": "used",
         "by": [
-          "omx-clap-core:src/scan.c",
-          "omx-clap-core:src/param_contract.h",
-          "plugin-qualify:native/clap-qualify.c"
+          "omx-clap:src/scan.c",
+          "omx-clap:src/param_contract.h",
+          "plugin-qualification:native/clap-qualify.c"
         ]
       },
       "paramIsReadonly": {
@@ -169,9 +169,9 @@
         "kind": "flag",
         "status": "used",
         "by": [
-          "omx-clap-core:src/scan.c",
-          "omx-clap-core:src/param_contract.h",
-          "omx-clap-core:src/effects.c"
+          "omx-clap:src/scan.c",
+          "omx-clap:src/param_contract.h",
+          "omx-clap:src/effects.c"
         ],
         "word": "readonly"
       },
@@ -180,9 +180,9 @@
         "kind": "flag",
         "status": "used",
         "by": [
-          "omx-clap-core:src/scan.c",
-          "omx-clap-core:src/param_contract.h",
-          "omx-clap-core:src/omx_clap_ext.h"
+          "omx-clap:src/scan.c",
+          "omx-clap:src/param_contract.h",
+          "omx-clap:src/omx_clap_ext.h"
         ],
         "word": "scale stepped"
       },
@@ -191,8 +191,8 @@
         "kind": "flag",
         "status": "used",
         "by": [
-          "omx-clap-core:src/scan.c",
-          "plugin-qualify:native/clap-qualify.c"
+          "omx-clap:src/scan.c",
+          "plugin-qualification:native/clap-qualify.c"
         ]
       },
       "paramRescanAll": {
@@ -200,7 +200,7 @@
         "kind": "flag",
         "status": "used",
         "by": [
-          "omx-clap-core:src/clap_host.c"
+          "omx-clap:src/clap_host.c"
         ]
       },
       "paramRescanInfo": {
@@ -208,20 +208,20 @@
         "kind": "flag",
         "status": "used",
         "by": [
-          "omx-clap-core:src/clap_host.h"
+          "omx-clap:src/clap_host.h"
         ]
       },
       "paramRescanText": {
         "id": "CLAP_PARAM_RESCAN_TEXT",
         "kind": "flag",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#196"
+        "issue": "FreeMixer/omx-clap#196"
       },
       "paramRescanValues": {
         "id": "CLAP_PARAM_RESCAN_VALUES",
         "kind": "flag",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#196"
+        "issue": "FreeMixer/omx-clap#196"
       },
       "params": {
         "id": "CLAP_EXT_PARAMS",
@@ -229,9 +229,9 @@
         "kind": "extension",
         "status": "used",
         "by": [
-          "omx-clap-core:src/clap_host_extensions.h",
-          "omx-clap-core:src/clap_host.c",
-          "omx-clap-core:lv2/clap/lv2_clap.c"
+          "omx-clap:src/clap_host_extensions.h",
+          "omx-clap:src/clap_host.c",
+          "omx-clap:lv2/clap/lv2_clap.c"
         ]
       }
     }

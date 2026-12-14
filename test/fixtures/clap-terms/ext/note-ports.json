@@ -14,9 +14,9 @@
         "kind": "extension",
         "status": "used",
         "by": [
-          "omx-clap-core:src/clap_host_extensions.h",
-          "omx-clap-core:src/clap_host.c",
-          "omx-clap-core:lv2/clap/lv2_clap.c"
+          "omx-clap:src/clap_host_extensions.h",
+          "omx-clap:src/clap_host.c",
+          "omx-clap:lv2/clap/lv2_clap.c"
         ],
         "word": "ports.kind note"
       },
@@ -25,9 +25,9 @@
         "kind": "note-dialect",
         "status": "used",
         "by": [
-          "omx-clap-core:src/clap_host.h",
-          "omx-clap-core:src/clap_host.c",
-          "omx-clap-core:lv2/clap/lv2_clap.c"
+          "omx-clap:src/clap_host.h",
+          "omx-clap:src/clap_host.c",
+          "omx-clap:lv2/clap/lv2_clap.c"
         ],
         "word": "dialects clap"
       },
@@ -36,9 +36,9 @@
         "kind": "note-dialect",
         "status": "used",
         "by": [
-          "omx-clap-core:src/clap_stage.h",
-          "omx-clap-core:src/clap_host.h",
-          "omx-clap-core:src/clap_host.c"
+          "omx-clap:src/clap_stage.h",
+          "omx-clap:src/clap_host.h",
+          "omx-clap:src/clap_host.c"
         ],
         "word": "dialects midi"
       },
@@ -47,9 +47,9 @@
         "kind": "note-dialect",
         "status": "used",
         "by": [
-          "omx-clap-core:src/clap_stage.h",
-          "omx-clap-core:src/clap_host.h",
-          "omx-clap-core:src/clap_host.c"
+          "omx-clap:src/clap_stage.h",
+          "omx-clap:src/clap_host.h",
+          "omx-clap:src/clap_host.c"
         ],
         "word": "dialects midi2"
       },
@@ -58,9 +58,9 @@
         "kind": "note-dialect",
         "status": "used",
         "by": [
-          "omx-clap-core:src/clap_stage.h",
-          "omx-clap-core:src/clap_host.h",
-          "omx-clap-core:src/clap_host.c"
+          "omx-clap:src/clap_stage.h",
+          "omx-clap:src/clap_host.h",
+          "omx-clap:src/clap_host.c"
         ],
         "word": "dialects midiMpe"
       },
@@ -69,15 +69,15 @@
         "kind": "flag",
         "status": "used",
         "by": [
-          "omx-clap-core:src/clap_host.h",
-          "omx-clap-core:src/clap_host.c"
+          "omx-clap:src/clap_host.h",
+          "omx-clap:src/clap_host.c"
         ]
       },
       "notePortsRescanNames": {
         "id": "CLAP_NOTE_PORTS_RESCAN_NAMES",
         "kind": "flag",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#196"
+        "issue": "FreeMixer/omx-clap#196"
       }
     }
   }

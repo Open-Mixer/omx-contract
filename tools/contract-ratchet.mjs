@@ -33,7 +33,7 @@
 //       PRE, POST    a `PRE:` and a `POST:` line in it (the long forms are the same words);
 //       checked PRE  any PRE but `PRE: none` is checked in the definition's body by an assertion: `assert(`, or a macro
 //                    or function whose name has a PRE, POST, ASSERT, REQUIRE or INVARIANT word (omx-contract's
-//                    OMXC_PRE / OMXC_RT_PRE of <omxcontract/omx_check.h>, omx-dsp's OMX_PRE, ...), or one matching
+//                    OMXC_PRE / OMXC_RT_PRE of <omx_check.h>, omx-dsp's OMX_PRE, ...), or one matching
 //                    --check. A real-time function checks with OMXC_RT_PRE, compiled out of a release (NDEBUG) build, so
 //                    the audio thread does no extra work there.
 //     A prototype with no definition in the repository (an inline elsewhere, a callback type) is judged on its docs only.

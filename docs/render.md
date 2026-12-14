@@ -48,7 +48,7 @@ and one section or more, in this order:
 | `codes` `{ comment, prefix }` | Every codes item: code `n` as `<prefix><N>`, a string literal, with its `doc`. |
 | `strings` `{ comment, prefix, table }` | Every sheet of strings (every field a string, none nested: the schema's `$defs.sheetValue`), as the X-macro `<table>(X)`, one `X(<prefix><F>, "<f>", "<value>")` per field in the sheet's order, `<prefix><F>` the very name the `numbers` section defines for the field (`F` its `constCase`: `dbPerOct` is `DB_PER_OCT`) and the value quoted (a standard unit id carries `-`). `prefix` is the `numbers.prefix` of a sibling header of the package, so the first argument is a define that header renders; this header does not include it. It refuses by name, naming the header, the item and the field, a field the sibling sheet does not name (a field its `omit` leaves out included) and a value that is no `const` of `PARAM_UNITS` (a key such as `db`, a symbol such as `%`), and a read that lacks the sibling header or `PARAM_UNITS`. A field of the sibling with no row is not refused here: that is the owner's map check ([units.md](units.md), question 21). The section reads those two items read-only, beside its own file's ([units.md](units.md), the render shape). omx-clap's `omx_param_unit_ids.h` (`OMX_PARAM_UNIT_IDS(X)`, the CLAP unit code to the standard id) is its first header; test/fixtures/package-strings is the fixture, test/golden/strings its golden. In a domain, whose one root `x-render` is the render block of the root's `x-file` (the units sheet's), the strings header takes `scope: package` to reach the string sheet in its own `x-file`; the units header keeps the default scope and meets no string. The scope names no item: every string sheet of the package joins the table, so a package that ships a strings header this way holds one string sheet (omx-clap's map check holds it to that). |
 | `scalars` `{ comment }` | Every number spelled `OMX_<macro>` as `omx_contract.h` spells it, sorted by macro. |
-| `limits` `{ comment? }` | Every section of `omx_contract.h`, the same defines under the same comments: the tables, scalars, lists, sets and readouts. With `scope: package` this is an owner's whole header (omx-dsp's `omxdsp/omxdsp_definitions.h`). |
+| `limits` `{ comment? }` | Every section of `omx_contract.h`, the same defines under the same comments: the tables, scalars, lists, sets and readouts. With `scope: package` this is an owner's whole header (omx-dsp's `omx-dsp/definitions.h`). |
 
 A words item's X-macro in `omx_vocabulary.h` is `OMX_<ITEM>(X)`, except for a name a released sheet header defines: the renderer holds that list (`RELEASED_SHEET_TABLES`, today `OMX_PARAM_UNITS`, the code sheet's table in omx-clap's `omx_param_units.h`), and such an item's X-macro is `OMX_<ITEM>_WORDS(X)`, so `PARAM_UNITS` is `OMX_PARAM_UNITS_WORDS(X)`. The list is fixed, not read from the renders present: the sheet and its header moved to omx-clap (V23d), and the name stays the same there (omx-contract#151). A words item has no slot to name its macro; the list is the rule.
 
@@ -79,7 +79,7 @@ between packages byte for byte and its C names do not change. A code is `OMX_` a
 its key; a word is `OMX_<ITEM>_<NAME>`, each words item with its `_COUNT` and `_INIT`. The c target writes
 `<stem>_vocabulary.h` (guard `<STEM>_VOCABULARY_H`), the ts target `<stem>-vocabulary.js` and `.d.ts` (each item
 exported under its name, and `<ITEM>_WORDS`), at the top of `--out`. The stem is the package's name, `omx` for
-omx-contract: `render --target c --package omx-contract --out include/omxcontract` is `omx_vocabulary.h` byte for byte,
+omx-contract: `render --target c --package omx-contract --out include` is `omx_vocabulary.h` byte for byte,
 and omx-clap-core's is `omx_clap_vocabulary.h`, guard `OMX_CLAP_VOCABULARY_H`, so the two include together.
 A package with no such item renders no vocabulary file.
 
@@ -99,7 +99,7 @@ the devel wave 2026-11-24). The id stays the wire word.
 
 A domain (docs/contract-dir.md, "Domains") renders ONE file, its codes header, and nothing else (docs/runtime-data.md:
 its data is read at run time). `render --target c --package <domain>` writes `<domain>_codes.h`, guard
-`OMX_<DOMAIN>_CODES_H`, installed as `<includedir>/omxdomain/<domain>_codes.h`; `<DOMAIN>` is the domain's name in
+`OMX_<DOMAIN>_CODES_H`, installed as `<includedir>/omx-panel/<domain>_codes.h`; `<DOMAIN>` is the domain's name in
 upper snake case, a `/` an `_` (`dsp/kernels`: `dsp_kernels_codes.h`). It holds the items marked `"x-c-codes": true`
 (docs/contract-dir.md), the whole item, and no other. `<ITEM>` is the item's name in upper snake case, and every item
 name of a domain starts with the domain's (`DSP_KERNELS_...` in `dsp/kernels`), so the domain is never spelled twice:
@@ -111,7 +111,7 @@ name of a domain starts with the domain's (`DSP_KERNELS_...` in `dsp/kernels`), 
   `OMX_<ITEM>(X)`, one `X(OMX_<ITEM>_<WORD>, <WORD>)` per word in declared order.
 
 For example, the domain `panel`, its item `PANEL_FAMILIES` marked `"x-c-codes": true`, and its word `utility` with
-`x-code` 12 give `#define OMX_PANEL_FAMILIES_UTILITY 12u` in `omxdomain/panel_codes.h`.
+`x-code` 12 give `#define OMX_PANEL_FAMILIES_UTILITY 12u` in `omx-panel/codes.h`.
 
 Nothing else: no `_INIT`, no `_TEXT_EN`, no `_ARGS_*`, no word string, no description, no X-macro without
 `x-c-xmacro`, and no ts or python target. An item without `x-c-codes` renders nothing; a domain with no marked item
@@ -219,11 +219,11 @@ its `verbs` items as `<stem>_host_verbs.h` (guard `<STEM>_HOST_VERBS_H`), omx-cl
 A verb is `OMX_VERB_<VERB>` and `OMX_VERB_<VERB>_FMT`, spelled alike in every header, so the whole read's header and a
 package's include together; the table is `<stem>_host_verbs()`. A package that declares no verb renders no verbs file.
 
-The render of a whole read (no `--package`) writes `omxcontract/omx_contract.h` and, beside it as
+The render of a whole read (no `--package`) writes `omx_contract.h` and, beside it as
 `omxcontract/<header>`, every declared header that spells no `OMX_` name (no `scalars`, no `limits`): the layout
-omx-contract 2.14.0 installed. Beside them it writes `omxcontract/omx_vocabulary.h`, and the json render
+omx-contract 2.14.0 installed. Beside them it writes `omx_vocabulary.h`, and the json render
 `omx-vocabulary.schema.json`, from every codes and words item of a file with no render word (docs/data-layout.md), and
-`omxcontract/omx_host_verbs.h` when the read declares a verb. An owner's items are items like any other, so their `OMX_` defines are in
+`omx_host_verbs.h` when the read declares a verb. An owner's items are items like any other, so their `OMX_` defines are in
 omx_contract.h of a whole read once, not a second time. A define of a package header whose value names another
 package's (a readout's `OMX_PARAM_SCALES_*` scale) needs that package's header included first.
 

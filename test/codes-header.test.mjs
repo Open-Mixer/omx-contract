@@ -9,7 +9,7 @@ import { test } from 'node:test';
 import { renderCodesHeader } from '../render/codes.mjs';
 import { ROOT, contractCodesDoc } from './helpers.mjs';
 
-const header = readFileSync(join(ROOT, 'include/omxcontract/omx_contract_codes.h'), 'utf8');
+const header = readFileSync(join(ROOT, 'include/omx_contract_codes.h'), 'utf8');
 const codes = Object.values(contractCodesDoc().CONTRACT_CODES.codes).map((c) => c.code);
 const rows = [...header.matchAll(/^ {2}X\((\w+), (\d+), "([^"]+)"\)/gm)].map((m) => ({ name: m[1], value: Number(m[2]), code: m[3] }));
 

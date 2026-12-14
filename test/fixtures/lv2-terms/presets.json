@@ -12,15 +12,15 @@
         "uri": "http://lv2plug.in/ns/ext/presets#Bank",
         "kind": "class",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "Preset": {
         "uri": "http://lv2plug.in/ns/ext/presets#Preset",
         "kind": "class",
         "status": "used",
         "by": [
-          "omx-clap-core:lv2/core/lv2_core.h",
-          "plugin-qualify:tools/lv2_presets.py"
+          "omx-clap:lv2/core/lv2_core.h",
+          "plugin-qualification:tools/lv2_presets.py"
         ]
       },
       "bank": {
@@ -35,21 +35,21 @@
         "uri": "http://lv2plug.in/ns/ext/presets#preset",
         "kind": "property",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "presets.lv2": {
         "uri": "http://lv2plug.in/ns/ext/presets",
         "kind": "specification",
         "status": "used",
         "by": [
-          "plugin-qualify:tools/lv2_presets.py"
+          "plugin-qualification:tools/lv2_presets.py"
         ]
       },
       "value": {
         "uri": "http://lv2plug.in/ns/ext/presets#value",
         "kind": "property",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       }
     }
   }

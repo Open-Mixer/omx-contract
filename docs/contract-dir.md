@@ -64,7 +64,7 @@ OpenAPI 3.1 document is (which is JSON Schema 2020-12, the format of our shapes,
   - `group` is `x-group` on its `oneOf` entry: the `const` of a word of the words schema its item's `x-groups` names.
     The loader answers it with `omx_domain_word_group()` (3.21.0, behaviour-core decision 4): the group word as
     written, NULL for a word with none. `omx_domain_word_info` is unchanged, so the addition is one exported symbol
-    and libomx-domain's SONAME stays `libomx-domain.so.0`.
+    and libomx-contract-domain's SONAME stays `libomx-contract-domain.so.0`.
   - `groups` of the classic item is its own words schema in the SAME domain document: the item names it as
     `"x-groups": "<SchemaName>"`, and the schema is read as any words item. Two domains never share a group schema.
   - `from` (the format terms a word is taken from) is `x-from`, one `{ "$ref", "x-term" }` per term: the `$ref` is the
@@ -102,7 +102,7 @@ OpenAPI 3.1 document is (which is JSON Schema 2020-12, the format of our shapes,
     `contract.d`) is left to `validate`, rule `word-from`, as before, which refuses a word or term that does not
     exist; but an item of the read is never taken for it: when another package of the read declares the item, the
     reference is refused by name (`contract.ref.undeclared`, naming the package that declares it).
-    The runtime readers (libomx-domain, `openDomainAt`) open one domain and neither read nor resolve `x-from`; the
+    The runtime readers (libomx-contract-domain, `openDomainAt`) open one domain and neither read nor resolve `x-from`; the
     conformance suite holds both to opening such a word, and the build to each refusal.
 - A word's `description` is optional, as a word's `doc` is in the classic layout: a word with none renders no comment.
 - **Per-entry doc and source links (omx-contract#215, the lane's ruling of 2026-11-24).** A domain carries what a
@@ -124,7 +124,7 @@ OpenAPI 3.1 document is (which is JSON Schema 2020-12, the format of our shapes,
   - Not covered: a sheet or a scalar is not in the installed read (it is rebuilt by `render --with-domain` and read at
     run time), so its `x-source` reaches `links` through `--with-domain` only. A per-word source has no domain form,
     as it has no classic one.
-  - The move, as proved on omx-clap's HOSTING_*_CODES (19 items, omx-clap-core#136 at 0ab8db1, fedora:45): the items
+  - The move, as proved on omx-clap's HOSTING_*_CODES (19 items, omx-clap#136 at 0ab8db1, fedora:45): the items
     leave data/ and the domain is their source; each item keeps its `x-file` and the codes header's block of the old
     file's `render` word becomes the domain's `x-render`, with a root `x-file` of its own (one source per file: an item
     the prefix rule keeps out of the domain, as HOSTED_STAGE_LIMITS, stays in the old file with the rest of its render
@@ -221,7 +221,7 @@ OpenAPI 3.1 document is (which is JSON Schema 2020-12, the format of our shapes,
   written in, `MAJOR.MINOR` of the schema's `x-omx-schema-version` (`"0.23"`), as OpenAPI's top-level
   `openapi: "3.1.0"` names the format beside `info.version`. With no schema-major level in the path, it is the one place
   a domain document states its format: every reader (`validate`, the read of a contract directory, `openDomainAt`, the
-  C loader libomx-domain) and `install-contract-dir.sh --domain` refuse by name a document without it or not
+  C loader libomx-contract-domain) and `install-contract-dir.sh --domain` refuse by name a document without it or not
   `MAJOR.MINOR` (`contract.manifest.invalid`), and one whose MAJOR is not the reader's (`contract.schema.major`); a
   MINOR above the reader's is read, as a minor adds and never narrows. It is the format's version, never the domain's.
 - `info.version` is the DOMAIN's own semver, the one a consumer's floor is compared to (OpenAPI's `info.version`), never
@@ -400,7 +400,7 @@ A link may also carry its own `at`, `{ "link": "<link>", "at": "<package>@<versi
 the definition's `source.from` and no second record is kept. A `from` map's field may carry one too.
 
 A link is `<path>#<symbol>[.<field>|[<key>]]...`, the path relative to the owner's root:
-`include/omxdsp/omx_eq_design.h#OMX_EQ_LOWPASS_HANDOVER_Q_PEAK`, `include/omxdsp/omx_eq_design.h#enum omx_eq_kind`,
+`include/omx-dsp/eq_design.h#OMX_EQ_LOWPASS_HANDOVER_Q_PEAK`, `include/omx-dsp/eq_design.h#enum omx_eq_kind`,
 `src/omx_hrp_correct.c#omx_hrp_correct_plan`. A table control's link sits on its table, since the field is no item
 of its own.
 
@@ -484,7 +484,7 @@ and installing it; omx-contract changes for none of it.
 this way (track_info, remote_pages, param_info, chain) with the refusals they answer.
 
 A verb has one owner: one word declared twice, by one package or two, is refused. The renders carry every verb of the
-read: the C render writes `omxcontract/omx_host_verbs.h` (and `render --package` the package's own,
+read: the C render writes `omx_host_verbs.h` (and `render --package` the package's own,
 `<stem>_host_verbs.h`, docs/render.md) with `OMX_VERB_<VERB>` (the word), `OMX_VERB_<VERB>_FMT` (the format),
 `OMX_VERB_<VERB>_REPLY`, `OMX_VERB_<VERB>_CODES_INIT` (the refusals' `resp`, in order) and the table
 `<stem>_host_verbs()`, with `<stem>_host_verb_find()` and `<stem>_host_verb_level()`, which a host reads at run time; the ts

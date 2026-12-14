@@ -13,7 +13,7 @@
         "kind": "feature",
         "status": "used",
         "by": [
-          "plugin-qualify:src/hosting-suitability.ts"
+          "plugin-qualification:src/hosting-suitability.ts"
         ]
       }
     }

@@ -12,29 +12,29 @@
         "uri": "http://lv2plug.in/ns/ext/resize-port#asLargeAs",
         "kind": "property",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "minimumSize": {
         "uri": "http://lv2plug.in/ns/ext/resize-port#minimumSize",
         "kind": "property",
         "status": "used",
         "by": [
-          "omx-clap-core:lv2/core/lv2_world.c",
-          "omx-clap-core:lv2/core/lv2_instance.c",
-          "omx-clap-core:lv2/core/lv2_core.h"
+          "omx-clap:lv2/core/lv2_world.c",
+          "omx-clap:lv2/core/lv2_instance.c",
+          "omx-clap:lv2/core/lv2_core.h"
         ]
       },
       "resize": {
         "uri": "http://lv2plug.in/ns/ext/resize-port#resize",
         "kind": "feature",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "resize-port.lv2": {
         "uri": "http://lv2plug.in/ns/ext/resize-port",
         "kind": "specification",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       }
     }
   }

@@ -93,7 +93,7 @@ test('release: release.yml builds every RPM the spec declares and every DEB the 
   const names = (job) => /binary-names: (.+)$/m.exec(read('.github/workflows/release.yml').split(`\n  ${job}:\n`)[1])[1].trim().split(/\s+/).sort();
   assert.deepEqual(names('deb'), debs.sort(), 'the release builds every DEB the control declares');
   const packs = JSON.parse(read('share/omx-contract/languages.json')).languages.map((l) => `omx-contract-langpack-${l}`);
-  assert.deepEqual(names('rpm'), ['libomx-domain', 'libomx-domain-devel', 'omx-contract', 'omx-contract-data', 'omx-contract-devel', 'python3-omx-contract', ...packs].sort(), 'the release builds every RPM the spec declares');
+  assert.deepEqual(names('rpm'), ['libomx-contract-domain', 'libomx-contract-domain-devel', 'omx-contract', 'omx-contract-data', 'omx-contract-devel', 'python3-omx-contract', ...packs].sort(), 'the release builds every RPM the spec declares');
 });
 
 // What the packages list, `make install` must put there: the deb's *.install is read against the staged tree (a file

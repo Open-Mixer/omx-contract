@@ -1,4 +1,4 @@
-libomx-domain.so.0 libomx-domain0 #MINVER#
+libomx-contract-domain.so.0 libomx-contract-domain0 #MINVER#
  OMX_DOMAIN_0@OMX_DOMAIN_0 3.20.0~
  omx_domain_close@OMX_DOMAIN_0 3.20.0~
  omx_domain_code@OMX_DOMAIN_0 3.20.0~

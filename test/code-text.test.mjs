@@ -97,13 +97,13 @@ test('the C vocabulary header, the vocabulary schema and an owner header carry t
     d['data/zz-words.json'] = { $schema: '../schema/omx-contract.schema.json', ZZ_CODES: { kind: 'codes', doc: 'd', codes: { gone: { code: 'hosting.zz.gone', text: { en: 'Gone: {what}' }, args: ['what'] }, bare: { code: 'hosting.zz.bare' } } } };
   });
   const r = resolvedOf(t);
-  const h = renderC(r).find((f) => f.path === 'omxcontract/omx_vocabulary.h').text;
+  const h = renderC(r).find((f) => f.path === 'omx_vocabulary.h').text;
   assert.match(h, /^#define OMX_HOSTING_ZZ_GONE_TEXT_EN "Gone: \{what\}"$/m);
   assert.doesNotMatch(h, /_TEXT_CA/, 'no translation in a header');
   assert.match(h, /^#define OMX_HOSTING_ZZ_GONE_ARGS_INIT \{ "what" \}$/m);
   assert.doesNotMatch(h, /ZZ_BARE_TEXT/, 'a code with no text gains nothing');
   const schema = JSON.parse(renderJson(r, '0.0.0').find((f) => f.path === 'omx-vocabulary.schema.json').text);
   assert.deepEqual(schema.$defs.ZZ_CODES['x-omx-texts'], { 'hosting.zz.gone': { text: { en: 'Gone: {what}' }, args: ['what'] } });
-  const own = renderC(resolvedOf(texts((d) => { withText(d); }))).find((f) => f.path === 'omxcontract/clap_host_limits.h').text;
+  const own = renderC(resolvedOf(texts((d) => { withText(d); }))).find((f) => f.path === 'clap_host_limits.h').text;
   assert.match(own, /_TEXT_EN "No contract directory at \{path\}"/);
 });

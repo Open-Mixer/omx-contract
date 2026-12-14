@@ -351,6 +351,8 @@ export function planMigration(root: string, table: NamingTable, m: NamingModule)
   const headerOld = new Map<string, string>(); // an old include spelling (slashless too) -> the new include path, every module's
   for (const mod of table.modules) for (const h of mod.migrate?.headers ?? []) { const is = isOf(h); if (is !== undefined) for (const w of wasOf(h)) headerOld.set(w, is); }
 
+  // what a path built in pieces may name: an old include spelling with a directory, a path the own tree moves
+  const pieceOld = [...[...headerOld.keys()].filter((w) => w.includes('/')), ...moves.keys()].sort((a, b) => b.length - a.length);
   // the global pass: include spellings with a directory, the own tree's moved paths, directories, words
   const lits: Lit[] = [];
   const L = '(?<![A-Za-z0-9_.-])', R = '(?![A-Za-z0-9_])';
@@ -382,6 +384,8 @@ export function planMigration(root: string, table: NamingTable, m: NamingModule)
     if (!r) continue;
     for (const f of table.forges ?? []) lits.push({ was: `${f}/${r.was}`, is: `${f}/${r.is}`, kind: 'repo', left: L, right: '(?![A-Za-z0-9_-]|\\.(?!git\\b)[A-Za-z0-9])' });
     lits.push({ was: r.was, is: r.is, kind: 'repo', left: L, right: '(?=#[0-9])' });
+    // and before a path in it: <repo>:<path> (omx-clap-core:lv2/core/lv2_core.h), never followed by prose
+    lits.push({ was: r.was, is: r.is, kind: 'repo', left: L, right: '(?=:[A-Za-z0-9_.-]+/)' });
   }
   // a tool renamed: its package and its command, the one word, a debhelper option's (-p<pkg>, -N<pkg>) too
   for (const mod of table.modules) for (const x of mod.migrate?.tools ?? []) lits.push({ was: x.was, is: x.is, kind: 'tool', left: PKG_LEFT, right: '(?![A-Za-z0-9_]|-[A-Za-z0-9])' });
@@ -517,14 +521,33 @@ export function planMigration(root: string, table: NamingTable, m: NamingModule)
         const pk = /^(\s*(?:%dir\s+)?)((?:\/?usr\/include|%\{_includedir\})\/)(\S+?)\/?\s*$/.exec(line);
         if (pk && !dirRows.has(pk[3])) {
           const one = headerOld.get(pk[3]);
-          // the headers it held, at any depth: the tree's own module's when it renames any, else every module's
+          // the headers it held, at any depth: the tree's own module's when it renames any (with the headers no row moves,
+          // by the names they kept), else every module's
           const heldOf = (rows: [string, string][]) => [...new Set(rows.filter(([w]) => w.startsWith(`${pk[3]}/`)).map(([, is]) => is))].sort();
           const ownOld = (own.headers ?? []).flatMap((h) => { const is = isOf(h); return is === undefined ? [] : wasOf(h).map((w): [string, string] => [w, is]); });
-          const held = one === undefined && !pk[1].includes('%dir') ? (heldOf(ownOld).length ? heldOf(ownOld) : heldOf([...headerOld])) : [];
+          const kept: [string, string][] = heldOf(ownOld).length ? files.filter((f) => f.endsWith('.h') && installable(f) && !moves.has(f)).flatMap((f) => { const inc = includePathOf(f); return inc === undefined ? [] : [[inc, inc] as [string, string]]; }) : [];
+          const held = one === undefined && !pk[1].includes('%dir') ? (heldOf(ownOld).length ? heldOf([...ownOld, ...kept]) : heldOf([...headerOld])) : [];
           if (one !== undefined) line = `${pk[1]}${pk[2]}${one}`;
           // a directory whose headers all stay under it is installed whole, as it was (its subdirectories with it)
           else if (held.length && !held.every((is) => is.startsWith(`${pk[3]}/`))) line = held.map((is) => `${pk[1]}${pk[2]}${is}`).join('\n');
           if (line !== before) changes.push({ file: at, kind: 'include', detail: `${pk[2]}${pk[3]} -> ${one ?? held.join(', ')}` });
+        }
+      }
+      // a path built in pieces (os.path.join(ROOT, "include", "omxdsp", "x.h")) is never edited piece by piece: when the
+      // pieces joined name an old spelling it is named for hand work
+      if (starts !== undefined) {
+        for (const call of line.matchAll(/\bjoin\(([^()]*)\)/g)) {
+          const runs: string[][] = [[]];
+          for (const arg of call[1].split(',')) {
+            const lit = /^\s*(['"])([^'"]*)\1\s*$/.exec(arg);
+            if (lit) runs[runs.length - 1].push(lit[2]);
+            else if (runs[runs.length - 1].length) runs.push([]);
+          }
+          for (const run of runs.filter((r) => r.length > 1)) {
+            const joined = run.join('/');
+            const old = pieceOld.find((w) => new RegExp(`(?<![A-Za-z0-9_.-])${esc(w)}(?![A-Za-z0-9_])`).test(joined));
+            if (old !== undefined) changes.push({ file: at, kind: 'hand', detail: `${joined}: a path built in pieces names ${old}, left for hand work` });
+          }
         }
       }
       // 2. the global pass: one alternation, so nothing written is read again

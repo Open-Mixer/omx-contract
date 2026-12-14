@@ -187,7 +187,11 @@ is listed as `hand`, by `--check` and by a run alike, and is no rename left. A q
 is found on the include path, so it is renamed as an angle include is; a whole include directory in a packaging line
 stays whole when every header it held stays under it; a path segment (`../libdiginet`) is never a pkg-config name, and
 a shell list named for pc files (`for pc in ...`) is one. A subpackage renamed to the spec's Name (`omx-clap-libs` ->
-`omx-clap`) becomes its main package: its tags join the preamble and its sections lose `-n`.
+`omx-clap`) becomes its main package: its tags join the preamble and its sections lose `-n`. A path built in pieces
+(`os.path.join(ROOT, "include", "plugin-hostd", "protocol.h")`) is never edited piece by piece: when the pieces joined
+name an old spelling it is listed as `hand`. A repository named before a path in it (`omx-clap-core:lv2/core/x.h`)
+follows its row. A whole include directory whose headers move out of it is listed header by header, the headers no
+row moves by the names they kept.
 
 Dry run, 2026-12-01, over each repository's `origin/devel` (`--check`, the renames it would make), and over the base
 each `lane/naming-standard` branch was cut from, migrated and compared with that branch: after the migration every

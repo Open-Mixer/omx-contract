@@ -1812,217 +1812,217 @@
             "ui:CocoaUI": {
               "term": "LV2_UI_TERMS#CocoaUI",
               "dropped": {
-                "ruling": "LV2_UI_TERMS#CocoaUI out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap#180)."
+                "ruling": "LV2_UI_TERMS#CocoaUI out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap-core#180)."
               }
             },
             "ui:Gtk3UI": {
               "term": "LV2_UI_TERMS#Gtk3UI",
               "dropped": {
-                "ruling": "LV2_UI_TERMS#Gtk3UI out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap#180)."
+                "ruling": "LV2_UI_TERMS#Gtk3UI out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap-core#180)."
               }
             },
             "ui:GtkUI": {
               "term": "LV2_UI_TERMS#GtkUI",
               "dropped": {
-                "ruling": "LV2_UI_TERMS#GtkUI out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap#180)."
+                "ruling": "LV2_UI_TERMS#GtkUI out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap-core#180)."
               }
             },
             "ui:PortNotification": {
               "term": "LV2_UI_TERMS#PortNotification",
               "dropped": {
-                "ruling": "LV2_UI_TERMS#PortNotification out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap#180)."
+                "ruling": "LV2_UI_TERMS#PortNotification out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap-core#180)."
               }
             },
             "ui:PortProtocol": {
               "term": "LV2_UI_TERMS#PortProtocol",
               "dropped": {
-                "ruling": "LV2_UI_TERMS#PortProtocol out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap#180)."
+                "ruling": "LV2_UI_TERMS#PortProtocol out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap-core#180)."
               }
             },
             "ui:Qt4UI": {
               "term": "LV2_UI_TERMS#Qt4UI",
               "dropped": {
-                "ruling": "LV2_UI_TERMS#Qt4UI out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap#180)."
+                "ruling": "LV2_UI_TERMS#Qt4UI out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap-core#180)."
               }
             },
             "ui:Qt5UI": {
               "term": "LV2_UI_TERMS#Qt5UI",
               "dropped": {
-                "ruling": "LV2_UI_TERMS#Qt5UI out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap#180)."
+                "ruling": "LV2_UI_TERMS#Qt5UI out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap-core#180)."
               }
             },
             "ui:UI": {
               "term": "LV2_UI_TERMS#UI",
               "dropped": {
-                "ruling": "LV2_UI_TERMS#UI out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap#180)."
+                "ruling": "LV2_UI_TERMS#UI out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap-core#180)."
               }
             },
             "ui:WindowsUI": {
               "term": "LV2_UI_TERMS#WindowsUI",
               "dropped": {
-                "ruling": "LV2_UI_TERMS#WindowsUI out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap#180)."
+                "ruling": "LV2_UI_TERMS#WindowsUI out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap-core#180)."
               }
             },
             "ui:X11UI": {
               "term": "LV2_UI_TERMS#X11UI",
               "dropped": {
-                "ruling": "LV2_UI_TERMS#X11UI out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap#180)."
+                "ruling": "LV2_UI_TERMS#X11UI out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap-core#180)."
               }
             },
             "ui:backgroundColor": {
               "term": "LV2_UI_TERMS#backgroundColor",
               "dropped": {
-                "ruling": "LV2_UI_TERMS#backgroundColor out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap#180)."
+                "ruling": "LV2_UI_TERMS#backgroundColor out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap-core#180)."
               }
             },
             "ui:binary": {
               "term": "LV2_UI_TERMS#binary",
               "dropped": {
-                "ruling": "LV2_UI_TERMS#binary out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap#180)."
+                "ruling": "LV2_UI_TERMS#binary out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap-core#180)."
               }
             },
             "ui:fixedSize": {
               "term": "LV2_UI_TERMS#fixedSize",
               "dropped": {
-                "ruling": "LV2_UI_TERMS#fixedSize out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap#180)."
+                "ruling": "LV2_UI_TERMS#fixedSize out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap-core#180)."
               }
             },
             "ui:floatProtocol": {
               "term": "LV2_UI_TERMS#floatProtocol",
               "dropped": {
-                "ruling": "LV2_UI_TERMS#floatProtocol out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap#180)."
+                "ruling": "LV2_UI_TERMS#floatProtocol out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap-core#180)."
               }
             },
             "ui:foregroundColor": {
               "term": "LV2_UI_TERMS#foregroundColor",
               "dropped": {
-                "ruling": "LV2_UI_TERMS#foregroundColor out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap#180)."
+                "ruling": "LV2_UI_TERMS#foregroundColor out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap-core#180)."
               }
             },
             "ui:idleInterface": {
               "term": "LV2_UI_TERMS#idleInterface",
               "dropped": {
-                "ruling": "LV2_UI_TERMS#idleInterface out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap#180)."
+                "ruling": "LV2_UI_TERMS#idleInterface out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap-core#180)."
               }
             },
             "ui:makeSONameResident": {
               "term": "LV2_UI_TERMS#makeSONameResident",
               "dropped": {
-                "ruling": "LV2_UI_TERMS#makeSONameResident out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap#180)."
+                "ruling": "LV2_UI_TERMS#makeSONameResident out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap-core#180)."
               }
             },
             "ui:noUserResize": {
               "term": "LV2_UI_TERMS#noUserResize",
               "dropped": {
-                "ruling": "LV2_UI_TERMS#noUserResize out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap#180)."
+                "ruling": "LV2_UI_TERMS#noUserResize out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap-core#180)."
               }
             },
             "ui:notifyType": {
               "term": "LV2_UI_TERMS#notifyType",
               "dropped": {
-                "ruling": "LV2_UI_TERMS#notifyType out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap#180)."
+                "ruling": "LV2_UI_TERMS#notifyType out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap-core#180)."
               }
             },
             "ui:parent": {
               "term": "LV2_UI_TERMS#parent",
               "dropped": {
-                "ruling": "LV2_UI_TERMS#parent out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap#180)."
+                "ruling": "LV2_UI_TERMS#parent out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap-core#180)."
               }
             },
             "ui:peakProtocol": {
               "term": "LV2_UI_TERMS#peakProtocol",
               "dropped": {
-                "ruling": "LV2_UI_TERMS#peakProtocol out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap#180)."
+                "ruling": "LV2_UI_TERMS#peakProtocol out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap-core#180)."
               }
             },
             "ui:plugin": {
               "term": "LV2_UI_TERMS#plugin",
               "dropped": {
-                "ruling": "LV2_UI_TERMS#plugin out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap#180)."
+                "ruling": "LV2_UI_TERMS#plugin out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap-core#180)."
               }
             },
             "ui:portIndex": {
               "term": "LV2_UI_TERMS#portIndex",
               "dropped": {
-                "ruling": "LV2_UI_TERMS#portIndex out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap#180)."
+                "ruling": "LV2_UI_TERMS#portIndex out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap-core#180)."
               }
             },
             "ui:portMap": {
               "term": "LV2_UI_TERMS#portMap",
               "dropped": {
-                "ruling": "LV2_UI_TERMS#portMap out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap#180)."
+                "ruling": "LV2_UI_TERMS#portMap out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap-core#180)."
               }
             },
             "ui:portNotification": {
               "term": "LV2_UI_TERMS#portNotification",
               "dropped": {
-                "ruling": "LV2_UI_TERMS#portNotification out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap#180)."
+                "ruling": "LV2_UI_TERMS#portNotification out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap-core#180)."
               }
             },
             "ui:portSubscribe": {
               "term": "LV2_UI_TERMS#portSubscribe",
               "dropped": {
-                "ruling": "LV2_UI_TERMS#portSubscribe out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap#180)."
+                "ruling": "LV2_UI_TERMS#portSubscribe out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap-core#180)."
               }
             },
             "ui:protocol": {
               "term": "LV2_UI_TERMS#protocol",
               "dropped": {
-                "ruling": "LV2_UI_TERMS#protocol out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap#180)."
+                "ruling": "LV2_UI_TERMS#protocol out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap-core#180)."
               }
             },
             "ui:requestValue": {
               "term": "LV2_UI_TERMS#requestValue",
               "dropped": {
-                "ruling": "LV2_UI_TERMS#requestValue out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap#180)."
+                "ruling": "LV2_UI_TERMS#requestValue out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap-core#180)."
               }
             },
             "ui:resize": {
               "term": "LV2_UI_TERMS#resize",
               "dropped": {
-                "ruling": "LV2_UI_TERMS#resize out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap#180)."
+                "ruling": "LV2_UI_TERMS#resize out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap-core#180)."
               }
             },
             "ui:scaleFactor": {
               "term": "LV2_UI_TERMS#scaleFactor",
               "dropped": {
-                "ruling": "LV2_UI_TERMS#scaleFactor out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap#180)."
+                "ruling": "LV2_UI_TERMS#scaleFactor out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap-core#180)."
               }
             },
             "ui:showInterface": {
               "term": "LV2_UI_TERMS#showInterface",
               "dropped": {
-                "ruling": "LV2_UI_TERMS#showInterface out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap#180)."
+                "ruling": "LV2_UI_TERMS#showInterface out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap-core#180)."
               }
             },
             "ui:touch": {
               "term": "LV2_UI_TERMS#touch",
               "dropped": {
-                "ruling": "LV2_UI_TERMS#touch out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap#180)."
+                "ruling": "LV2_UI_TERMS#touch out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap-core#180)."
               }
             },
             "ui:ui": {
               "term": "LV2_UI_TERMS#ui",
               "dropped": {
-                "ruling": "LV2_UI_TERMS#ui out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap#180)."
+                "ruling": "LV2_UI_TERMS#ui out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap-core#180)."
               }
             },
             "ui:ui.lv2": {
               "term": "LV2_UI_TERMS#ui.lv2",
               "dropped": {
-                "ruling": "LV2_UI_TERMS#ui.lv2 out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap#180)."
+                "ruling": "LV2_UI_TERMS#ui.lv2 out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap-core#180)."
               }
             },
             "ui:updateRate": {
               "term": "LV2_UI_TERMS#updateRate",
               "dropped": {
-                "ruling": "LV2_UI_TERMS#updateRate out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap#180)."
+                "ruling": "LV2_UI_TERMS#updateRate out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap-core#180)."
               }
             },
             "ui:windowTitle": {
               "term": "LV2_UI_TERMS#windowTitle",
               "dropped": {
-                "ruling": "LV2_UI_TERMS#windowTitle out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap#180)."
+                "ruling": "LV2_UI_TERMS#windowTitle out-of-scope: The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap-core#180)."
               }
             },
             "units:Conversion": {

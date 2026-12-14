@@ -14,8 +14,8 @@
         "kind": "extension",
         "status": "used",
         "by": [
-          "omx-clap-core:src/clap_host.c",
-          "plugin-qualify:native/clap-qualify.c"
+          "omx-clap:src/clap_host.c",
+          "plugin-qualification:native/clap-qualify.c"
         ]
       },
       "track-info/1": {
@@ -24,7 +24,7 @@
         "kind": "extension",
         "status": "used",
         "by": [
-          "omx-clap-core:src/clap_host.c",
+          "omx-clap:src/clap_host.c",
           "omx-plugins:tools/clap-ext-probe.c",
           "omx-plugins:plugins/omx-tremolo/omx_tremolo_clap.c"
         ]
@@ -33,14 +33,14 @@
         "id": "CLAP_TRACK_INFO_HAS_AUDIO_CHANNEL",
         "kind": "flag",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#196"
+        "issue": "FreeMixer/omx-clap#196"
       },
       "trackInfoHasTrackColor": {
         "id": "CLAP_TRACK_INFO_HAS_TRACK_COLOR",
         "kind": "flag",
         "status": "used",
         "by": [
-          "omx-clap-core:src/clap_host.c"
+          "omx-clap:src/clap_host.c"
         ]
       },
       "trackInfoHasTrackName": {
@@ -48,7 +48,7 @@
         "kind": "flag",
         "status": "used",
         "by": [
-          "omx-clap-core:src/clap_host.c"
+          "omx-clap:src/clap_host.c"
         ]
       },
       "trackInfoIsForBus": {
@@ -56,8 +56,8 @@
         "kind": "flag",
         "status": "used",
         "by": [
-          "omx-clap-core:src/effects.c",
-          "omx-clap-core:src/clap_host.c",
+          "omx-clap:src/effects.c",
+          "omx-clap:src/clap_host.c",
           "omx-plugins:tools/clap-ext-probe.c"
         ]
       },
@@ -66,8 +66,8 @@
         "kind": "flag",
         "status": "used",
         "by": [
-          "omx-clap-core:src/effects.c",
-          "omx-clap-core:src/clap_host.c",
+          "omx-clap:src/effects.c",
+          "omx-clap:src/clap_host.c",
           "omx-plugins:tools/clap-ext-probe.c"
         ]
       },
@@ -76,8 +76,8 @@
         "kind": "flag",
         "status": "used",
         "by": [
-          "omx-clap-core:src/effects.c",
-          "omx-clap-core:src/clap_host.c",
+          "omx-clap:src/effects.c",
+          "omx-clap:src/clap_host.c",
           "omx-plugins:tools/clap-ext-probe.c"
         ]
       }

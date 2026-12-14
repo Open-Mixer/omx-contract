@@ -12,13 +12,13 @@
         "uri": "http://lv2plug.in/ns/ext/dynmanifest#DynManifest",
         "kind": "class",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       },
       "dynmanifest.lv2": {
         "uri": "http://lv2plug.in/ns/ext/dynmanifest",
         "kind": "specification",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#94"
+        "issue": "FreeMixer/omx-clap#94"
       }
     }
   }

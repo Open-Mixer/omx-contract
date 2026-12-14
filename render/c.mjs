@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /**
- * The `c` target: `omxcontract/omx_contract.h`, and beside it the header each file's `render.c` word declares
+ * The `c` target: `omx_contract.h`, and beside it the header each file's `render.c` word declares
  * (docs/render.md); with a package named, only that package's declared headers, at their own paths. Every define of
  * omx_contract.h is spelled by the helpers of c/c-literals.mjs; the frame (banner, section
  * comments) is this file's. A plugin's parameter header is rendered by omx-plugins from its
@@ -18,6 +18,7 @@ import { renderCodesFile } from './codes.mjs';
 import { HINTS_HEADER, renderHintsHeader } from './hints.mjs';
 import { packageVocabularyC, renderVocabularyHeader } from './vocabulary.mjs';
 import { VERBS_HEADER, packageVerbsC, renderVerbsHeader, verbCNames } from './verbs.mjs';
+import { assertHeaderPath } from '../lib/naming.mjs';
 
 const defined = (text) => new Set([...text.matchAll(/^#define (OMX_\w+)/gm)].map((m) => m[1]));
 
@@ -188,13 +189,17 @@ export function limitsSections(resolved) {
   return sections.map(([body, comment]) => `${comment}\n${body}`).join('\n\n');
 }
 
-/** The limits header of the resolved data: omx-contract's own omx_contract.h. */
+/**
+ * The limits header of the resolved data: omx-contract's own omx_contract.h, guarded by its path, OMX_CONTRACT_H.
+ * PRE: none.
+ * POST: the header's text; `resolved` is not changed.
+ */
 export function renderLimitsHeader(resolved) {
   const d = doors(resolved);
   return `// SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
-#ifndef OMXCONTRACT_CONTRACT_H
-#define OMXCONTRACT_CONTRACT_H
+#ifndef OMX_CONTRACT_H
+#define OMX_CONTRACT_H
 #include <math.h>
 /*
  * GENERATED: DO NOT EDIT BY HAND.
@@ -211,7 +216,7 @@ export function renderLimitsHeader(resolved) {
 
 ${limitsSections(resolved)}
 
-#endif /* OMXCONTRACT_CONTRACT_H */
+#endif /* OMX_CONTRACT_H */
 ${d.STANDARD_SAMPLE_RATES ? ratesTail(d.STANDARD_SAMPLE_RATES) : ''}`;
 }
 
@@ -243,6 +248,9 @@ function stringsRead(resolved, pkg) {
  * `omx` when a section spells OMX_ names (scalars, limits), which omx_contract.h of a whole read holds already.
  * A header reads the items of the file that declares it, or with `scope: package` every item of its package. Those of
  * one package when `pkg` is given (a data directory's files are the package named).
+ * Each header's path follows the naming standard (docs/naming.md): under its owner's directory, no word repeated.
+ * PRE: none (a header declared twice, or off the naming standard, is an Error thrown).
+ * POST: one entry per declared header; `resolved` is not changed.
  * @throws naming both files: two files that declare one header.
  */
 export function ownerHeaders(resolved, { pkg, all = false } = {}) {
@@ -253,6 +261,8 @@ export function ownerHeaders(resolved, { pkg, all = false } = {}) {
     if (!Array.isArray(f.render.c) || (!all && f.pkg !== undefined && f.pkg !== pkg)) continue;
     for (const h of f.render.c) {
       if (seen.has(h.header)) throw new Error(`${f.rel} and ${seen.get(h.header)} both declare the header ${h.header}`);
+      // the module that installs it: the file's package, else the package rendered (a data directory read whole names none)
+      if ((f.pkg ?? pkg) !== undefined) try { assertHeaderPath(f.pkg ?? pkg, h.header); } catch (e) { throw new Error(`${f.rel}: ${e.message}`); }
       seen.set(h.header, f.rel);
       let items;
       if (h.scope === 'package') items = packageItems(resolved, f.pkg);
@@ -271,18 +281,20 @@ export function ownerHeaders(resolved, { pkg, all = false } = {}) {
 
 /**
  * Every file of the `c` target: `[{ path, text }]`, paths relative to the output directory. The whole data renders
- * omx_contract.h and, under `omxcontract/` beside it, every declared header that spells no OMX_ name (the
+ * omx_contract.h and, beside it at its own path, every declared header that spells no OMX_ name (the
  * layout omx-contract 2.14.0 installed), omx_vocabulary.h, the vocabulary's codes and words (render/vocabulary.mjs), and
  * omx_host_verbs.h when the read declares verbs (render/verbs.mjs); `{ pkg }` renders every header that package declares, each at its own path,
- * for the owner to commit, its vocabulary, `<stem>_vocabulary.h` (render/vocabulary.mjs), and its verbs, `<stem>_host_verbs.h`.
+ * for the owner to commit, its vocabulary, `<package>/vocabulary.h` (render/vocabulary.mjs), and its verbs, `<package>/host_verbs.h`.
+ * PRE: none.
+ * POST: every file of the target, paths relative to the output directory; `resolved` is not changed.
  */
 export function renderC(resolved, { pkg } = {}) {
   if (pkg !== undefined) return [...ownerHeaders(resolved, { pkg }).map(({ path, text }) => ({ path, text })), ...packageVocabularyC(resolved, pkg), ...packageVerbsC(resolved, pkg)];
-  const files = [{ path: 'omxcontract/omx_contract.h', text: renderLimitsHeader(resolved) }];
+  const files = [{ path: 'omx_contract.h', text: renderLimitsHeader(resolved) }];
   // a header of OMX_ names repeats lines of omx_contract.h, which the whole read holds once
-  for (const h of ownerHeaders(resolved, { all: true })) if (!h.omx) files.push({ path: `omxcontract/${h.path}`, text: h.text });
+  for (const h of ownerHeaders(resolved, { all: true })) if (!h.omx) files.push({ path: `${h.path}`, text: h.text });
   const vocabulary = renderVocabularyHeader(resolved);
-  if (vocabulary) files.push({ path: 'omxcontract/omx_vocabulary.h', text: vocabulary });
+  if (vocabulary) files.push({ path: 'omx_vocabulary.h', text: vocabulary });
   const hints = renderHintsHeader(resolved);
   if (hints) files.push({ path: HINTS_HEADER, text: hints });
   const verbs = renderVerbsHeader(resolved);

@@ -14,7 +14,7 @@
         "status": "used",
         "by": [
           "openmixer:console",
-          "plugin-qualify:native/lv2-host-probe.c"
+          "plugin-qualification:native/lv2-host-probe.c"
         ]
       },
       "schedule": {
@@ -22,7 +22,7 @@
         "kind": "feature",
         "status": "used",
         "by": [
-          "omx-clap-core:lv2/core/omx_lv2_features.h",
+          "omx-clap:include/omx-clap/lv2_features.h",
           "openmixer:console"
         ]
       },
@@ -32,7 +32,7 @@
         "status": "used",
         "by": [
           "openmixer:console",
-          "plugin-qualify:tools/benchmark.py"
+          "plugin-qualification:tools/benchmark.py"
         ]
       }
     }

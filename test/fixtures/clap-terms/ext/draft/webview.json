@@ -13,14 +13,14 @@
         "value": "webview",
         "kind": "window-api",
         "status": "out-of-scope",
-        "ruling": "The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap-core#180)."
+        "ruling": "The console draws every panel: no plugin UI runs in the console (GUI ruling 2026-10-19; native windows only in the standalone omx-clap-host, FreeMixer/omx-clap#180)."
       },
       "webview/3": {
         "id": "CLAP_EXT_WEBVIEW",
         "value": "clap.webview/3",
         "kind": "extension",
         "status": "out-of-scope",
-        "ruling": "A plugin's own UI, as `gui` (GUI ruling 2026-10-19) (omx-clap-core doc/reference.md, FreeMixer/omx-clap-core#95)."
+        "ruling": "A plugin's own UI, as `gui` (GUI ruling 2026-10-19) (omx-clap-core doc/reference.md, FreeMixer/omx-clap#95)."
       }
     }
   }

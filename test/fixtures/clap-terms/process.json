@@ -13,7 +13,7 @@
         "kind": "process-status",
         "status": "used",
         "by": [
-          "omx-clap-core:lv2/clap/lv2_clap.c",
+          "omx-clap:lv2/clap/lv2_clap.c",
           "omx-plugins:plugins/omx-tremolo/omx_tremolo_clap.c",
           "omx-plugins:plugins/omx-transient/omx_transient_clap.c"
         ]
@@ -22,29 +22,29 @@
         "id": "CLAP_PROCESS_CONTINUE_IF_NOT_QUIET",
         "kind": "process-status",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#196"
+        "issue": "FreeMixer/omx-clap#196"
       },
       "processError": {
         "id": "CLAP_PROCESS_ERROR",
         "kind": "process-status",
         "status": "used",
         "by": [
-          "omx-clap-core:src/hosted_stage.h",
-          "omx-clap-core:src/clap_stage.h",
-          "omx-clap-core:lv2/clap/lv2_clap.c"
+          "omx-clap:include/omx-clap/hosted_stage.h",
+          "omx-clap:include/omx-clap/stage.h",
+          "omx-clap:lv2/clap/lv2_clap.c"
         ]
       },
       "processSleep": {
         "id": "CLAP_PROCESS_SLEEP",
         "kind": "process-status",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#196"
+        "issue": "FreeMixer/omx-clap#196"
       },
       "processTail": {
         "id": "CLAP_PROCESS_TAIL",
         "kind": "process-status",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#196"
+        "issue": "FreeMixer/omx-clap#196"
       }
     }
   }

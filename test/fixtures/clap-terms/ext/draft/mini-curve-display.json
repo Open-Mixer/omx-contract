@@ -13,55 +13,55 @@
         "value": "clap.mini-curve-display/3",
         "kind": "extension",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#188"
+        "issue": "FreeMixer/omx-clap#188"
       },
       "miniCurveDisplayAxisNameChanged": {
         "id": "CLAP_MINI_CURVE_DISPLAY_AXIS_NAME_CHANGED",
         "kind": "flag",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#188"
+        "issue": "FreeMixer/omx-clap#188"
       },
       "miniCurveDisplayCurveChanged": {
         "id": "CLAP_MINI_CURVE_DISPLAY_CURVE_CHANGED",
         "kind": "flag",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#188"
+        "issue": "FreeMixer/omx-clap#188"
       },
       "miniCurveDisplayCurveKindGainReduction": {
         "id": "CLAP_MINI_CURVE_DISPLAY_CURVE_KIND_GAIN_REDUCTION",
         "kind": "enum-value",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#188"
+        "issue": "FreeMixer/omx-clap#188"
       },
       "miniCurveDisplayCurveKindGainResponse": {
         "id": "CLAP_MINI_CURVE_DISPLAY_CURVE_KIND_GAIN_RESPONSE",
         "kind": "enum-value",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#188"
+        "issue": "FreeMixer/omx-clap#188"
       },
       "miniCurveDisplayCurveKindPhaseResponse": {
         "id": "CLAP_MINI_CURVE_DISPLAY_CURVE_KIND_PHASE_RESPONSE",
         "kind": "enum-value",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#188"
+        "issue": "FreeMixer/omx-clap#188"
       },
       "miniCurveDisplayCurveKindTimeSeries": {
         "id": "CLAP_MINI_CURVE_DISPLAY_CURVE_KIND_TIME_SERIES",
         "kind": "enum-value",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#188"
+        "issue": "FreeMixer/omx-clap#188"
       },
       "miniCurveDisplayCurveKindTransferCurve": {
         "id": "CLAP_MINI_CURVE_DISPLAY_CURVE_KIND_TRANSFER_CURVE",
         "kind": "enum-value",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#188"
+        "issue": "FreeMixer/omx-clap#188"
       },
       "miniCurveDisplayCurveKindUnspecified": {
         "id": "CLAP_MINI_CURVE_DISPLAY_CURVE_KIND_UNSPECIFIED",
         "kind": "enum-value",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#188"
+        "issue": "FreeMixer/omx-clap#188"
       }
     }
   }

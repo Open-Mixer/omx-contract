@@ -20,7 +20,7 @@
         "kind": "class",
         "status": "out-of-scope",
         "by": [
-          "omx-clap-core:lv2/core/lv2_world.c"
+          "omx-clap:lv2/core/lv2_world.c"
         ],
         "ruling": "LV2 deprecates the event extension (owl:deprecated on http://lv2plug.in/ns/ext/event); a consumer that reads it does so to refuse it."
       },
@@ -41,7 +41,7 @@
         "kind": "specification",
         "status": "out-of-scope",
         "by": [
-          "omx-clap-core:lv2/core/lv2_world.c"
+          "omx-clap:lv2/core/lv2_world.c"
         ],
         "ruling": "LV2 deprecates the event extension (owl:deprecated on http://lv2plug.in/ns/ext/event); a consumer that reads it does so to refuse it.",
         "deprecated": true

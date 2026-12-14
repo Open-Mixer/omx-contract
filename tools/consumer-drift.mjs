@@ -6,8 +6,8 @@
  * THIS tree provides, before a change to that interface merges (#262: 0.23 dropped the installer's schema-major
  * argument and ~60 call sites in nine consumers still passed it; nothing failed until each wave built). Three uses:
  *   - an rpm macro %{omx_contract_<x>} (%omx_contract_<x>, %%{...}) must be defined by packaging/macros.omx-contract.in;
- *   - a pkg-config variable read of omx-contract or libomx-domain (--variable=<x> <pc>, or ['--variable=<x>', '<pc>'])
- *     must be a variable of omx-contract.pc.in or libomx-domain.pc.in;
+ *   - a pkg-config variable read of omx-contract or omx-contract-domain (--variable=<x> <pc>, or ['--variable=<x>', '<pc>'])
+ *     must be a variable of omx-contract.pc.in or omx-contract-domain.pc.in;
  *   - a call of install-contract-dir.sh (by its path, or through a variable a Makefile assigns it to) must pass no
  *     schema major: an argument that is, or a Makefile variable of the same file that is assigned, a bare number is
  *     refused, as the installer itself refuses it (no_major_argument; checked only where the installer has it).
@@ -30,13 +30,27 @@ import { fileURLToPath } from 'node:url';
 import { isMain } from '../lib/entry.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const PCS = ['omx-contract', 'libomx-domain'];
+const PCS = ['omx-contract', 'omx-contract-domain'];
 const SKIP = /(^|\/)(docs\/|CHANGELOG[^/]*$|changelog$|[^/]*\.md$|[^/]*\.mbox$)/;
 
-/** What this tree (or its state at a git ref) provides: the rpm macro names, each .pc file's variables, and whether
- * the installer refuses a schema major. */
+/**
+ * What this tree (or its state at a git ref) provides: the rpm macro names, each .pc file's variables, and whether
+ * the installer refuses a schema major. At a ref, a pc file the naming table renamed since is read under the name it
+ * had there (its migrate.pc row).
+ * PRE: none (a file missing at the ref and renamed from none is git's error, thrown).
+ * POST: the macros, the variables of every pc file of PCS, and the installer's no-major word.
+ */
 export function provided(root = ROOT, ref = '') {
-  const read = (f) => (ref ? execFileSync('git', ['-C', root, 'show', `${ref}:${f}`], { encoding: 'utf8' }) : readFileSync(join(root, f), 'utf8'));
+  // a pc file the naming table renamed (naming/modules.json, omx-contract's migrate.pc rows): its name at the ref
+  const renamedFrom = (f) => {
+    const rows = JSON.parse(readFileSync(join(root, 'naming/modules.json'), 'utf8')).modules.find((m) => m.module === 'omx-contract')?.migrate?.pc ?? [];
+    const row = rows.find((r) => `${r.is}.pc.in` === f);
+    return row ? `${row.was}.pc.in` : f;
+  };
+  const atRef = (f) => {
+    try { return execFileSync('git', ['-C', root, 'show', `${ref}:${f}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }); } catch { return execFileSync('git', ['-C', root, 'show', `${ref}:${renamedFrom(f)}`], { encoding: 'utf8' }); }
+  };
+  const read = (f) => (ref ? atRef(f) : readFileSync(join(root, f), 'utf8'));
   const macros = new Set();
   for (const l of read('packaging/macros.omx-contract.in').split('\n')) {
     const m = /^%(omx_contract_[A-Za-z0-9_]+)\b/.exec(l);
@@ -90,7 +104,11 @@ function argsAfter(s) {
   return words;
 }
 
-/** The findings in one file's text: [{ n, what }]. */
+/**
+ * The findings in one file's text: [{ n, what }]. A pkg-config variable read names omx-contract or omx-contract-domain.
+ * PRE: none.
+ * POST: one finding per off read, by line; `text` is not changed.
+ */
 export function scanText(text, { macros, pc, noMajor = true }) {
   const lines = logicalLines(text);
   const vars = new Map();
@@ -109,7 +127,7 @@ export function scanText(text, { macros, pc, noMajor = true }) {
     for (const m of t.matchAll(/%%?\{?(omx_contract_[A-Za-z0-9_]+)/g)) {
       if (!macros.has(m[1])) findings.push({ n, what: `the rpm macro %{${m[1]}} is not defined by packaging/macros.omx-contract.in` });
     }
-    for (const m of t.matchAll(/--variable[= ]?['"]?\s*,?\s*['"]?([A-Za-z_][A-Za-z0-9_]*)['"]?\s*[, ]\s*['"]?(omx-contract|libomx-domain)\b(?!-)/g)) {
+    for (const m of t.matchAll(/--variable[= ]?['"]?\s*,?\s*['"]?([A-Za-z_][A-Za-z0-9_]*)['"]?\s*[, ]\s*['"]?(omx-contract-domain|omx-contract)\b(?!-)/g)) {
       if (!pc[m[2]].has(m[1])) findings.push({ n, what: `pkg-config ${m[2]} has no variable ${m[1]} (${m[2]}.pc.in)` });
     }
     const c = noMajor && call.exec(t);

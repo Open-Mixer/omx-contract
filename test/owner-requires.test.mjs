@@ -5,7 +5,7 @@
 // a tree that declares its codes outside data/ (schema/codes.json) has them read, or is refused by name
 // (contract.owner.codes-unlocated). Neither ever reports a reference or a key undeclared that the tree declares.
 // The fixtures are modelled on Open-Mixer/plugin-hostd-protocol (a verb refers to omx-clap-core's HOST_REPLY_CODES)
-// and Open-Mixer/plugin-qualify (its codes are the bare item file schema/codes.json).
+// and Open-Mixer/plugin-qualification (its codes are the bare item file schema/codes.json).
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';

@@ -14,8 +14,8 @@
         "kind": "extension",
         "status": "used",
         "by": [
-          "omx-clap-core:src/clap_host.c",
-          "plugin-qualify:native/clap-qualify.c"
+          "omx-clap:src/clap_host.c",
+          "plugin-qualification:native/clap-qualify.c"
         ]
       },
       "preset-load/2": {
@@ -24,9 +24,9 @@
         "kind": "extension",
         "status": "used",
         "by": [
-          "omx-clap-core:src/clap_host.c",
-          "omx-clap-core:lv2/clap/lv2_clap.c",
-          "plugin-qualify:src/host-profiles.ts"
+          "omx-clap:src/clap_host.c",
+          "omx-clap:lv2/clap/lv2_clap.c",
+          "plugin-qualification:src/host-profiles.ts"
         ]
       }
     }

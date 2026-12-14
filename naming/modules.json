@@ -393,6 +393,14 @@
       "to": "include/omx-dsp/fx/width_instance.h"
      },
      {
+      "from": "include/omxdsp/mix/omx_automix.h",
+      "to": "include/omx-dsp/mix/automix.h"
+     },
+     {
+      "from": "include/omxdsp/mix/omx_loudness_rider.h",
+      "to": "include/omx-dsp/mix/loudness_rider.h"
+     },
+     {
       "from": "include/omxdsp/mix/omx_bus_out.h",
       "to": "include/omx-dsp/mix/bus_out.h"
      },
@@ -2227,6 +2235,8 @@
   "test/migrate-names.test.mjs",
   "debian/changelog",
   "CHANGELOG.md",
-  "NEWS.md"
+  "NEWS.md",
+  "test/fixtures/domain-map/clap.json",
+  "test/fixtures/domain-map/lv2.json"
  ]
 }

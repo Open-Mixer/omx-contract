@@ -149,7 +149,7 @@ plugin-db's for LV2 (`tools/lv2_inventory.py`, `tests/lv2_coverage_test.py`; V27
 ## The renders
 
 The whole read renders the vocabulary generically, by kind, for the items of every file that carries no `render`
-word of its own (docs/render.md): `omxcontract/omx_vocabulary.h`, a string define per code (`OMX_` and the code in
+word of its own (docs/render.md): `omx_vocabulary.h`, a string define per code (`OMX_` and the code in
 upper snake case) and per word (`OMX_<ITEM>_<NAME>`) with each words item's `_COUNT` and `_INIT`;
 `omx-vocabulary.schema.json`, a JSON Schema fragment with one `$defs.<ITEM>.enum` per codes and words item, for a
 schema that references the words instead of repeating them; and the ts module's `<ITEM>_WORDS`, each words item's

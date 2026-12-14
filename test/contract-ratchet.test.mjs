@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 // The one contract ratchet (tools/contract-ratchet.mjs, installed as omx-contract-ratchet) and the one checked-condition
-// header (include/omxcontract/omx_check.h) every OpenMixer repository consumes: the judges over planted sources, the
+// header (include/omx_check.h) every OpenMixer repository consumes: the judges over planted sources, the
 // command over scratch repositories, the header's three behaviours compiled and run. Each judge's self-test also runs
 // over a copy of the tool with its detector words sabotaged and must go red there (R-006).
 import { test } from 'node:test';
@@ -118,7 +118,7 @@ const runC = (src, flags) => {
     return spawnSync('sh', ['-c', 'ulimit -c 0; exec "$0"', join(dir, 't')], { encoding: 'utf8' });
   } finally { rmSync(dir, { recursive: true, force: true }); }
 };
-const PROG = (body) => `#include <omxcontract/omx_check.h>\nstatic int calls;\nstatic int touch(int v) { calls++; return v; }\nint main(void) { ${body} return calls; }\n`;
+const PROG = (body) => `#include <omx_check.h>\nstatic int calls;\nstatic int touch(int v) { calls++; return v; }\nint main(void) { ${body} return calls; }\n`;
 
 test('omx_check.h: OMXC_PRE aborts with the condition named, in a release build too', () => {
   const r = runC(PROG('int n = 0; OMXC_PRE(n > 0);'), ['-DNDEBUG']);

@@ -3,8 +3,8 @@
 /* The C domain loader (docs/runtime-data.md, "The C loader"): every function, every refusal. Run by `make test-c`,
    which builds the library against the fixtures of test/fixtures/domain/ (OMX_CONTRACTDIR is that directory). */
 #define _GNU_SOURCE /* RTLD_NEXT: the rewinddir hook of test_catalog_gains_a_file */
-#include <omxcontract/omx_contract_codes.h>
-#include <omxcontract/omx_domain.h>
+#include <omx_contract_codes.h>
+#include <omx_domain.h>
 
 #include <dirent.h>
 #include <dlfcn.h>

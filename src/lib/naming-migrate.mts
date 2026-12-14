@@ -384,7 +384,7 @@ export function planMigration(root: string, table: NamingTable, m: NamingModule)
     if (!r) continue;
     for (const f of table.forges ?? []) lits.push({ was: `${f}/${r.was}`, is: `${f}/${r.is}`, kind: 'repo', left: L, right: '(?![A-Za-z0-9_-]|\\.(?!git\\b)[A-Za-z0-9])' });
     lits.push({ was: r.was, is: r.is, kind: 'repo', left: L, right: '(?=#[0-9])' });
-    // and before a path in it: <repo>:<path> (omx-clap-core:lv2/core/lv2_core.h), never followed by prose
+    // and before a path in it: <repo>:<path> (omx-clap:lv2/core/lv2_core.h), never followed by prose
     lits.push({ was: r.was, is: r.is, kind: 'repo', left: L, right: '(?=:[A-Za-z0-9_.-]+/)' });
   }
   // a tool renamed: its package and its command, the one word, a debhelper option's (-p<pkg>, -N<pkg>) too
@@ -396,7 +396,7 @@ export function planMigration(root: string, table: NamingTable, m: NamingModule)
 
   // pkg-config names, where pkg-config is asked for one
   const pcs = table.modules.flatMap((x) => x.migrate?.pc ?? []).sort((a, b) => b.was.length - a.was.length);
-  // a pkg-config name, never a library file of the same name (libomx-domain.so.0 is the ABI's, rule 4)
+  // a pkg-config name, never a library file of the same name (libomx-contract-domain.so.0 is the ABI's, rule 4)
   const pcAlt = pcs.map((x) => esc(x.was)).join('|');
   // a path segment (../libdiginet, Open-Mixer/libdiginet.git) names a directory or a repository, never a pkg-config name
   const pcRe = pcs.length ? new RegExp(`(?<![A-Za-z0-9_.+/-])(${pcAlt})(?![A-Za-z0-9_+/-]|\\.(?:so|a|git)\\b)`, 'g') : undefined;

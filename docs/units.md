@@ -253,7 +253,7 @@ files and the goldens. `PARAM_UNITS` stays, and its enum render stays with it. #
 
 **Status: DESIGN. Ruled: Q-a, Q-b, the render shape, questions 17 to 22 (the mapping-table kind and S0) and the V23d
 move (B1, B2, (c)) with question 23; nothing is open.** It answers the two questions of the V23d readers
-(Open-Mixer/omx-clap-core#158): which spelling a reader writes for a standard unit, and how a C reader gets from a
+(Open-Mixer/omx-clap#158): which spelling a reader writes for a standard unit, and how a C reader gets from a
 CLAP unit code to that spelling. It describes the list as the sorting pass releases it, `PARAM_UNITS` of the `param`
 domain (`contract.d/param/param.json`), whose words carry a `title` (the item's key, a macro stem) and a `const` (the
 word).
@@ -272,7 +272,7 @@ word).
   not, so the two are kept apart: the id is what is stored and sent, the symbol is what is shown.
 - **Ruling (coordinator, 2026-11-22):** a format level's own spellings are that level's, mapped onto the id at that
   level, and never ids: omx-clap's tokens (`db`, `hz`, `degree`, `dbPerOct` in its `OMX_PARAM_CONTRACT_UNIT_IDS`
-  keys, Open-Mixer/omx-clap-core#171), plugin-db's LV2 terms (`units:db`). **Why:** this is the one-place rule of
+  keys, Open-Mixer/omx-clap#171), plugin-db's LV2 terms (`units:db`). **Why:** this is the one-place rule of
   this page (the standard words here, the particulars at their level). A lowercase key that happens to name a word
   (`db`) is a key: the two spellings agree only where key and word are equal (`ms`, `st`, `cents`, `percent`), so a
   reader that took the key would be right by accident on those and wrong on twelve.
@@ -308,7 +308,7 @@ multiplier), with no fallback to `x`: #170 lands before or with #181 as one chai
 ### The render shape
 
 Chosen by the coordinator (2026-11-22) and sent to the reader's owner; the interface is fixed, and
-Open-Mixer/omx-clap-core#171 builds against it.
+Open-Mixer/omx-clap#171 builds against it.
 
 - **The codes keep one owner.** A code is a number of `OMX_PARAM_CONTRACT_UNITS`, the numeric wire sheet, and of
   nothing else: there is no second numeric sheet keyed to code. The new render spells a code by the name of its
@@ -334,8 +334,8 @@ Open-Mixer/omx-clap-core#171 builds against it.
   row itself:
 
   ```c
-  #include <omx-clap-host/omx_param_units.h>
-  #include <omx-clap-host/omx_param_unit_ids.h>
+  #include <omx-clap/param_units.h>
+  #include <omx-clap/param_unit_ids.h>
 
   static const char *unit_id(uint32_t code)
   {
@@ -355,7 +355,7 @@ Open-Mixer/omx-clap-core#171 builds against it.
   root form gains no key, so a pass changes no format. **Caveat:** `scope: package` takes every string sheet of the
   package, so any later omx-clap string sheet would join `OMX_PARAM_UNIT_IDS`. omx-contract's render behaves as today
   (every string sheet of the package joins; #181 adds no refusal). The refusal is omx-clap's: its map check (arm (r)
-  of Open-Mixer/omx-clap-core#171) reads the root only and refuses a second string sheet in the omx-clap package by
+  of Open-Mixer/omx-clap#171) reads the root only and refuses a second string sheet in the omx-clap package by
   name, with a sabotage arm.
 
   ```json
@@ -453,7 +453,7 @@ The kind, as ruled (coordinator, 2026-11-22, questions 17 to 20 below):
   - Its form (question 23, ruled): an `"x-kind": "words"` item copying `PARAM_UNITS` words by `x-from`. It is not a
     second group of `PARAM_UNITS`: a word carries ONE `x-group`, and `PARAM_UNITS` uses it for its scope
     (docs/contract-dir.md). No group word is added: the item's name says which encoding serves the unit.
-- **(c). Ruling (coordinator, 2026-11-22):** the floor the readers of Open-Mixer/omx-clap-core#171 take on omx-clap
+- **(c). Ruling (coordinator, 2026-11-22):** the floor the readers of Open-Mixer/omx-clap#171 take on omx-clap
   is the first omx-clap release that carries it, the one chain 3 cuts; the chain tool names its version, and no page
   writes a number for it. **Why:** the version exists only when chain 3 cuts it, and a number written here would be a
   guess that the chain tool would then have to match.
@@ -466,7 +466,7 @@ schema (`sheetValue` holds numbers only today) and in the domain reader (a sheet
 file (the sibling sheet and `PARAM_UNITS`), and their tests, red first: a golden `omx_param_unit_ids.h`, and a
 sabotage arm per refusal (a field the units sheet lacks, a value `db`, a read without `PARAM_UNITS`). omx-clap then
 gives `OMX_PARAM_CONTRACT_UNIT_IDS` its own `x-file`, declares the second header in its domain's root `x-render`
-and renders it (Open-Mixer/omx-clap-core#171). #171's own arms, in its map check: (r) a second string sheet in the
+and renders it (Open-Mixer/omx-clap#171). #171's own arms, in its map check: (r) a second string sheet in the
 omx-clap package, refused by name (the check reads the root only), with a sabotage arm; and the units header holds
 only its own numbers rows, against the golden.
 

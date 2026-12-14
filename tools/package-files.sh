@@ -14,8 +14,8 @@
 # render, the hand-written C beside it (less omx_domain.h and omx_contract_codes.h), omx-contract.pc, install-contract-dir.sh, the kernel recipe (recipes/, #227) and (RPM) the rpm macros; the command package the command, its tree under
 # /usr/lib/omx-contract and its man page; python3-omx-contract the package omx_contract (catalog and scale, the
 # share/omx-contract readers under their module names) in the interpreter's site-packages (RPM) or dist-packages (deb),
-# shown as /SITE with the bytecode left out; the C loader's two arch-dependent packages (libomx-domain, libomx-domain-devel; deb libomx-domain0, libomx-domain-dev) the library, and
-# its two headers, libomx-domain.pc, the ABI list and the omx-domain command. No file is in two packages, and the command, the development package and
+# shown as /SITE with the bytecode left out; the C loader's two arch-dependent packages (libomx-contract-domain, libomx-contract-domain-devel; deb libomx-contract-domain0, libomx-contract-domain-dev) the library, and
+# its two headers, omx-contract-domain.pc, the ABI list and the omx-domain command. No file is in two packages, and the command, the development package and
 # each pack require omx-contract-data at their own version; the command requires node with no version and recommends
 # pkg-config; the build gave exactly these packages. Prints each package's list; exit 0 equal, 1 a difference, 2 usage.
 set -eu
@@ -38,9 +38,9 @@ files() {
 pkgfile() {
   # the C loader's packages are arch-dependent, every other package is noarch (rpm) or all (deb); the main rpm is arch-dependent too
   if [ "$kind" = rpm ]; then
-    case $1 in omx-contract|libomx-domain|libomx-domain-devel) set -- "$dir/$1"-[0-9]*."$(uname -m)".rpm ;; *) set -- "$dir/$1"-[0-9]*.noarch.rpm ;; esac
+    case $1 in omx-contract|libomx-contract-domain|libomx-contract-domain-devel) set -- "$dir/$1"-[0-9]*."$(uname -m)".rpm ;; *) set -- "$dir/$1"-[0-9]*.noarch.rpm ;; esac
   else
-    case $1 in libomx-domain0|libomx-domain-dev) set -- "$dir/$1"_*_"$(dpkg --print-architecture)".deb ;; *) set -- "$dir/$1"_*_all.deb ;; esac
+    case $1 in libomx-contract-domain0|libomx-contract-domain-dev) set -- "$dir/$1"_*_"$(dpkg --print-architecture)".deb ;; *) set -- "$dir/$1"_*_all.deb ;; esac
   fi
   [ "$#" -eq 1 ] && [ -f "$1" ] || { echo "package-files.sh: not one package file for $pkg under $dir" >&2; exit 1; }
   echo "$1"
@@ -48,14 +48,14 @@ pkgfile() {
 
 if [ "$kind" = rpm ]; then data=omx-contract-data devel=omx-contract-devel; else data=omx-contract-data devel=libomx-contract-dev; fi
 cli=omx-contract py=python3-omx-contract
-# the C loader (libomx-domain): the library package and its development package, arch-dependent; /LIB is the library
+# the C loader (libomx-contract-domain): the library package and its development package, arch-dependent; /LIB is the library
 # directory of the platform (/usr/lib64, or /usr/lib/<triplet>)
-if [ "$kind" = rpm ]; then dlib=libomx-domain ddev=libomx-domain-devel; else dlib=libomx-domain0 ddev=libomx-domain-dev; fi
-echo /LIB/libomx-domain.so.0 > "$tmp/want-$dlib"
-{ for h in omx_domain.h omx_contract_codes.h; do echo "/usr/include/omxcontract/$h"; done
-  echo /LIB/libomx-domain.so
-  echo /LIB/pkgconfig/libomx-domain.pc
-  echo /usr/share/omx-contract/abi/libomx-domain.abi
+if [ "$kind" = rpm ]; then dlib=libomx-contract-domain ddev=libomx-contract-domain-devel; else dlib=libomx-contract-domain0 ddev=libomx-contract-domain-dev; fi
+echo /LIB/libomx-contract-domain.so.0 > "$tmp/want-$dlib"
+{ for h in omx_domain.h omx_contract_codes.h; do echo "/usr/include/$h"; done
+  echo /LIB/libomx-contract-domain.so
+  echo /LIB/pkgconfig/omx-contract-domain.pc
+  echo /usr/share/omx-contract/abi/libomx-contract-domain.abi
   echo /usr/bin/omx-domain
   echo /usr/share/man/man1/omx-domain.1; } | LC_ALL=C sort > "$tmp/want-$ddev"
 # the shipped languages, from the one line of languages.json that lists them
@@ -76,9 +76,9 @@ for l in $langs; do packs="$packs $pack$l"; echo "/usr/share/omx-contract/catalo
   for f in ../shapes/*.schema.json; do echo "/usr/share/omx-contract/shapes/$(basename "$f")"; done
   echo /usr/share/omx-contract/omx-contract.schema.json; echo /usr/share/omx-contract/domain.schema.json) | LC_ALL=C sort > "$tmp/want-$data"
 # (the shapes' schemas, docs/shapes.md, beside the schema; the shapes' TypedDicts under omx_contract/shapes/)
-# the renders and the hand-written C (omx_json_write.h, omx_check.h) both live in include/omxcontract; the RPM macros of the
+# the renders and the hand-written C (omx_json_write.h, omx_check.h) both live in include; the RPM macros of the
 # contract directory are the RPM's alone (a deb has no rpm macros directory)
-(for h in include/omxcontract/*.h; do case $(basename "$h") in omx_domain.h|omx_contract_codes.h) ;; *) echo "/usr/include/omxcontract/$(basename "$h")" ;; esac; done
+(for h in include/*.h; do case $(basename "$h") in omx_domain.h|omx_contract_codes.h) ;; *) echo "/usr/include/$(basename "$h")" ;; esac; done
   echo /usr/share/omx-contract/install-contract-dir.sh
   for r in recipes/*.json; do echo "/usr/share/omx-contract/recipes/$(basename "$r")"; done
   echo /usr/share/pkgconfig/omx-contract.pc
@@ -123,11 +123,11 @@ LC_ALL=C sort "$tmp"/got-* | uniq -d > "$tmp/twice"
 f=$(pkgfile "$ddev")
 if [ "$kind" = rpm ]; then
   v=$(rpm -qp --qf '%{VERSION}-%{RELEASE}' "$f")
-  rpm -qp --requires "$f" | grep -Eq "^libomx-domain(\\([a-z0-9_-]+\\))? >= $v" || { echo "$ddev: does not require libomx-domain >= $v"; bad=1; }
-  rpm2cpio "$f" | cpio -i --to-stdout --quiet './usr/share/omx-contract/abi/libomx-domain.abi' | diff -u abi/libomx-domain.abi - || { echo "$ddev: the installed ABI list differs from the tree's"; bad=1; }
+  rpm -qp --requires "$f" | grep -Eq "^libomx-contract-domain(\\([a-z0-9_-]+\\))? >= $v" || { echo "$ddev: does not require libomx-contract-domain >= $v"; bad=1; }
+  rpm2cpio "$f" | cpio -i --to-stdout --quiet './usr/share/omx-contract/abi/libomx-contract-domain.abi' | diff -u abi/libomx-contract-domain.abi - || { echo "$ddev: the installed ABI list differs from the tree's"; bad=1; }
 else
-  dpkg-deb -f "$f" Depends | tr ',' '\n' | sed 's/^ *//' | grep -q '^libomx-domain0 (>= ' || { echo "$ddev: does not depend on libomx-domain0 (>= version)"; bad=1; }
-  dpkg-deb --fsys-tarfile "$f" | tar -xO ./usr/share/omx-contract/abi/libomx-domain.abi | diff -u abi/libomx-domain.abi - || { echo "$ddev: the installed ABI list differs from the tree's"; bad=1; }
+  dpkg-deb -f "$f" Depends | tr ',' '\n' | sed 's/^ *//' | grep -q '^libomx-contract-domain0 (>= ' || { echo "$ddev: does not depend on libomx-contract-domain0 (>= version)"; bad=1; }
+  dpkg-deb --fsys-tarfile "$f" | tar -xO ./usr/share/omx-contract/abi/libomx-contract-domain.abi | diff -u abi/libomx-contract-domain.abi - || { echo "$ddev: the installed ABI list differs from the tree's"; bad=1; }
 fi
 
 # the command, the development package and each pack require the data at their own version

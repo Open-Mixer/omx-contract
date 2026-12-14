@@ -43,7 +43,7 @@ contract-ratchet:
 	omx-contract-ratchet c . --src include --src src
 ```
 
-## `<omxcontract/omx_check.h>`
+## `<omx_check.h>`
 
 Shipped in the development package with the other headers.
 

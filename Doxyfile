@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Pau Aliagas
 #
 # The documentation gate of the installed C headers (omx-contract#64): `make doxygen-check` (tools/doxygen-gate.sh)
-# runs doxygen over include/omxcontract/ with no output but its warnings, and holds the undocumented public declarations
+# runs doxygen over include/ with no output but its warnings, and holds the undocumented public declarations
 # to docs/doxygen-baseline.txt, a list that may only shrink. Every public function, struct, enum, typedef and macro of an
 # installed header carries a `/** */` block (a `@file` block per header, else doxygen reads none of its globals).
 # `doxygen Doxyfile` renders the pages into build/doxygen/ (git-ignored); the gate renders them into a scratch
@@ -12,7 +12,7 @@
 PROJECT_NAME           = omx-contract
 PROJECT_BRIEF          = "The declarations of OpenMixer, as data, rendered to C"
 OUTPUT_DIRECTORY       = build/doxygen
-INPUT                  = include/omxcontract
+INPUT                  = include
 FILE_PATTERNS          = *.h
 RECURSIVE              = NO
 FULL_PATH_NAMES        = NO

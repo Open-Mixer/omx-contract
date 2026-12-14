@@ -21,14 +21,14 @@ export declare const STANDARD_QUANTA: readonly [32, 64, 128, 256, 512, 1024];
 export declare const RESOURCE_KINDS: {
   readonly cpu: {
     readonly word: "cpu";
-    readonly doc: "The cost per sample at a rate and quantum, its percentile and its tail (plugin-qualify#115).";
+    readonly doc: "The cost per sample at a rate and quantum, its percentile and its tail (plugin-qualification#115).";
     readonly text: {
       readonly en: "The cost per sample at a rate and quantum, its percentile and its tail.";
     };
   };
   readonly memory: {
     readonly word: "memory";
-    readonly doc: "The footprint per instance and its growth over a soak (plugin-qualify#114).";
+    readonly doc: "The footprint per instance and its growth over a soak (plugin-qualification#114).";
     readonly text: {
       readonly en: "The footprint per instance and its growth over a soak.";
     };

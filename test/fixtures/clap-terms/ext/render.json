@@ -13,19 +13,19 @@
         "value": "clap.render",
         "kind": "extension",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#90"
+        "issue": "FreeMixer/omx-clap#90"
       },
       "renderOffline": {
         "id": "CLAP_RENDER_OFFLINE",
         "kind": "enum-value",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#90"
+        "issue": "FreeMixer/omx-clap#90"
       },
       "renderRealtime": {
         "id": "CLAP_RENDER_REALTIME",
         "kind": "enum-value",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#90"
+        "issue": "FreeMixer/omx-clap#90"
       }
     }
   }

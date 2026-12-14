@@ -14,7 +14,7 @@
         "kind": "extension",
         "status": "used",
         "by": [
-          "omx-clap-core:src/effects.c"
+          "omx-clap:src/effects.c"
         ]
       }
     }

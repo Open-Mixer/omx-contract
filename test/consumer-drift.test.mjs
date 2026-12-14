@@ -22,7 +22,7 @@ after(() => rmSync(TMP, { recursive: true, force: true }));
 test('this tree provides the contract directory by its macro and both .pc files', () => {
   assert.ok(have.macros.has('omx_contract_dir'));
   assert.ok(have.pc['omx-contract'].has('contractdir'));
-  assert.ok(have.pc['libomx-domain'].has('contractdir'));
+  assert.ok(have.pc['omx-contract-domain'].has('contractdir'));
   assert.equal(have.noMajor, true);
 });
 
@@ -36,8 +36,8 @@ test('a pkg-config variable the .pc does not have is named, in a shell call and 
   assert.deepEqual(whats('A = $(shell pkg-config --variable=schema_major omx-contract)\nB = $(shell pkg-config --variable=contractdir omx-contract)\n'), [
     '1 pkg-config omx-contract has no variable schema_major (omx-contract.pc.in)',
   ]);
-  assert.deepEqual(whats("spawnSync('pkg-config', ['--variable=nodir', 'libomx-domain'])\n"), [
-    '1 pkg-config libomx-domain has no variable nodir (libomx-domain.pc.in)',
+  assert.deepEqual(whats("spawnSync('pkg-config', ['--variable=nodir', 'omx-contract-domain'])\n"), [
+    '1 pkg-config omx-contract-domain has no variable nodir (omx-contract-domain.pc.in)',
   ]);
   assert.deepEqual(whats("pkg-config --variable=tsdir omx-contract-extra\n"), [], 'another .pc of a longer name is not read');
 });
@@ -69,7 +69,7 @@ test('--base reports only the drift the change makes', () => {
   mkdirSync(join(repo, 'tools'), { recursive: true });
   mkdirSync(join(repo, 'packaging'));
   mkdirSync(join(repo, 'lib'));
-  for (const f of ['omx-contract.pc.in', 'libomx-domain.pc.in', 'tools/install-contract-dir.sh', 'tools/consumer-drift.mjs', 'lib/entry.mjs']) cpSync(join(ROOT, f), join(repo, f));
+  for (const f of ['omx-contract.pc.in', 'omx-contract-domain.pc.in', 'tools/install-contract-dir.sh', 'tools/consumer-drift.mjs', 'lib/entry.mjs']) cpSync(join(ROOT, f), join(repo, f));
   const macros = join(repo, 'packaging/macros.omx-contract.in');
   const git = (cwd, ...a) => execFileSync('git', ['-C', cwd, '-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', ...a], { encoding: 'utf8' });
   writeFileSync(macros, '%omx_contract_dir /c\n%omx_contract_old /o\n');

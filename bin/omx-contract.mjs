@@ -262,6 +262,12 @@ const TOOL_TABLE_FILE = 'codes.json';
 /** Each item's effective source (its own, else its file's; a domain item's x-source), as `links` reads it, for the md pages. */
 const mdSources = (data) => new Map(sourcesOf(data).map((s) => [s.name, s.source]));
 
+/**
+ * The files a render of `target` writes from the read `argv` names: `[{ path, text }]`, relative to --out. A domain
+ * (`--package <domain>`) renders its codes header only, under its owner's directory (docs/naming.md).
+ * PRE: none (an unknown target, or a domain asked for any target but c, is a Usage thrown).
+ * POST: the target's files, nothing written; the read is not changed.
+ */
 export function renderTarget(target, argv) {
   const data = load(argv);
   const resolved = resolveData(data);
@@ -276,7 +282,7 @@ export function renderTarget(target, argv) {
     // A domain is read at run time: its one render is its codes header (docs/render.md)
     const marked = data.packages?.get(pkg)?.codes;
     if (marked !== undefined) {
-      if (target === 'c') return domainCodesC(resolved, pkg, marked);
+      if (target === 'c') return domainCodesC(resolved, pkg, marked, data.packages.get(pkg).manifest?.owner);
       throw new Usage(`${pkg} is a domain: it renders its codes header only (--target c), its words are read at run time`);
     }
     // the reader's own table renders only as the contract domain's codes header (above), never in its owner's
@@ -333,10 +339,10 @@ function finishRender(target, out, files, argv, shapes) {
       else if (readFileSync(p, 'utf8') !== f.text) bad.push(`${f.path} differs`);
     }
     // An owner's header sits in its own tree among files the render does not write: only the whole render owns its directory.
-    const scope = target === 'c' ? 'omxcontract' : '';
+    const scope = '';
     const named = new Set(files.map((f) => f.path));
-    // include/omxcontract/ also holds the hand-written C of the package (not rendered), which the npm tarball and the -devel packages ship beside the renders
-    if (target === 'c') { named.add('omxcontract/omx_json_write.h'); named.add('omxcontract/omx_domain.h'); named.add('omxcontract/omx_check.h'); }
+    // include/ also holds the hand-written C of the package (not rendered), which the npm tarball and the -devel packages ship beside the renders
+    if (target === 'c') { named.add('omx_json_write.h'); named.add('omx_domain.h'); named.add('omx_check.h'); }
     // the json, lv2 and py renders are committed side by side (share/omx-contract/): each knows the others' files
     if (['json', 'lv2', 'py'].includes(target) || (shapes && target === 'py')) {
       for (const t of ['json', 'lv2']) for (const f of renderTarget(t, argv)) named.add(f.path);

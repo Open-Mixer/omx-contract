@@ -13,14 +13,14 @@
         "value": "clap.configurable-audio-ports.draft1",
         "kind": "extension",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#92"
+        "issue": "FreeMixer/omx-clap#92"
       },
       "configurable-audio-ports/1": {
         "id": "CLAP_EXT_CONFIGURABLE_AUDIO_PORTS",
         "value": "clap.configurable-audio-ports/1",
         "kind": "extension",
         "status": "supported-later",
-        "issue": "FreeMixer/omx-clap-core#92"
+        "issue": "FreeMixer/omx-clap#92"
       }
     }
   }

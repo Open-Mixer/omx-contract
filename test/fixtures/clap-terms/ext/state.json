@@ -14,9 +14,9 @@
         "kind": "extension",
         "status": "used",
         "by": [
-          "omx-clap-core:src/clap_host_extensions.h",
-          "omx-clap-core:src/clap_host.c",
-          "omx-clap-core:lv2/clap/lv2_clap.c"
+          "omx-clap:include/omx-clap/host_extensions.h",
+          "omx-clap:src/clap_host.c",
+          "omx-clap:lv2/clap/lv2_clap.c"
         ]
       }
     }

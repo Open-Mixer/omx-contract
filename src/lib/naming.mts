@@ -92,7 +92,19 @@ export interface NamingRename {
   kind: 'rpm' | 'deb';
   old: string;
   new: string;
+  /**
+   * false for a renamed tool: the old package is replaced on upgrade and its name is not provided (rpm Obsoletes only,
+   * deb Replaces and Breaks, no Provides of the old name anywhere); default true, the whole upgrade path
+   */
+  provides?: boolean;
 }
+
+/**
+ * The fields a renamed package's stanza must name its old name in (rule 6).
+ * PRE: none.
+ * POST: rpm Obsoletes and Provides (Obsoletes alone when `provides` is false), deb Replaces and Breaks.
+ */
+export const upgradeFields = (r: NamingRename): string[] => (r.kind === 'rpm' ? (r.provides === false ? ['Obsoletes'] : ['Obsoletes', 'Provides']) : ['Replaces', 'Breaks']);
 
 export interface NamingTable {
   modules: NamingModule[];
@@ -396,7 +408,10 @@ export function fieldNames(stanza: string, field: string, old: string): boolean 
 
 /**
  * Rule 6: each package the table names as renamed, of module `m`, declares its upgrade path in the tree's packaging:
- * an rpm stanza Obsoletes and Provides the old name, a deb stanza Replaces and Breaks it.
+ * an rpm stanza Obsoletes and Provides the old name, a deb stanza Replaces and Breaks it; a tool's (provides false)
+ * Obsoletes only, and no Provides of the old name.
+ * PRE: none (a missing stanza or field is a problem reported, never a throw).
+ * POST: one `naming.package-rename` problem per missing stanza, missing field and forbidden Provides; nothing written.
  */
 export function renameProblems(root: string, table: NamingTable, m: NamingModule, files: string[]): NamingProblem[] {
   const out: NamingProblem[] = [];
@@ -404,10 +419,11 @@ export function renameProblems(root: string, table: NamingTable, m: NamingModule
   const controls = files.filter((f) => f === 'debian/control');
   for (const r of table.renames?.packages ?? []) {
     if (r.module !== m.module) continue;
-    const fields = r.kind === 'rpm' ? ['Obsoletes', 'Provides'] : ['Replaces', 'Breaks'];
+    const fields = upgradeFields(r);
     const where = (r.kind === 'rpm' ? specs : controls).map((f) => ({ f, st: (r.kind === 'rpm' ? specStanza : debStanza)(readFileSync(join(root, f), 'utf8'), r.new) })).find((x) => x.st !== undefined);
     if (!where) { out.push({ file: r.kind === 'rpm' ? (specs[0] ?? 'packaging/*.spec') : 'debian/control', rule: 'naming.package-rename', message: `no ${r.kind} package ${r.new}, the new name of ${r.old}` }); continue; }
     for (const field of fields) if (!fieldNames(where.st!, field, r.old)) out.push({ file: where.f, rule: 'naming.package-rename', message: `${r.new} (was ${r.old}) declares no ${field}: ${r.old}: a renamed package carries its upgrade path for one release` });
+    if (r.provides === false && fieldNames(where.st!, 'Provides', r.old)) out.push({ file: where.f, rule: 'naming.package-rename', message: `${r.new} (was ${r.old}) declares Provides: ${r.old}: a renamed tool provides no old name` });
   }
   return out;
 }

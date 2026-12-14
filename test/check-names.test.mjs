@@ -8,7 +8,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, test } from 'node:test';
-import { guardOf, headerProblems, hyphenatedFile, moduleOfTree, repeatedWord, tableProblems } from '../lib/naming.mjs';
+import { guardOf, headerProblems, hyphenatedFile, moduleOfTree, renameProblems, repeatedWord, tableProblems, upgradeFields } from '../lib/naming.mjs';
 import { migrateTableProblems } from '../lib/naming-migrate.mjs';
 import { ROOT } from './helpers.mjs';
 
@@ -305,4 +305,45 @@ test('moduleOfTree, headerProblems and hyphenatedFile, called alone', () => {
   const m = ROWS.modules[1];
   assert.deepEqual(headerProblems(m, 'f', 'omx-dsp/laws.h', guarded('omx-dsp/laws.h')), []);
   assert.deepEqual(headerProblems(m, 'f', 'omx-dsp/a-b.h', guarded('omx-dsp/a-b.h')).map((p) => p.rule), ['naming.header.underscore']);
+});
+
+test('sabotage, rule 6 for a tool: a renamed tool package carries Obsoletes only, never Provides of the old name', () => {
+  const table = { ...TABLE, renames: { packages: [
+    { module: 'omx-dsp', kind: 'rpm', old: 'omx-rt-gate', new: 'omx-dsp-rt-gate', provides: false },
+    { module: 'omx-dsp', kind: 'deb', old: 'omx-rt-gate', new: 'omx-dsp-rt-gate', provides: false },
+  ] } };
+  const spec = (extra) => `Name: omx-dsp\nSummary: s\n%package -n omx-dsp-rt-gate\nSummary: t\n${extra}%description -n omx-dsp-rt-gate\nx\n%files\n%{_includedir}/omx-dsp/\n`;
+  const control = 'Source: omx-dsp\n\nPackage: omx-dsp-rt-gate\nReplaces: omx-rt-gate (<< ${binary:Version})\nBreaks: omx-rt-gate (<< ${binary:Version})\nDescription: d\n x\n';
+  const good = tree({ ...GOOD, 'packaging/omx-dsp.spec': spec('Obsoletes: omx-rt-gate < %{version}-%{release}\n'), 'debian/control': control }, table);
+  const g = cli(good.root, '--table', good.table);
+  assert.equal(g.status, 0, g.stderr);
+  const alias = tree({ ...GOOD, 'packaging/omx-dsp.spec': spec('Obsoletes: omx-rt-gate < %{version}-%{release}\nProvides: omx-rt-gate = %{version}-%{release}\n'), 'debian/control': control.replace('Description', 'Provides: omx-rt-gate\nDescription') }, table);
+  const r = cli(alias.root, '--table', alias.table);
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /packaging\/omx-dsp\.spec: naming\.package-rename: omx-dsp-rt-gate \(was omx-rt-gate\) declares Provides: omx-rt-gate: a renamed tool provides no old name/);
+  assert.match(r.stderr, /debian\/control: naming\.package-rename: omx-dsp-rt-gate \(was omx-rt-gate\) declares Provides: omx-rt-gate/);
+  const none = tree({ ...GOOD, 'packaging/omx-dsp.spec': spec(''), 'debian/control': control }, table);
+  assert.match(cli(none.root, '--table', none.table).stderr, /omx-dsp-rt-gate \(was omx-rt-gate\) declares no Obsoletes: omx-rt-gate/);
+});
+
+test('the shipped table carries the upgrade path of the renamed library and tool packages', () => {
+  const t = JSON.parse(readFileSync(join(ROOT, 'naming/modules.json'), 'utf8'));
+  const key = (r) => `${r.module} ${r.kind} ${r.old} ${r.new}${r.provides === false ? ' no-provides' : ''}`;
+  const have = new Set(t.renames.packages.map(key));
+  for (const want of [
+    'omx-contract rpm libomx-domain libomx-contract-domain', 'omx-contract rpm libomx-domain-devel libomx-contract-domain-devel',
+    'omx-contract deb libomx-domain0 libomx-contract-domain0', 'omx-contract deb libomx-domain-dev libomx-contract-domain-dev',
+    'omx-dsp deb libomxdsp-view0 libomx-dsp-view0',
+    'omx-dsp rpm omx-rt-gate omx-dsp-rt-gate no-provides', 'omx-dsp deb omx-rt-gate omx-dsp-rt-gate no-provides',
+    'omx-dsp rpm omx-rta-read omx-dsp-rta-read no-provides', 'omx-dsp deb omx-rta-read omx-dsp-rta-read no-provides',
+  ]) assert.ok(have.has(want), want);
+});
+
+test('upgradeFields and renameProblems, called alone', () => {
+  assert.deepEqual(upgradeFields({ module: 'm', kind: 'rpm', old: 'a', new: 'b' }), ['Obsoletes', 'Provides']);
+  assert.deepEqual(upgradeFields({ module: 'm', kind: 'rpm', old: 'a', new: 'b', provides: false }), ['Obsoletes']);
+  assert.deepEqual(upgradeFields({ module: 'm', kind: 'deb', old: 'a', new: 'b', provides: false }), ['Replaces', 'Breaks']);
+  const table = { ...TABLE, renames: { packages: [{ module: 'omx-dsp', kind: 'rpm', old: 'omx-rt-gate', new: 'omx-dsp-rt-gate', provides: false }] } };
+  const t = tree({ 'packaging/omx-dsp.spec': 'Name: omx-dsp\nSummary: s\n%package -n omx-dsp-rt-gate\nSummary: t\nObsoletes: omx-rt-gate < 1\n%description -n omx-dsp-rt-gate\nx\n' }, table);
+  assert.deepEqual(renameProblems(t.root, table, table.modules[1], ['packaging/omx-dsp.spec']), []);
 });

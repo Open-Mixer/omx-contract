@@ -345,3 +345,25 @@ test('sourceSpec, planMigration and rowProblems, called alone: their PRE refused
   assert.ok(planMigration(t.root, ROWS, ROWS.modules[1]).moves.length >= 4);
   assert.equal(fingerprint(t.root), before, 'planning writes nothing');
 });
+
+test('a renamed tool package gets Obsoletes only (deb Replaces and Breaks), a renamed library package the whole upgrade path', () => {
+  const table = structuredClone(ROWS);
+  table.renames = { packages: [
+    { module: 'omx-dsp', kind: 'rpm', old: 'omx-rt-gate', new: 'omx-dsp-rt-gate', provides: false },
+    { module: 'omx-dsp', kind: 'deb', old: 'omx-rt-gate', new: 'omx-dsp-rt-gate', provides: false },
+    { module: 'omx-dsp', kind: 'rpm', old: 'libomxdsp-view', new: 'libomx-dsp-view' },
+    { module: 'omx-dsp', kind: 'deb', old: 'libomxdsp-view0', new: 'libomx-dsp-view0' },
+  ] };
+  const t = namedTree('omx-dsp-core', OLD_ROWS, table);
+  const r = omx('migrate-names', t.root, '--table', t.table);
+  assert.equal(r.status, 0, r.stderr);
+  const names = omx('check-names', t.root, '--table', t.table);
+  assert.equal(names.status, 0, names.stderr);
+  const spec = read(t.root, 'packaging/omx-dsp.spec');
+  assert.match(spec, /^%package -n omx-dsp-rt-gate\nSummary: the gate\n# the upgrade path from omx-rt-gate .*\nObsoletes: omx-rt-gate < %\{version\}-%\{release\}\n\n/m);
+  assert.match(spec, /^%package -n libomx-dsp-view\nSummary: the view\n# the upgrade path .*\nObsoletes: libomxdsp-view < %\{version\}-%\{release\}\nProvides: libomxdsp-view = %\{version\}-%\{release\}\n/m);
+  const control = read(t.root, 'debian/control');
+  assert.match(control, /^Package: omx-dsp-rt-gate\n# the upgrade path .*\nReplaces: omx-rt-gate \(<< \$\{binary:Version\}\)\nBreaks: omx-rt-gate \(<< \$\{binary:Version\}\)\nDescription: the gate$/m);
+  assert.match(control, /^Package: libomx-dsp-view0\n# the upgrade path .*\nReplaces: libomxdsp-view0 \(<< \$\{binary:Version\}\)\nBreaks: libomxdsp-view0 \(<< \$\{binary:Version\}\)\nDescription: the view$/m);
+  assert.doesNotMatch(spec, /Provides: omx-rt-gate/);
+});

@@ -4,6 +4,13 @@ The releases are in `debian/changelog` and `packaging/omx-contract.spec`. `Unrel
 
 ## Unreleased
 
+- CHANGED (MAJOR): the naming standard (docs/naming.md). The headers install into the include root, out of
+  `omxcontract/` (`<omx_contract.h>`, `<omx_domain.h>`, ...); the C loader is `libomx-contract-domain`
+  (`libomx-contract-domain.so.0`), its pc file `omx-contract-domain.pc`; the packages libomx-contract-domain and
+  libomx-contract-domain-devel (deb libomx-contract-domain0, libomx-contract-domain-dev) obsolete and provide (deb:
+  replace and break) the old libomx-domain names. The renderers write an owner's headers under `<owner>/`, named
+  without the words its name already says, and every guard is the header's path: the renderHeader `guard` word is
+  gone from the schema.
 - ADDED (MINOR): the `law` domain (contract.d/law/law.json, 0.1.0, owner omx-contract) holds `LAW_KINDS`, the closed
   law vocabulary a DSP stage's postconditions are classified under: the ten words `no-gain-added` to `no-denormal-state`,
   in their ruled order, each with its source sentence and six catalog sentences (lane-draft). It renders the TS

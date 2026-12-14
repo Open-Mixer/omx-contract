@@ -336,8 +336,13 @@ const linesOf = (text: string): [string, number][] => text.split('\n').map((l, i
  * Every name of the tree at `root` that is off the rule, for module `m`: its tracked headers under include/, the
  * headers, pc files and contract directories its RPM spec and Debian install files install, its tracked pc files and the
  * directories of its own contract.d/ (a deeper contract.d/, a committed input, is never installed).
+ * PRE: `root` is a directory; refused with a throw otherwise.
+ * POST: nothing under `root` is written; each problem names its file and its rule, and an empty list is a tree that
+ * follows the standard.
+ * @throws Error naming `root`, when it is not a directory.
  */
 export function checkNames(root: string, table: NamingTable, m: NamingModule): NamingProblem[] {
+  if (!existsSync(root) || !statSync(root).isDirectory()) throw new Error(`checkNames: ${root} is not a directory`);
   const out: NamingProblem[] = [];
   const files = treeFiles(root);
   const seenPc = new Set<string>();

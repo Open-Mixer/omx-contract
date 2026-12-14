@@ -8,7 +8,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, test } from 'node:test';
-import { guardOf, headerProblems, hyphenatedFile, moduleOfTree, renameProblems, repeatedWord, tableProblems, upgradeFields } from '../lib/naming.mjs';
+import { checkNames, guardOf, headerProblems, hyphenatedFile, moduleOfTree, renameProblems, repeatedWord, tableProblems, upgradeFields } from '../lib/naming.mjs';
 import { migrateTableProblems } from '../lib/naming-migrate.mjs';
 import { ROOT } from './helpers.mjs';
 
@@ -152,6 +152,9 @@ test('sabotage, rule 5: a contract directory owned by another module, or by none
 test('a contract directory committed as an input and never installed (base/contract.d/<x>/) is not judged; the installed ones are', () => {
   const r = run({ ...GOOD, 'base/contract.d/contract/contract.json': '{}', 'base/contract.d/stray/stray.json': '{}' });
   assert.equal(r.status, 0, r.stderr);
+  const t = tree({ ...GOOD, 'base/contract.d/stray/stray.json': '{}' });
+  assert.deepEqual(checkNames(t.root, TABLE, TABLE.modules[1]), [], 'checkNames, called alone, judges the installed directories only');
+  assert.throws(() => checkNames(join(SCRATCH, 'missing'), TABLE, TABLE.modules[1]), /is not a directory/);
   const installed = run({ ...GOOD, 'base/contract.d/contract/contract.json': '{}', 'contract.d/stray/stray.json': '{}' });
   assert.equal(installed.status, 1);
   assert.match(installed.stderr, /^contract\.d\/stray\/: naming\.contract-dir/m);

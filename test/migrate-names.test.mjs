@@ -10,7 +10,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, test } from 'node:test';
-import { migrateTableProblems, planMigration, rowProblems, sourceSpec } from '../lib/naming-migrate.mjs';
+import { mainSpec, migrateTableProblems, planMigration, rowProblems, sourceSpec } from '../lib/naming-migrate.mjs';
 import { ROOT } from './helpers.mjs';
 
 const SCRATCH = mkdtempSync(join(tmpdir(), 'omx-migrate-names-'));
@@ -464,6 +464,12 @@ test('a renamed package whose new name is the spec\'s Name becomes the main pack
     '%files', '%{_bindir}/omx-dsp-host', '', '%files -n omx-dsp-libs', '%{_libdir}/libomx-dsp.so.0', '',
     '%changelog', '- omx-dsp-libs, as it was', '',
   ].join('\n');
+  // mainSpec alone: a spec with no such subpackage is answered unchanged, the history after %changelog never edited
+  assert.deepEqual(mainSpec(spec, 'omx-dsp-none'), { text: spec, changes: [] });
+  const alone = mainSpec(spec, 'omx-dsp-libs');
+  assert.match(alone.text, /^%description\nthe libraries$/m);
+  assert.ok(alone.text.endsWith(spec.slice(spec.indexOf('%changelog'))));
+  assert.ok(alone.changes.length >= 3);
   const t = namedTree('omx-dsp-core', { 'packaging/omx-dsp-host.spec': spec }, table);
   const r = omx('migrate-names', t.root, '--table', t.table);
   assert.equal(r.status, 0, r.stderr);

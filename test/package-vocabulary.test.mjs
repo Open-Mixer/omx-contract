@@ -64,8 +64,8 @@ test('a codes file of another package keeps its C names, under that package\'s o
   const root = withPackage('acme-core', PACKAGE_CODES);
   const out = join(SCRATCH, `pkg-${n++}`);
   assert.equal(quiet(() => main(['render', '--target', 'c', '--contract-dir', root, '--package', 'acme-core', '--out', out])), 0);
-  assert.deepEqual(readdirSync(out), ['acme_core_vocabulary.h']);
-  const theirs = readFileSync(join(out, 'acme_core_vocabulary.h'), 'utf8');
+  assert.deepEqual(readdirSync(out, { recursive: true }).sort(), ['acme-core', 'acme-core/vocabulary.h']);
+  const theirs = readFileSync(join(out, 'acme-core/vocabulary.h'), 'utf8');
   assert.match(theirs, /^#ifndef ACME_CORE_VOCABULARY_H$/m);
   assert.match(theirs, /^#endif \/\* ACME_CORE_VOCABULARY_H \*\/$/m);
   assert.match(theirs, /^#define OMX_HOSTING_COST_SPIKY_TAIL "hosting\.cost\.spiky-tail"$/m, 'a code by its code');

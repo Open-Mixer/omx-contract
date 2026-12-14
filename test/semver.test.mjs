@@ -88,11 +88,11 @@ test('schema: no change is none, a description is patch, the schema version is n
 test('schema: a property or an enum member added is minor; a property or an enum member removed, a constraint added or changed is major', () => {
   assert.equal(schemaLevel((n) => { n.$defs.renderHeader.properties.extra = { type: 'string' }; }).level, 'minor');
   assert.equal(schemaLevel((n) => { n.$defs.renderHeader.properties.scope.enum.push('tree'); }).level, 'minor');
-  const gone = schemaLevel((n) => { delete n.$defs.renderHeader.properties.guard; });
+  const gone = schemaLevel((n) => { delete n.$defs.renderHeader.properties.project; });
   assert.equal(gone.level, 'major');
-  assert.match(gone.changes[0].what, /renderHeader\.properties\.guard removed/);
+  assert.match(gone.changes[0].what, /renderHeader\.properties\.project removed/);
   assert.equal(schemaLevel((n) => { n.$defs.renderHeader.properties.scope.enum.pop(); }).level, 'major');
-  assert.equal(schemaLevel((n) => { n.$defs.renderHeader.properties.guard.pattern = '^X$'; }).level, 'major');
+  assert.equal(schemaLevel((n) => { n.$defs.renderHeader.properties.project.pattern = '^X$'; }).level, 'major');
   assert.equal(schemaLevel((n) => { n.$defs.renderHeader.required.push('includes'); }).level, 'major');
   assert.equal(schemaLevel((n) => { n.$defs.renderHeader.required.pop(); }).level, 'minor');
 });

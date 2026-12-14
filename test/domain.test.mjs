@@ -69,7 +69,7 @@ test('a domain renders its marked words as codes only: one define per word and t
   const resolved = resolveData(loadContractDir({ dir: dirWith(doc) }));
   const old = JSON.parse(readFileSync(join(ROOT, 'test/fixtures/panel-v1/panel.json'), 'utf8')).PANEL_FAMILIES.words;
   const [h] = domainCodesC(resolved, 'panel', loadContractDir({ dir: dirWith(doc) }).packages.get('panel').codes);
-  assert.equal(h.path, 'panel_codes.h');
+  assert.equal(h.path, 'omx_panel_codes.h');
   const defines = h.text.split('\n').filter((l) => l.startsWith('#define OMX_PANEL_FAMILIES_'));
   assert.deepEqual(defines.slice(0, -1), Object.keys(old).map((k, i) => `#define OMX_PANEL_FAMILIES_${k.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toUpperCase()} ${i}u`));
   assert.equal(defines.at(-1), `#define OMX_PANEL_FAMILIES_COUNT ${Object.keys(old).length}u`);

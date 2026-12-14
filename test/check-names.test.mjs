@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, test } from 'node:test';
 import { guardOf, repeatedWord, tableProblems } from '../lib/naming.mjs';
+import { migrateTableProblems } from '../lib/naming-migrate.mjs';
 import { ROOT } from './helpers.mjs';
 
 const SCRATCH = mkdtempSync(join(tmpdir(), 'omx-check-names-'));
@@ -202,4 +203,74 @@ test('rule 7: a C library keeps the distribution\'s package names; anything else
   assert.equal(r.status, 1);
   assert.match(r.stderr, /packaging\/libmackie\.spec:5: naming\.package: the rpm package tools-mackie: a package of the C library mackie is libmackie\[-<part>\], libmackie\[-<part>\]-devel or mackie-<what>/);
   assert.match(r.stderr, /debian\/control:\d+: naming\.package: the deb package mackie-dev/);
+});
+
+/**
+ * The owner's naming review as rows (omx-contract#336): a repository, a library, a source package and a tool renamed. A tree
+ * that still spells an old name is refused by the row's rule, each named once.
+ */
+const ROWS = {
+  forges: ['Open-Mixer'],
+  modules: [
+    TABLE.modules[0],
+    { ...TABLE.modules[1], migrate: {
+      repo: { was: 'omx-dsp-core', is: 'omx-dsp' },
+      libs: [{ was: 'libomxdsp-view', is: 'libomx-dsp-view' }],
+      tools: [{ was: 'omx-rt-gate', is: 'omx-dsp-rt-gate' }],
+      source: { was: 'omx-dsp-host', is: 'omx-dsp' },
+    } },
+  ],
+};
+
+test('sabotage, the review rows: an old repository, library, source package or tool name is refused by its rule', () => {
+  const t = tree({ ...GOOD,
+    'debian/control': 'Source: omx-dsp-host\nHomepage: https://forge.example/Open-Mixer/omx-dsp-core\n\nPackage: libomxdsp-view0\nDescription: the view\n x\n\nPackage: omx-rt-gate\nDescription: the gate\n x\n',
+  }, ROWS);
+  const r = cli(t.root, '--table', t.table);
+  assert.equal(r.status, 1, r.stdout);
+  assert.match(r.stderr, /debian\/control:1: naming\.source: the source package omx-dsp-host -> omx-dsp/);
+  assert.match(r.stderr, /debian\/control:2: naming\.repo: Open-Mixer\/omx-dsp-core -> Open-Mixer\/omx-dsp/);
+  assert.match(r.stderr, /debian\/control:4: naming\.library: libomxdsp-view -> libomx-dsp-view/);
+  assert.match(r.stderr, /debian\/control:8: naming\.tool: omx-rt-gate -> omx-dsp-rt-gate/);
+  // the new names pass, and a name the rows only start (a helper called omx-dsp-core.sh) is not a repository
+  const ok = tree({ ...GOOD, 'debian/control': 'Source: omx-dsp\nHomepage: https://forge.example/Open-Mixer/omx-dsp\n# tools/omx-dsp-core.sh\n\nPackage: libomx-dsp-view0\nDescription: the view\n x\n' }, ROWS);
+  const g = cli(ok.root, '--table', ok.table);
+  assert.equal(g.status, 0, g.stderr);
+});
+
+test('the review rows follow the rules they declare: a repository carries the module name, a library, tool and source package the module\'s', () => {
+  assert.deepEqual(tableProblems(ROWS), []);
+  const bad = structuredClone(ROWS);
+  bad.modules[1].repo = 'dsp';
+  assert.match(tableProblems(bad).map((p) => p.message).join('\n'), /omx-dsp: the repository dsp carries the module name: omx-dsp/);
+  const lib = structuredClone(ROWS);
+  lib.modules.push({ module: 'mackie', repo: 'libmackie', library: true, pc: [], contractDirs: [] });
+  assert.deepEqual(tableProblems(lib), [], 'a C library\'s repository may keep its lib<module> name');
+  const rows = structuredClone(ROWS);
+  rows.modules[1].migrate.libs[0].is = 'libdsp-view';
+  rows.modules[1].migrate.tools[0].is = 'rt-gate';
+  rows.modules[1].migrate.source.is = 'omx-dsp-src';
+  rows.modules[1].migrate.repo.is = 'omx-dsp-x';
+  const msgs = migrateTableProblems(rows).map((p) => p.message).join('\n');
+  assert.match(msgs, /omx-dsp: the library libdsp-view is neither libomx-dsp nor libomx-dsp-<part>/);
+  assert.match(msgs, /omx-dsp: the tool rt-gate is not omx-dsp-<what>/);
+  assert.match(msgs, /omx-dsp: the source package omx-dsp-src is not the module's name/);
+  assert.match(msgs, /omx-dsp: the repository row renames to omx-dsp-x, not the module's repository omx-dsp/);
+});
+
+test('the shipped table declares the owner\'s naming review of omx-contract#336', () => {
+  const t = JSON.parse(readFileSync(join(ROOT, 'naming/modules.json'), 'utf8'));
+  const mod = (name) => t.modules.find((m) => m.module === name);
+  assert.deepEqual(mod('omx-clap').migrate.repo, { was: 'omx-clap-core', is: 'omx-clap' });
+  assert.equal(mod('omx-clap').repo, 'omx-clap');
+  assert.deepEqual(mod('plugin-qualification').migrate.repo, { was: 'plugin-qualify', is: 'plugin-qualification' });
+  assert.deepEqual(mod('plugin-qualification-db').migrate.repo, { was: 'plugin-db-qualification', is: 'plugin-qualification-db' });
+  assert.deepEqual(mod('omx-dsp').migrate.libs, [{ was: 'libomxdsp-view', is: 'libomx-dsp-view' }]);
+  assert.deepEqual(mod('omx-contract').migrate.libs, [{ was: 'libomx-domain', is: 'libomx-contract-domain' }]);
+  assert.deepEqual(mod('omx-clap').migrate.source, { was: 'omx-clap-host', is: 'omx-clap' });
+  assert.deepEqual(mod('omx-dsp').migrate.tools, [{ was: 'omx-rt-gate', is: 'omx-dsp-rt-gate' }, { was: 'omx-rta-read', is: 'omx-dsp-rta-read' }]);
+  const to = Object.fromEntries(mod('plugin-hostd-protocol').migrate.headers.map((h) => [h.from, h.to]));
+  for (const f of ['backend', 'dispatch', 'errors', 'scenario']) assert.equal(to[`include/host-${f}.h`], `include/plugin-hostd-protocol/${f}.h`);
+  assert.equal(to['include/plugin-hostd/plugin_hostd_protocol_host_verbs.h'], 'include/plugin-hostd-protocol/verbs.h');
+  for (const m of t.modules) assert.ok(m.repo === m.module || (m.library && m.repo === `lib${m.module}`), `${m.module}: its repository ${m.repo}`);
 });

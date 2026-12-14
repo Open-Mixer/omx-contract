@@ -21,7 +21,7 @@ import { debStanza, fieldNames, guardOf, headerGuard, includePathOf, installable
 export interface MigrateChange {
   /** the file as the tree names it before the migration, `:<line>` for a text change */
   file: string;
-  kind: 'move' | 'include' | 'name' | 'guard' | 'pc' | 'package' | 'upgrade-path' | 'conflict';
+  kind: 'move' | 'include' | 'name' | 'guard' | 'pc' | 'package' | 'upgrade-path' | 'conflict' | 'repo' | 'library' | 'source' | 'tool';
   detail: string;
 }
 
@@ -46,6 +46,82 @@ function readText(path: string): string | undefined {
   const buf = readFileSync(path);
   if (buf.subarray(0, 8192).includes(0)) return undefined;
   return buf.toString('utf8');
+}
+
+/** Where a package-like name starts: after no name character, or right after a debhelper option (-p<pkg>, -N<pkg>, -X<path>). */
+const PKG_LEFT = '(?:(?<![A-Za-z0-9_-])|(?<=(?<![A-Za-z0-9_])-[pNX]))';
+
+/** An RPM spec's Name, or undefined. */
+const specName = (text: string): string | undefined => /^Name:\s*(\S+)\s*$/m.exec(text.split(/^%changelog/m)[0])?.[1];
+
+/** A spec section line: its name and what follows it. */
+const SECTION = /^%(package|description|prep|build|install|check|files|pre|post|preun|postun|pretrans|posttrans|preuntrans|postuntrans|triggerin|triggerun|triggerpostun|triggerprein|filetriggerin|filetriggerun|filetriggerpostun|transfiletriggerin|transfiletriggerun|transfiletriggerpostun|verifyscript|generate_buildrequires|conf|sourcelist|patchlist)\b(.*)$/;
+/** The sections of the source, never of a package. */
+const SOURCE_SECTIONS = new Set(['prep', 'build', 'install', 'check', 'generate_buildrequires', 'conf', 'sourcelist', 'patchlist']);
+/** The preamble tags that are the main package's, not the source's. */
+const PKG_TAG = /^(Requires(\([^)]*\))?|Provides|Obsoletes|Conflicts|Recommends|Suggests|Supplements|Enhances|OrderWithRequires)\s*:/i;
+
+/**
+ * A spec whose source package `was` is renamed `is`: Name says `is`, and every binary package keeps its name. The main
+ * package's sections become `-n <was>` (its stanza `%package -n <was>`, with the preamble's Summary and the main package's
+ * own tags, each with the comment above it), a relative subpackage `-n <was>-<sub>`, `%{name}` the old name it spelled.
+ * A main package's tag inside a preamble conditional is left where it is and named as a conflict, to move by hand.
+ */
+export function sourceSpec(text: string, was: string, is: string): { text: string; changes: { line: number; detail: string; conflict?: boolean }[] } {
+  const cut = text.search(/^%changelog\b/m);
+  const head = cut < 0 ? text : text.slice(0, cut);
+  const tail = cut < 0 ? '' : text.slice(cut);
+  const lines = head.split('\n');
+  const changes: { line: number; detail: string; conflict?: boolean }[] = [];
+  const first = lines.findIndex((l) => SECTION.test(l));
+  const end = first < 0 ? lines.length : first;
+  const NAME = /%\{name\}|%name\b/g;
+  // does any section name the main package?
+  const subOf = (rest: string): { sub?: string; explicit: boolean } => {
+    const toks = rest.trim().split(/\s+/).filter(Boolean);
+    if (toks.includes('-n')) return { explicit: true };
+    for (let k = 0; k < toks.length; k++) {
+      if (toks[k] === '--') break;
+      if (toks[k].startsWith('-')) { if (/^-[fpPl]$/.test(toks[k])) k++; continue; }
+      return { sub: toks[k], explicit: false };
+    }
+    return { explicit: false };
+  };
+  const main = lines.slice(end).some((l) => { const m = SECTION.exec(l); return m !== null && !SOURCE_SECTIONS.has(m[1]) && m[1] !== 'package' && !subOf(m[2]).explicit && subOf(m[2]).sub === undefined; });
+  const pre: string[] = [];
+  const stanza: string[] = [`%package -n ${was}`];
+  let comments: string[] = [];
+  let depth = 0;
+  for (let i = 0; i < end; i++) {
+    const l = lines[i];
+    if (/^\s*#/.test(l)) { comments.push(l); continue; }
+    if (/^%if/.test(l)) depth++;
+    else if (/^%endif/.test(l)) depth--;
+    if (/^Name\s*:/.test(l)) { pre.push(...comments, l.replace(/^(Name\s*:\s*)\S+/, `$1${is}`)); comments = []; changes.push({ line: i + 1, detail: `Name: ${was} -> ${is}` }); continue; }
+    if (main && /^Summary\s*:/i.test(l)) { pre.push(...comments, l); stanza.push(l); comments = []; continue; }
+    if (main && PKG_TAG.test(l)) {
+      if (depth > 0) { changes.push({ line: i + 1, detail: `${l.trim()}: the main package's tag inside a conditional, not moved to %package -n ${was}`, conflict: true }); }
+      else { stanza.push(...comments, l.replace(NAME, was)); comments = []; changes.push({ line: i + 1, detail: `${l.trim()} -> %package -n ${was}` }); continue; }
+    }
+    pre.push(...comments, l.replace(NAME, was));
+    comments = [];
+  }
+  pre.push(...comments);
+  const body: string[] = [];
+  for (let i = end; i < lines.length; i++) {
+    const l = lines[i];
+    const m = SECTION.exec(l);
+    if (!m || SOURCE_SECTIONS.has(m[1])) { body.push(l.replace(NAME, was)); continue; }
+    const s = subOf(m[2]);
+    let to = l;
+    if (s.sub !== undefined) to = `%${m[1]}${m[2].replace(new RegExp(`(\\s)${esc(s.sub)}(?=\\s|$)`), `$1-n ${was}-${s.sub}`)}`;
+    else if (!s.explicit && m[1] !== 'package') to = `%${m[1]} -n ${was}${m[2]}`;
+    to = to.replace(NAME, was);
+    if (to !== l) changes.push({ line: i + 1, detail: `${l.trim()} -> ${to.trim()}` });
+    body.push(to);
+  }
+  const out = main && first >= 0 ? [...pre, ...stanza, '', ...body] : [...pre, ...body];
+  return { text: out.join('\n') + tail, changes };
 }
 
 /** The problems of the table's migrate rows: what would make a migration incomplete, ambiguous, or not idempotent. */
@@ -74,6 +150,24 @@ export function migrateTableProblems(table: NamingTable, file = 'naming/modules.
     for (const x of g.dirs ?? []) { if (!x.was) p(`${m.module}: a dirs row with no was`); if (x.is) news.push([x.is, m.module]); }
     for (const x of g.words ?? []) news.push([x.is, m.module]);
     for (const x of g.files ?? []) news.push([x.to, m.module]);
+    // the review rows, held to the rules they declare (docs/naming.md): a repository carries the module name, a library is
+    // lib<module>[-<part>], a tool <module>-<what>, the source package the module's name
+    if (g.repo) {
+      if (g.repo.is !== m.repo) p(`${m.module}: the repository row renames to ${g.repo.is}, not the module's repository ${m.repo}`);
+      if (!table.forges?.length) p(`${m.module}: a repository row, and no forges in the table to name a repository under`);
+      news.push([g.repo.is, m.module]);
+    }
+    for (const x of g.libs ?? []) {
+      const lib = `lib${m.module}`;
+      if (!x.was.startsWith('lib')) p(`${m.module}: the library row ${x.was} names no library (lib<name>)`);
+      if (x.is !== lib && !x.is.startsWith(`${lib}-`)) p(`${m.module}: the library ${x.is} is neither ${lib} nor ${lib}-<part>`);
+      news.push([x.is, m.module]);
+    }
+    for (const x of g.tools ?? []) {
+      if (!x.is.startsWith(`${m.module}-`)) p(`${m.module}: the tool ${x.is} is not ${m.module}-<what>`);
+      news.push([x.is, m.module]);
+    }
+    if (g.source && g.source.is !== m.module) p(`${m.module}: the source package ${g.source.is} is not the module's name, ${m.module}`);
   }
   // idempotent: no name a migration writes contains, at a token boundary, a name a migration replaces
   const replaced = table.modules.flatMap((m) => [
@@ -82,6 +176,9 @@ export function migrateTableProblems(table: NamingTable, file = 'naming/modules.
     ...(m.migrate?.dirs ?? []).map((x) => `${x.was}/`),
     ...(m.migrate?.words ?? []).map((x) => x.was),
     ...(m.migrate?.files ?? []).map((x) => x.from),
+    ...(m.migrate?.repo ? [m.migrate.repo.was] : []),
+    ...(m.migrate?.libs ?? []).map((x) => x.was),
+    ...(m.migrate?.tools ?? []).map((x) => x.was),
   ]);
   for (const [n, mod] of news) {
     for (const o of replaced) {
@@ -123,7 +220,18 @@ export function planMigration(root: string, table: NamingTable, m: NamingModule)
       if (r.kind === 'rpm' && posix.basename(f) === `${r.old}.spec` && /^Name:\s*(\S+)\s*$/m.exec(readFileSync(join(root, f), 'utf8'))?.[1] === r.old) move(f, posix.join(posix.dirname(f), `${r.new}.spec`));
     }
   }
-  for (const [from, to] of moves) changes.push({ file: from, kind: 'move', detail: `-> ${to}` });
+  // the review rows' moves in the module's own tree: the files named after a library, every path segment named after a
+  // tool, the spec named after the source package
+  const moveKind = new Map<string, MigrateChange['kind']>();
+  const rowMove = (from: string, to: string, kind: MigrateChange['kind']) => { move(from, to); if (moves.get(from) === to) moveKind.set(from, kind); };
+  for (const f of files) {
+    const b = posix.basename(f);
+    for (const x of own.libs ?? []) if (b.startsWith(x.was) && !/^[A-Za-z_]/.test(b.slice(x.was.length))) rowMove(f, posix.join(posix.dirname(f), x.is + b.slice(x.was.length)), 'library');
+    const to = f.split('/').map((seg) => { const x = (own.tools ?? []).find((t) => seg === t.was || seg.startsWith(`${t.was}.`)); return x ? x.is + seg.slice(x.was.length) : seg; }).join('/');
+    if (to !== f) rowMove(f, to, 'tool');
+    if (own.source && b === `${own.source.was}.spec` && specName(readFileSync(join(root, f), 'utf8')) === own.source.was) rowMove(f, posix.join(posix.dirname(f), `${own.source.is}.spec`), 'source');
+  }
+  for (const [from, to] of moves) changes.push({ file: from, kind: moveKind.get(from) ?? 'move', detail: `-> ${to}` });
   const newPath = (rel: string) => moves.get(rel) ?? rel;
 
   // the module's headers by where they were: for an include its own tree spells by a relative or bare name
@@ -135,7 +243,7 @@ export function planMigration(root: string, table: NamingTable, m: NamingModule)
   const lits: Lit[] = [];
   const L = '(?<![A-Za-z0-9_.-])', R = '(?![A-Za-z0-9_])';
   for (const [w, is] of headerOld) if (w.includes('/')) lits.push({ was: w, is, kind: 'include', left: L, right: R });
-  for (const [from, to] of moves) lits.push({ was: from, is: to, kind: 'name', left: L, right: R });
+  for (const [from, to] of moves) lits.push({ was: from, is: to, kind: moveKind.get(from) ?? 'name', left: L, right: R });
   for (const mod of table.modules) {
     for (const d of mod.migrate?.dirs ?? []) {
       // a directory that becomes the include root, named whole (a %files line), is the files it held: its glob
@@ -153,8 +261,18 @@ export function planMigration(root: string, table: NamingTable, m: NamingModule)
   for (const f of files) baseCount.set(base(f), (baseCount.get(base(f)) ?? 0) + 1);
   for (const [from, to] of moves) {
     if (posix.dirname(from) !== posix.dirname(to) || baseCount.get(base(from)) !== 1 || baseCount.has(base(to))) continue;
-    lits.push({ was: base(from), is: base(to), kind: 'name', left: L, right: R });
+    lits.push({ was: base(from), is: base(to), kind: moveKind.get(from) ?? 'name', left: L, right: R });
   }
+  // a repository renamed: named under a forge (Open-Mixer/<repo>, a URL), or by an issue reference (<repo>#12); never a
+  // longer name that starts with it (a helper <repo>.sh, a library lib<repo>)
+  for (const mod of table.modules) {
+    const r = mod.migrate?.repo;
+    if (!r) continue;
+    for (const f of table.forges ?? []) lits.push({ was: `${f}/${r.was}`, is: `${f}/${r.is}`, kind: 'repo', left: L, right: '(?![A-Za-z0-9_-]|\\.(?!git\\b)[A-Za-z0-9])' });
+    lits.push({ was: r.was, is: r.is, kind: 'repo', left: L, right: '(?=#[0-9])' });
+  }
+  // a tool renamed: its package and its command, the one word, a debhelper option's (-p<pkg>, -N<pkg>) too
+  for (const mod of table.modules) for (const x of mod.migrate?.tools ?? []) lits.push({ was: x.was, is: x.is, kind: 'tool', left: PKG_LEFT, right: '(?![A-Za-z0-9_]|-[A-Za-z0-9])' });
   const dirRows = new Set(table.modules.flatMap((x) => (x.migrate?.dirs ?? []).map((d) => d.was)));
   // longest first; of one spelling, the one with a condition (a right context) first
   lits.sort((a, b) => b.was.length - a.was.length || b.right.length - a.right.length || (a.was < b.was ? -1 : 1));
@@ -168,6 +286,13 @@ export function planMigration(root: string, table: NamingTable, m: NamingModule)
   // a pc file named anywhere: <name>.pc
   const pcFileRe = pcs.length ? new RegExp(`(?<![A-Za-z0-9_.+-])(${pcAlt})(?=\\.pc\\b)`, 'g') : undefined;
   const pcIs = new Map(pcs.map((x) => [x.was, x.is]));
+  // a library renamed, after the pkg-config names (a pc name of the same spelling is the pc row's): the name and what it
+  // starts (.so.0, 0, -dev, -devel), and its link flag -l<name>
+  const libLits = table.modules.flatMap((mod) => (mod.migrate?.libs ?? []).flatMap((x) => [
+    { was: x.was, is: x.is, left: PKG_LEFT, right: '(?![A-Za-z_])' },
+    { was: `-l${x.was.slice(3)}`, is: `-l${x.is.slice(3)}`, left: '(?<![A-Za-z0-9_])', right: '(?![A-Za-z0-9_-])' },
+  ])).sort((a, b) => b.was.length - a.was.length);
+  const libRe = libLits.length ? new RegExp(libLits.map((l) => `(${l.left}${esc(l.was)}${l.right})`).join('|'), 'g') : undefined;
   const pcLine = (rel: string, line: string) => /pkg-config|PKG_CONFIG|pkgconfig|PKG_CHECK_MODULES|\bdependency\(/.test(line) || (/\.pc(\.in)?$/.test(rel) && /^\s*(Name|Requires(\.private)?|Conflicts)\s*:/.test(line));
 
   // package names, where packaging names one
@@ -184,6 +309,7 @@ export function planMigration(root: string, table: NamingTable, m: NamingModule)
   const debName = (name: string): string | undefined => {
     const r = renames.find((x) => x.kind === 'deb' && x.old === name);
     if (r) return r.new;
+    if (own.source?.was === name) return own.source.is;
     for (const mod of table.modules) for (const w of mod.migrate?.words ?? []) if (w.was === name) return w.is;
     return undefined;
   };
@@ -201,13 +327,19 @@ export function planMigration(root: string, table: NamingTable, m: NamingModule)
       continue;
     }
     if (keep(rel)) continue;
-    const text = readText(join(root, rel));
+    let text = readText(join(root, rel));
     if (text === undefined) continue;
-    const lines = text.split('\n');
     const isSpec = rel.endsWith('.spec');
     const isControl = rel === 'debian/control';
-    let inChangelog = false, debField = '';
     let changed = false;
+    // the source package renamed: its spec's Name, every binary package it builds keeping its name
+    if (isSpec && own.source && specName(text) === own.source.was) {
+      const s = sourceSpec(text, own.source.was, own.source.is);
+      for (const c of s.changes) changes.push({ file: `${rel}:${c.line}`, kind: c.conflict ? 'conflict' : 'source', detail: c.detail });
+      if (s.text !== text) { text = s.text; changed = true; }
+    }
+    const lines = text.split('\n');
+    let inChangelog = false, debField = '';
     for (let i = 0; i < lines.length; i++) {
       let line = lines[i];
       const at = `${rel}:${i + 1}`;
@@ -221,6 +353,8 @@ export function planMigration(root: string, table: NamingTable, m: NamingModule)
       // the upgrade path a renamed package carries names the old name on purpose (rule 6)
       if ((isSpec || isControl) && (/^(Obsoletes|Provides|Replaces|Breaks)\s*:/i.test(line) || /^# the upgrade path from /.test(line) || (isControl && /^[ \t]/.test(line) && /^(Provides|Replaces|Breaks)$/i.test(debField)))) continue;
       const before = line;
+      // 0. debian/control's Source, the source package renamed
+      if (isControl && own.source) line = line.replace(new RegExp(`^(Source:[ \\t]*)${esc(own.source.was)}(?=[ \\t]*$)`), (_all, pre: string) => { changes.push({ file: at, kind: 'source', detail: `the source package ${own.source!.was} -> ${own.source!.is}` }); return `${pre}${own.source!.is}`; });
       // 1. include directives: by what they resolve to
       line = line.replace(/^([ \t]*#[ \t]*include[ \t]*)([<"])([^>"\n]+)([>"])/, (all, pre: string, open: string, p: string) => {
         let is: string | undefined;
@@ -265,6 +399,12 @@ export function planMigration(root: string, table: NamingTable, m: NamingModule)
       const pcHit = (hit: string) => { changes.push({ file: at, kind: 'pc', detail: `${hit} -> ${pcIs.get(hit)}` }); return pcIs.get(hit)!; };
       if (pcRe && pcLine(rel, line)) line = line.replace(pcRe, pcHit);
       else if (pcFileRe) line = line.replace(pcFileRe, pcHit);
+      // 3b. library names, after the pkg-config names
+      if (libRe) line = line.replace(libRe, (hit: string, ...groups: unknown[]) => {
+        const l = libLits[groups.findIndex((g) => g !== undefined)];
+        changes.push({ file: at, kind: 'library', detail: `${hit} -> ${l.is}` });
+        return l.is;
+      });
       // 4. package names: an RPM spec's package lines, debian/control's relation fields (never the upgrade path's own)
       if (isSpec && rpmPkg && RPM_FIELD.test(line)) line = line.replace(rpmPkg.re, (hit: string) => { changes.push({ file: at, kind: 'package', detail: `${hit} -> ${rpmPkg.to.get(hit)}` }); return rpmPkg.to.get(hit)!; });
       if (isControl) {
@@ -322,6 +462,16 @@ export function planMigration(root: string, table: NamingTable, m: NamingModule)
     }
   }
   return { moves: [...moves], texts, changes };
+}
+
+const ROW_RULE: Partial<Record<MigrateChange['kind'], NamingProblem['rule']>> = { repo: 'naming.repo', library: 'naming.library', source: 'naming.source', tool: 'naming.tool' };
+
+/**
+ * The review rows' old names in the tree at `root` (module `m`): one problem per rename migrate-names would make for a
+ * repository, a library, a source package or a tool row (check-names, docs/naming.md).
+ */
+export function rowProblems(root: string, table: NamingTable, m: NamingModule): NamingProblem[] {
+  return planMigration(root, table, m).changes.flatMap((c) => (ROW_RULE[c.kind] ? [{ file: c.file, rule: ROW_RULE[c.kind]!, message: c.detail }] : []));
 }
 
 /** Whether `root` is a git work tree (its moves go through `git mv`). */

@@ -220,3 +220,113 @@ test('omx-contract itself, migrated by the table, follows the naming standard, a
   const chk = omx('migrate-names', '--check', root, '--module', 'omx-contract');
   assert.equal(chk.status, 0, chk.stderr);
 });
+
+/**
+ * The owner's naming review as rows (omx-contract#336): a repository, a library, a source package and a tool renamed,
+ * each read from the table by migrate-names as check-names reads it.
+ */
+const ROWS = structuredClone(TABLE);
+delete ROWS.renames;
+ROWS.forges = ['Open-Mixer'];
+ROWS.modules[0].migrate.libs = [{ was: 'libomx-domain', is: 'libomx-contract-domain' }];
+Object.assign(ROWS.modules[1].migrate, {
+  repo: { was: 'omx-dsp-core', is: 'omx-dsp' },
+  libs: [{ was: 'libomxdsp-view', is: 'libomx-dsp-view' }],
+  tools: [{ was: 'omx-rt-gate', is: 'omx-dsp-rt-gate' }],
+  source: { was: 'omx-dsp-host', is: 'omx-dsp' },
+});
+
+/** omx-dsp before the review: its repository, its view library, its source package and its gate under the old names. */
+const OLD_ROWS = {
+  'packaging/omx-dsp-host.spec': [
+    'Name: omx-dsp-host', 'Version: 1.0', 'Summary: the dsp host', 'License: GPL-3.0-or-later', 'URL: https://forge.example/Open-Mixer/omx-dsp-core',
+    'Source0: %{name}-%{version}.tar.gz', 'Requires: libomxdsp-view%{?_isa} = %{version}-%{release}', 'BuildRequires: pkgconfig(libomx-domain)', '',
+    '%description', 'the host', '',
+    '%package tests', 'Summary: its tests', 'Requires: %{name} = %{version}-%{release}', '', '%description tests', 'tests', '',
+    '%package -n libomxdsp-view', 'Summary: the view', '', '%description -n libomxdsp-view', 'the view', '',
+    '%package -n omx-rt-gate', 'Summary: the gate', '', '%description -n omx-rt-gate', 'the gate', '',
+    '%prep', '%autosetup -n %{name}-%{version}', '',
+    '%files', '%{_bindir}/omx-dsp-host', '', '%files tests', '%{_datadir}/%{name}/tests', '',
+    '%files -n libomxdsp-view', '%{_libdir}/libomxdsp-view.so.0', '',
+    '%files -n omx-rt-gate', '%{_bindir}/omx-rt-gate', '%{_mandir}/man1/omx-rt-gate.1*', '',
+    '%changelog', '- omx-rt-gate and libomxdsp-view, as they were', '',
+  ].join('\n'),
+  'debian/control': 'Source: omx-dsp-host\nHomepage: https://forge.example/Open-Mixer/omx-dsp-core\nBuild-Depends: libomx-domain-dev\n\nPackage: omx-dsp-host\nDepends: libomxdsp-view0 (= ${binary:Version})\nDescription: the host\n the host, long\n\nPackage: libomxdsp-view0\nDescription: the view\n libomxdsp-view.so.0 draws a meter\n\nPackage: omx-rt-gate\nDescription: the gate\n omx-rt-gate proves the real-time code\n',
+  'debian/changelog': 'omx-dsp-host (1.0) unstable; urgency=medium\n\n  * omx-rt-gate, as it was\n',
+  'debian/libomxdsp-view0.install': 'usr/lib/*/libomxdsp-view.so.0\n',
+  'debian/omx-rt-gate.install': 'usr/bin/omx-rt-gate\n',
+  'debian/rules': '%:\n\tdh $@\noverride_dh_install:\n\tdh_install -Nomx-rt-gate\n\tdh_install -pomx-rt-gate\n',
+  'tools/omx-rt-gate/omx-rt-gate.c': '/* omx-rt-gate: the gate */\n',
+  Makefile: 'view: door/view.c\n\t$(CC) -shared -Wl,-soname,libomxdsp-view.so.0 -o libomxdsp-view.so.0 door/view.c\ngate: tools/omx-rt-gate/omx-rt-gate.c\n\t$(CC) -o omx-rt-gate $< -lomxdsp-view $(shell pkg-config --libs libomx-domain) -lomx-domain\n# omx-dsp-core#12; the omx-dsp-core.sh helper is another name; libomx-domain.so.0 is the loader\nspec: packaging/omx-dsp-host.spec\n',
+};
+
+/** A git work tree called `name` holding `files`, with `table` beside it. */
+function namedTree(name, files, table) {
+  const t = tree(files, table);
+  const root = join(dirname(t.root), name);
+  execFileSync('mv', [t.root, root]);
+  return { root, table: t.table };
+}
+
+test('the review rows: a tree named by its old repository is its module, and migrated it passes check-names', () => {
+  const t = namedTree('omx-dsp-core', OLD_ROWS, ROWS);
+  const red = omx('check-names', t.root, '--table', t.table);
+  assert.equal(red.status, 1, 'the old names are red');
+  for (const rule of ['repo', 'library', 'source', 'tool']) assert.match(red.stderr, new RegExp(`naming\\.${rule}: `));
+  const r = omx('migrate-names', t.root, '--table', t.table);
+  assert.equal(r.status, 0, r.stderr);
+  const names = omx('check-names', t.root, '--table', t.table);
+  assert.equal(names.status, 0, names.stderr);
+  const st = git(t.root, 'status', '--porcelain');
+  for (const [from, to] of [['packaging/omx-dsp-host.spec', 'packaging/omx-dsp.spec'], ['debian/libomxdsp-view0.install', 'debian/libomx-dsp-view0.install'], ['debian/omx-rt-gate.install', 'debian/omx-dsp-rt-gate.install'], ['tools/omx-rt-gate/omx-rt-gate.c', 'tools/omx-dsp-rt-gate/omx-dsp-rt-gate.c']]) assert.match(st, new RegExp(`^R. ${from} -> ${to}$`, 'm'));
+});
+
+test('a source package renamed: the spec\'s Name and debian\'s Source, every binary package it builds keeping its name', () => {
+  const t = namedTree('omx-dsp-core', OLD_ROWS, ROWS);
+  assert.equal(omx('migrate-names', t.root, '--table', t.table).status, 0);
+  assert.equal(read(t.root, 'packaging/omx-dsp.spec'), [
+    'Name: omx-dsp', 'Version: 1.0', 'Summary: the dsp host', 'License: GPL-3.0-or-later', 'URL: https://forge.example/Open-Mixer/omx-dsp',
+    'Source0: omx-dsp-host-%{version}.tar.gz', 'BuildRequires: pkgconfig(omx-contract-domain)', '',
+    '%package -n omx-dsp-host', 'Summary: the dsp host', 'Requires: libomx-dsp-view%{?_isa} = %{version}-%{release}', '',
+    '%description -n omx-dsp-host', 'the host', '',
+    '%package -n omx-dsp-host-tests', 'Summary: its tests', 'Requires: omx-dsp-host = %{version}-%{release}', '', '%description -n omx-dsp-host-tests', 'tests', '',
+    '%package -n libomx-dsp-view', 'Summary: the view', '', '%description -n libomx-dsp-view', 'the view', '',
+    '%package -n omx-dsp-rt-gate', 'Summary: the gate', '', '%description -n omx-dsp-rt-gate', 'the gate', '',
+    '%prep', '%autosetup -n omx-dsp-host-%{version}', '',
+    '%files -n omx-dsp-host', '%{_bindir}/omx-dsp-host', '', '%files -n omx-dsp-host-tests', '%{_datadir}/omx-dsp-host/tests', '',
+    '%files -n libomx-dsp-view', '%{_libdir}/libomx-dsp-view.so.0', '',
+    '%files -n omx-dsp-rt-gate', '%{_bindir}/omx-dsp-rt-gate', '%{_mandir}/man1/omx-dsp-rt-gate.1*', '',
+    '%changelog', '- omx-rt-gate and libomxdsp-view, as they were', '',
+  ].join('\n'));
+  assert.equal(read(t.root, 'debian/control'), 'Source: omx-dsp\nHomepage: https://forge.example/Open-Mixer/omx-dsp\nBuild-Depends: libomx-contract-domain-dev\n\nPackage: omx-dsp-host\nDepends: libomx-dsp-view0 (= ${binary:Version})\nDescription: the host\n the host, long\n\nPackage: libomx-dsp-view0\nDescription: the view\n libomx-dsp-view.so.0 draws a meter\n\nPackage: omx-dsp-rt-gate\nDescription: the gate\n omx-dsp-rt-gate proves the real-time code\n');
+  assert.equal(read(t.root, 'debian/changelog'), 'omx-dsp (1.0) unstable; urgency=medium\n\n  * omx-rt-gate, as it was\n');
+});
+
+test('a library, a tool and a repository renamed: files, link flags, debhelper options and references; pkg-config names stay the pc row\'s', () => {
+  const t = namedTree('omx-dsp-core', OLD_ROWS, ROWS);
+  assert.equal(omx('migrate-names', t.root, '--table', t.table).status, 0);
+  assert.equal(read(t.root, 'debian/libomx-dsp-view0.install'), 'usr/lib/*/libomx-dsp-view.so.0\n');
+  assert.equal(read(t.root, 'debian/omx-dsp-rt-gate.install'), 'usr/bin/omx-dsp-rt-gate\n');
+  assert.equal(read(t.root, 'debian/rules'), '%:\n\tdh $@\noverride_dh_install:\n\tdh_install -Nomx-dsp-rt-gate\n\tdh_install -pomx-dsp-rt-gate\n');
+  assert.equal(read(t.root, 'tools/omx-dsp-rt-gate/omx-dsp-rt-gate.c'), '/* omx-dsp-rt-gate: the gate */\n');
+  assert.equal(read(t.root, 'Makefile'), 'view: door/view.c\n\t$(CC) -shared -Wl,-soname,libomx-dsp-view.so.0 -o libomx-dsp-view.so.0 door/view.c\ngate: tools/omx-dsp-rt-gate/omx-dsp-rt-gate.c\n\t$(CC) -o omx-dsp-rt-gate $< -lomx-dsp-view $(shell pkg-config --libs omx-contract-domain) -lomx-contract-domain\n# omx-dsp#12; the omx-dsp-core.sh helper is another name; libomx-contract-domain.so.0 is the loader\nspec: packaging/omx-dsp.spec\n');
+});
+
+test('the review rows: a second run changes nothing, and a row dropped leaves its name for check-names (sabotage)', () => {
+  const t = namedTree('omx-dsp-core', OLD_ROWS, ROWS);
+  assert.equal(omx('migrate-names', t.root, '--table', t.table).status, 0);
+  const once = fingerprint(t.root);
+  const again = omx('migrate-names', '--check', t.root, '--table', t.table);
+  assert.equal(again.status, 0, again.stderr);
+  assert.equal(fingerprint(t.root), once);
+  for (const row of ['repo', 'libs', 'tools', 'source']) {
+    const table = structuredClone(ROWS);
+    delete table.modules[1].migrate[row];
+    const d = namedTree('omx-dsp-core', OLD_ROWS, table);
+    assert.equal(omx('migrate-names', d.root, '--table', d.table).status, 0);
+    const full = namedTree('omx-dsp-core', OLD_ROWS, ROWS);
+    assert.notEqual(fingerprint(d.root), (omx('migrate-names', full.root, '--table', full.table), fingerprint(full.root)), `the ${row} row renames something`);
+    const names = omx('check-names', d.root, '--table', full.table);
+    assert.equal(names.status, 1, `without the ${row} row an old name is left`);
+  }
+});

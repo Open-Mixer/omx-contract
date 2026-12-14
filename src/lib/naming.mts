@@ -16,7 +16,10 @@
  *      distribution's naming: deb lib<module>[-<part>]<soversion> and lib<module>[-<part>]-dev, rpm lib<module>[-<part>]
  *      and lib<module>[-<part>]-devel, and the repository's other packages <module>-<what> (diginet-tools);
  *   6. a package the standard renamed carries, for one release, its upgrade path from the old name: rpm Obsoletes and
- *      Provides, deb Replaces and Breaks (naming/modules.json, renames).
+ *      Provides, deb Replaces and Breaks (naming/modules.json, renames);
+ *   8-11. no shared parent directory above <module>/, file names with underscores, tools named <module>-<what>, and a
+ *      repository (and source package) named like its module: the table's repo, libs, tools and source rows rename what
+ *      is still off them, and check-names refuses each old name a tree spells (naming-migrate.mts, rowProblems).
  *
  * `checkNames` reads a source tree (its tracked files, its packaging) and answers one problem per name off the rule.
  */
@@ -60,6 +63,28 @@ export interface NamingMigrate {
    * renames the names it starts too (omx-panel-store-devel, libomx-panel-store0)
    */
   words?: { was: string; is: string; stem?: boolean }[];
+  /**
+   * the module's repository renamed `was` -> `is` (the module's `repo`): a tree still called `was` is the module, and every
+   * tree's references to it change, `<forge>/<was>` (a forge of the table's `forges`) and `<was>#<n>`, never a longer name
+   */
+  repo?: { was: string; is: string };
+  /**
+   * a shared library renamed (`libomxdsp-view` -> `libomx-dsp-view`), everywhere: its file names (`.so.0`, `.a`), its packages
+   * (`<lib>0`, `<lib>-dev`, `<lib>-devel`), its link flag (`-l<name>`); in the module's own tree the files named after it
+   * move. A pkg-config name of the same spelling is the pc row's (rule 4).
+   */
+  libs?: { was: string; is: string }[];
+  /**
+   * a tool renamed, its package and its command together and with no alias (`omx-rt-gate` -> `omx-dsp-rt-gate`): the word
+   * everywhere, a debhelper `-p`/`-N` option's too; in the module's own tree every path segment named after it moves
+   */
+  tools?: { was: string; is: string }[];
+  /**
+   * the source package renamed `was` -> `is` in the module's own tree: the spec's Name (and the spec file), debian/control's
+   * Source and debian/changelog's entries. Every binary package it builds keeps its name: the main package's stanza
+   * becomes `%package -n <was>`, a relative subpackage `-n <was>-<sub>`, `%{name}` the old name it spelled.
+   */
+  source?: { was: string; is: string };
 }
 
 export interface NamingRename {
@@ -74,11 +99,13 @@ export interface NamingTable {
   renames?: { packages: NamingRename[] };
   /** files migrate-names never edits in any tree: history and the standard's own record of the old names */
   keep?: string[];
+  /** the owners a repository is named under (`Open-Mixer/omx-dsp`, `git.openmixer.org/omx-dsp`): where a repo row renames */
+  forges?: string[];
 }
 
 export interface NamingProblem {
   file: string;
-  rule: 'naming.header.place' | 'naming.header.word' | 'naming.header.guard' | 'naming.pc' | 'naming.contract-dir' | 'naming.package-rename' | 'naming.package' | 'naming.table';
+  rule: 'naming.header.place' | 'naming.header.word' | 'naming.header.guard' | 'naming.pc' | 'naming.contract-dir' | 'naming.package-rename' | 'naming.package' | 'naming.table' | 'naming.repo' | 'naming.library' | 'naming.source' | 'naming.tool';
   message: string;
 }
 
@@ -159,6 +186,8 @@ export function tableProblems(table: NamingTable, file = 'naming/modules.json'):
   for (const m of table.modules) {
     if (modules.has(m.module)) out.push({ file, rule: 'naming.table', message: `the module ${m.module} is listed twice` });
     modules.set(m.module, m);
+    // a repository carries the module name; a shared C library's may keep its lib<module> name (rule 7)
+    if (m.repo !== m.module && !(m.library && m.repo === `lib${m.module}`)) out.push({ file, rule: 'naming.table', message: `${m.module}: the repository ${m.repo} carries the module name: ${m.module}${m.library ? ` (or lib${m.module})` : ''}` });
     for (const pc of m.pc) if (pc !== m.module && !pc.startsWith(`${m.module}-`)) out.push({ file, rule: 'naming.table', message: `${m.module}: the pkg-config name ${pc} is neither ${m.module} nor ${m.module}-<part>` });
     for (const d of m.contractDirs) {
       if (dirs.has(d)) out.push({ file, rule: 'naming.table', message: `the contract directory ${d}/ is owned by ${dirs.get(d)} and by ${m.module}: exactly one module owns it` });
@@ -203,7 +232,8 @@ export function moduleOfTree(root: string, table: NamingTable, name?: string): N
   } catch { /* no origin: the directory's name */ }
   names.push(basename(root));
   for (const n of names) {
-    const m = table.modules.find((x) => x.repo === n);
+    // a repository the review renamed is still its module under the old name, until the forge renames it
+    const m = table.modules.find((x) => x.repo === n) ?? table.modules.find((x) => x.migrate?.repo?.was === n);
     if (m) return m;
   }
   return undefined;

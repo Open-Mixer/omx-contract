@@ -15,7 +15,7 @@ import { CONTRACT_FORMAT } from '../lib/contract-dir.mjs';
 
 const FIX = join(ROOT, 'test/fixtures/hosting-data');
 const CLI = join(ROOT, 'bin/omx-contract.mjs');
-const OUTPUTS = { c: ['clap_host_limits.h', 'hosted_stage_limits.h', 'omx_clap_vocabulary.h'], ts: ['omx-clap-hosting.js', 'omx-clap-hosting.d.ts', 'omx-clap-vocabulary.js', 'omx-clap-vocabulary.d.ts'] };
+const OUTPUTS = { c: ['omx-clap/host_limits.h', 'omx-clap/hosted_stage_limits.h', 'omx-clap/vocabulary.h'], ts: ['omx-clap-hosting.js', 'omx-clap-hosting.d.ts', 'omx-clap-vocabulary.js', 'omx-clap-vocabulary.d.ts'] };
 
 const walk = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)]));
 

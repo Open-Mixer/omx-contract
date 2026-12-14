@@ -38,7 +38,7 @@ function contractDir() {
 test('render --package: an owner\'s unit set is named by the PARAM_UNITS titles (dB _DB, kHz _KHZ, dBFS _DBFS, dBu _DBU, dBTP _DBTP)', () => {
   const out = join(SCRATCH, 'out');
   assert.equal(quiet(() => main(['render', '--target', 'c', '--contract-dir', contractDir(), '--package', 'acme', '--out', out])), 0);
-  const header = readFileSync(join(out, 'acme/acme_definitions.h'), 'utf8');
+  const header = readFileSync(join(out, 'acme/definitions.h'), 'utf8');
   const names = [...header.matchAll(/^ {2}(OMX_ACME_UNITS_\w+) = \d+,/gm)].map((m) => m[1]);
   assert.deepEqual(names, ['OMX_ACME_UNITS_DB', 'OMX_ACME_UNITS_KHZ', 'OMX_ACME_UNITS_DBFS', 'OMX_ACME_UNITS_DBU', 'OMX_ACME_UNITS_DBTP', 'OMX_ACME_UNITS_HIGH_CUT']);
   assert.doesNotMatch(header, /_D_B|_K_HZ/, 'never the upper snake case of the raw id');

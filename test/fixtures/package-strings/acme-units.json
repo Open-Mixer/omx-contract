@@ -3,8 +3,7 @@
   "render": {
     "c": [
       {
-        "header": "acme_units.h",
-        "guard": "ACME_UNITS_H",
+        "header": "acme/units.h",
         "project": "acme-core",
         "banner": ["Rendered from ACME_UNITS of acme-units.json: the unit codes of the acme fixture."],
         "brief": "The unit codes of the acme fixture, one ACME_UNIT_ define per token.",

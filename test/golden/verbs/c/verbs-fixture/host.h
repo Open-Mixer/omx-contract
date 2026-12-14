@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
-#ifndef VERBS_FIXTURE_HOST_VERBS_H
-#define VERBS_FIXTURE_HOST_VERBS_H
+#ifndef VERBS_FIXTURE_HOST_H
+#define VERBS_FIXTURE_HOST_H
 /*
  * GENERATED: DO NOT EDIT BY HAND.
  * Produced by `omx-contract render --target c` from verbs-fixture's files.
@@ -92,4 +92,4 @@ static inline enum omx_host_verb_level verbs_fixture_host_verb_level(const char 
   return v && host < OMX_HOST_VERB_HOST_COUNT ? v->level[host] : OMX_HOST_VERB_UNSUPPORTED;
 }
 
-#endif /* VERBS_FIXTURE_HOST_VERBS_H */
+#endif /* VERBS_FIXTURE_HOST_H */

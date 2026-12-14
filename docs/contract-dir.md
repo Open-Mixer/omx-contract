@@ -406,8 +406,8 @@ of its own.
 
 ### `render`: an owner's own header
 
-A file may say how the owner's own C headers and TypeScript module spell its items: each header's path, guard,
-licence project, banner, brief and sections, and the module's name. `render --target c|ts --package <owner>` writes
+A file may say how the owner's own C headers and TypeScript module spell its items: each header's include path (its guard is
+that path, docs/naming.md), licence project, banner, brief and sections, and the module's name. `render --target c|ts --package <owner>` writes
 them; the tool names no item (docs/render.md).
 
 The `strings` section (built in 3.22.0; designed in docs/units.md, "The render shape") renders a sheet whose values are strings: a
@@ -418,7 +418,7 @@ id. In a domain it is declared in the root `x-render`, as every header of a doma
 declared"):
 
 ```json
-{ "header": "omx_param_unit_ids.h", "guard": "...", "project": "...", "banner": ["..."], "brief": "...",
+{ "header": "omx-clap/param_unit_ids.h", "project": "...", "banner": ["..."], "brief": "...",
   "scope": "package",
   "strings": { "comment": "...", "prefix": "OMX_CLAP_UNIT_", "table": "OMX_PARAM_UNIT_IDS" } }
 ```
@@ -485,7 +485,7 @@ this way (track_info, remote_pages, param_info, chain) with the refusals they an
 
 A verb has one owner: one word declared twice, by one package or two, is refused. The renders carry every verb of the
 read: the C render writes `omx_host_verbs.h` (and `render --package` the package's own,
-`<stem>_host_verbs.h`, docs/render.md) with `OMX_VERB_<VERB>` (the word), `OMX_VERB_<VERB>_FMT` (the format),
+`<package>/host_verbs.h`, docs/render.md) with `OMX_VERB_<VERB>` (the word), `OMX_VERB_<VERB>_FMT` (the format),
 `OMX_VERB_<VERB>_REPLY`, `OMX_VERB_<VERB>_CODES_INIT` (the refusals' `resp`, in order) and the table
 `<stem>_host_verbs()`, with `<stem>_host_verb_find()` and `<stem>_host_verb_level()`, which a host reads at run time; the ts
 and json renders carry the item, every code resolved to its `code` and `resp`.

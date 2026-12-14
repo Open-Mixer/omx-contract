@@ -2166,6 +2166,8 @@
   "test/migrate-names.test.mjs",
   "debian/changelog",
   "CHANGELOG.md",
-  "NEWS.md"
+  "NEWS.md",
+  "test/fixtures/domain-map/clap.json",
+  "test/fixtures/domain-map/lv2.json"
  ]
 }

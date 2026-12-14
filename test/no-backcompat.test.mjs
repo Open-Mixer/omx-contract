@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas
-// No backward-compatibility machinery: the old code-host `$schema` address, Conflicts/Breaks/Replaces, the Catalan
+// No backward-compatibility machinery: the old code-host `$schema` address, Conflicts/Breaks/Replaces (but the naming
+// table's upgrade path of a renamed package), the Catalan
 // `text.ca` property, the bare-string catalog entry, the released-header fixtures and the alias words they proved
 // gone, the frozen limits sheet and its round-trip proof, the old checkout-name fallback of the Makefile. Each is
 // refused here by `leftovers`; the sabotage test plants each one in a scratch copy and the check must name it.
@@ -12,7 +13,7 @@ import { test } from 'node:test';
 import { ROOT } from './helpers.mjs';
 
 const TEXT = ['src/lib/contract-dir.mts', 'src/lib/catalog.mts', 'share/omx-contract/omx_contract_catalog.py', 'packaging/omx-contract.spec',
-  'debian/control', 'schema/omx-contract.schema.json', 'test/helpers.mjs', 'Makefile',
+  'debian/control', 'naming/modules.json', 'schema/omx-contract.schema.json', 'test/helpers.mjs', 'Makefile',
   '.github/workflows/ci.yml', '.github/workflows/release.yml', '.github/workflows/publish.yml'];
 const GONE = ['test/formerly.test.mjs', 'test/round-trip.test.mjs', 'tools/proof/round-trip.mjs', 'test/fixtures/frozen-limits-sheet.json',
   'test/fixtures/limits-0.1.3', 'test/fixtures/openmixer-6ee8a9bde101',
@@ -25,7 +26,11 @@ function leftovers(root) {
   for (const rel of GONE) if (existsSync(join(root, rel))) out.push(`${rel} exists`);
   if (/github\\?\.com/.test(/const INSTALLED_SCHEMA = .*/.exec(at('src/lib/contract-dir.mts'))?.[0] ?? '')) out.push('INSTALLED_SCHEMA accepts the code-host address');
   if (/^Conflicts:/m.test(at('packaging/omx-contract.spec'))) out.push('the spec has Conflicts');
-  if (/^(Breaks|Replaces):/m.test(at('debian/control'))) out.push('debian/control has Breaks or Replaces');
+  // the one upgrade path the naming standard keeps (docs/naming.md, rule 6): Breaks and Replaces of a package the table
+  // renamed, for one release; any other is back-compat machinery
+  const renamed = new Set((JSON.parse(at('naming/modules.json')).renames?.packages ?? []).filter((r) => r.module === 'omx-contract' && r.kind === 'deb').map((r) => r.old));
+  const relations = [...at('debian/control').matchAll(/^(?:Breaks|Replaces):(.*)$/gm)].flatMap((m) => m[1].split(',').map((p) => p.trim().split(/[\s(]/)[0]));
+  if (relations.some((p) => !renamed.has(p))) out.push('debian/control has Breaks or Replaces');
   const schema = JSON.parse(at('schema/omx-contract.schema.json'));
   if (Object.keys(schema.$defs.sentence.properties).some((k) => k !== 'en')) out.push('the schema sentence has a language besides en');
   if (schema.$defs.catalogEntry.oneOf.some((b) => b.$ref)) out.push('catalogEntry accepts a bare string');

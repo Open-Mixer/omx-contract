@@ -205,16 +205,17 @@ test('naming/modules.json: every migrate row is well formed, idempotent and unam
   for (const k of ['naming/modules.json', 'test/check-names.test.mjs', 'test/migrate-names.test.mjs', 'docs/naming.md']) assert.ok(table.keep.includes(k), `${k} keeps the old names on purpose`);
 });
 
-test('omx-contract itself, migrated by the table, follows the naming standard, and a second run changes nothing', () => {
+test('omx-contract itself follows the naming standard: the table finds nothing left, and a run changes nothing', () => {
   const root = join(SCRATCH, `self-${n++}`, 'omx-contract');
   mkdirSync(root, { recursive: true });
   // the checkout's files as a copy: the suite never writes into the checkout it runs from
   execFileSync('sh', ['-c', 'git ls-files -z -co --exclude-standard | tar --null -T - -cf - | tar -x -C "$1"', 'sh', root], { cwd: ROOT });
   git(root, 'init', '-q'); git(root, 'add', '-A'); git(root, 'commit', '-qm', 'self');
-  const red = omx('migrate-names', '--check', root, '--module', 'omx-contract');
-  assert.equal(red.status, 1, 'omx-contract at this commit still carries the old names');
+  const clean = omx('migrate-names', '--check', root, '--module', 'omx-contract');
+  assert.equal(clean.status, 0, clean.stderr);
   const r = omx('migrate-names', root, '--module', 'omx-contract');
   assert.equal(r.status, 0, r.stderr);
+  assert.equal(git(root, 'status', '--porcelain'), '', 'a run over a migrated tree changes nothing');
   const names = omx('check-names', root, '--module', 'omx-contract');
   assert.equal(names.status, 0, names.stderr);
   const chk = omx('migrate-names', '--check', root, '--module', 'omx-contract');

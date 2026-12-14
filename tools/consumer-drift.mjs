@@ -33,10 +33,24 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const PCS = ['omx-contract', 'omx-contract-domain'];
 const SKIP = /(^|\/)(docs\/|CHANGELOG[^/]*$|changelog$|[^/]*\.md$|[^/]*\.mbox$)/;
 
-/** What this tree (or its state at a git ref) provides: the rpm macro names, each .pc file's variables, and whether
- * the installer refuses a schema major. */
+/**
+ * What this tree (or its state at a git ref) provides: the rpm macro names, each .pc file's variables, and whether
+ * the installer refuses a schema major. At a ref, a pc file the naming table renamed since is read under the name it
+ * had there (its migrate.pc row).
+ * PRE: none (a file missing at the ref and renamed from none is git's error, thrown).
+ * POST: the macros, the variables of every pc file of PCS, and the installer's no-major word.
+ */
 export function provided(root = ROOT, ref = '') {
-  const read = (f) => (ref ? execFileSync('git', ['-C', root, 'show', `${ref}:${f}`], { encoding: 'utf8' }) : readFileSync(join(root, f), 'utf8'));
+  // a pc file the naming table renamed (naming/modules.json, omx-contract's migrate.pc rows): its name at the ref
+  const renamedFrom = (f) => {
+    const rows = JSON.parse(readFileSync(join(root, 'naming/modules.json'), 'utf8')).modules.find((m) => m.module === 'omx-contract')?.migrate?.pc ?? [];
+    const row = rows.find((r) => `${r.is}.pc.in` === f);
+    return row ? `${row.was}.pc.in` : f;
+  };
+  const atRef = (f) => {
+    try { return execFileSync('git', ['-C', root, 'show', `${ref}:${f}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }); } catch { return execFileSync('git', ['-C', root, 'show', `${ref}:${renamedFrom(f)}`], { encoding: 'utf8' }); }
+  };
+  const read = (f) => (ref ? atRef(f) : readFileSync(join(root, f), 'utf8'));
   const macros = new Set();
   for (const l of read('packaging/macros.omx-contract.in').split('\n')) {
     const m = /^%(omx_contract_[A-Za-z0-9_]+)\b/.exec(l);

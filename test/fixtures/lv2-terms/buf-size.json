@@ -13,7 +13,7 @@
         "kind": "feature",
         "status": "used",
         "by": [
-          "omx-clap-core:lv2/core/omx_lv2_features.h",
+          "omx-clap-core:include/omx-clap/lv2_features.h",
           "plugin-qualify:src/host-profiles.ts",
           "plugin-qualify:native/lv2-measure-options.h"
         ]
@@ -39,7 +39,7 @@
         "kind": "feature",
         "status": "used",
         "by": [
-          "omx-clap-core:lv2/core/omx_lv2_features.h",
+          "omx-clap-core:include/omx-clap/lv2_features.h",
           "plugin-qualify:src/hosting-suitability.ts"
         ]
       },
@@ -48,7 +48,7 @@
         "kind": "option",
         "status": "used",
         "by": [
-          "omx-clap-core:lv2/core/omx_lv2_features.h",
+          "omx-clap-core:include/omx-clap/lv2_features.h",
           "plugin-qualify:tools/lv2-measure.mjs",
           "plugin-qualify:native/lv2-measure-options.c"
         ]
@@ -58,7 +58,7 @@
         "kind": "option",
         "status": "used",
         "by": [
-          "omx-clap-core:lv2/core/omx_lv2_features.h",
+          "omx-clap-core:include/omx-clap/lv2_features.h",
           "plugin-qualify:tools/lv2-measure.mjs",
           "plugin-qualify:native/lv2-measure-options.c"
         ]
@@ -68,7 +68,7 @@
         "kind": "option",
         "status": "used",
         "by": [
-          "omx-clap-core:lv2/core/omx_lv2_features.h",
+          "omx-clap-core:include/omx-clap/lv2_features.h",
           "plugin-qualify:tools/lv2-measure.mjs",
           "plugin-qualify:native/lv2-measure-options.c"
         ]
@@ -78,7 +78,7 @@
         "kind": "feature",
         "status": "used",
         "by": [
-          "omx-clap-core:lv2/core/omx_lv2_features.h",
+          "omx-clap-core:include/omx-clap/lv2_features.h",
           "plugin-qualify:src/hosting-suitability.ts"
         ]
       },

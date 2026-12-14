@@ -27,7 +27,7 @@ export function nonCodeRenders(files, read) {
   const bad = [];
   for (const f of files) {
     const text = read(f);
-    const dir = /(^|\/)omxdomain\/([^/]+)$/.exec(f);
+    const dir = /(^|\/)omx-panel\/([^/]+)$/.exec(f);
     const codes = dir ? /^(.+)_codes\.h$/.exec(dir[2]) : null;
     if (codes) {
       const hit = NOT_CODES.exec(text);

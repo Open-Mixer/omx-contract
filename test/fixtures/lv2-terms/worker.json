@@ -22,7 +22,7 @@
         "kind": "feature",
         "status": "used",
         "by": [
-          "omx-clap-core:lv2/core/omx_lv2_features.h",
+          "omx-clap-core:include/omx-clap/lv2_features.h",
           "openmixer:console"
         ]
       },

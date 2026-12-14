@@ -19,7 +19,7 @@
         "kind": "class",
         "status": "used",
         "by": [
-          "omx-clap-core:lv2/core/omx_lv2_features.h"
+          "omx-clap-core:include/omx-clap/lv2_features.h"
         ]
       },
       "Note": {
@@ -27,7 +27,7 @@
         "kind": "class",
         "status": "used",
         "by": [
-          "omx-clap-core:lv2/core/omx_lv2_features.h"
+          "omx-clap-core:include/omx-clap/lv2_features.h"
         ]
       },
       "Trace": {
@@ -35,7 +35,7 @@
         "kind": "class",
         "status": "used",
         "by": [
-          "omx-clap-core:lv2/core/omx_lv2_features.h"
+          "omx-clap-core:include/omx-clap/lv2_features.h"
         ]
       },
       "Warning": {
@@ -43,7 +43,7 @@
         "kind": "class",
         "status": "used",
         "by": [
-          "omx-clap-core:lv2/core/omx_lv2_features.h"
+          "omx-clap-core:include/omx-clap/lv2_features.h"
         ]
       },
       "log": {
@@ -51,7 +51,7 @@
         "kind": "feature",
         "status": "used",
         "by": [
-          "omx-clap-core:lv2/core/omx_lv2_features.h",
+          "omx-clap-core:include/omx-clap/lv2_features.h",
           "omx-clap-core:lv2/core/lv2_instance.c",
           "omx-clap-core:lv2/core/lv2_features.c"
         ]

@@ -90,7 +90,11 @@ function argsAfter(s) {
   return words;
 }
 
-/** The findings in one file's text: [{ n, what }]. */
+/**
+ * The findings in one file's text: [{ n, what }]. A pkg-config variable read names omx-contract or omx-contract-domain.
+ * PRE: none.
+ * POST: one finding per off read, by line; `text` is not changed.
+ */
 export function scanText(text, { macros, pc, noMajor = true }) {
   const lines = logicalLines(text);
   const vars = new Map();

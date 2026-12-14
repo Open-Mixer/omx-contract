@@ -221,7 +221,11 @@ const refuseProblems = (shapes) => {
   if (lines.length) throw new Error(`render --shapes refused:\n${lines.join('\n')}`);
 };
 
-/** The path a target writes for one shape, relative to --out. */
+/**
+ * The path a target writes for one shape, relative to --out: the C header at the include root, as the base installs it.
+ * PRE: `target` is ts, py or c (any other is an Error thrown).
+ * POST: the shape's path for the target.
+ */
 export function shapePath(target, name) {
   if (target === 'ts') return `shapes/${name}.d.ts`;
   if (target === 'py') return `omx_contract_${name}_shape.py`;

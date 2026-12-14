@@ -217,9 +217,9 @@ Requires: /usr/bin/pkg-config
 Everything to build a program on libomx-contract-domain: omx_domain.h,
 omx_contract_codes.h (the CONTRACT_CODES values the functions
 return), omx-contract-domain.pc, the list of the library's exports
-(share/omx-contract/abi/libomx-contract-domain.abi) and the omx-domain command, which
-opens a domain and prints a word or a range. A consumer requires the library at
-a floor, the lowest release whose functions it calls.
+(share/omx-contract/abi/libomx-contract-domain.abi) and the omx-domain
+command, which opens a domain and prints a word or a range. A consumer requires
+the library at a floor, the lowest release whose functions it calls.
 
 %prep
 %autosetup

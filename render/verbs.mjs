@@ -49,6 +49,8 @@ export function verbCNames(resolved) {
  * The C header of the verbs, or undefined when there are none: of the whole read, or with `pkg` of that package's
  * verbs only. The types and the hosts sit under a guard of their own, so a package's header and the whole read's
  * include together; a verb's macros are spelled alike in both.
+ * PRE: none.
+ * POST: the header's text, guarded by the path verbsHeader(pkg) names, or undefined; `resolved` is not changed.
  */
 export function renderVerbsHeader(resolved, pkg) {
   const verbs = verbsIn(pkg === undefined ? resolved : packageItems(resolved, pkg));
@@ -142,10 +144,19 @@ static inline enum omx_host_verb_level ${stem}_host_verb_level(const char *verb,
 `;
 }
 
-/** The include path of a verbs header (docs/naming.md): the base's `omx_host_verbs.h`, a package's `<package>/host_verbs.h`. */
+/**
+ * The include path of a verbs header (docs/naming.md): the base's `omx_host_verbs.h`, a package's `<package>/host_verbs.h`,
+ * the words its name already says left out (verbs-fixture's is `verbs-fixture/host.h`).
+ * PRE: none.
+ * POST: an include path check-names accepts for the package.
+ */
 export const verbsHeader = (pkg) => headerPath(pkg ?? BASE_MODULE, [vocabularyStem(pkg ?? BASE_MODULE), 'host', 'verbs']);
 
-/** The c file of one package's verbs (`render --package`), `[{ path, text }]`, empty when it declares none. */
+/**
+ * The c file of one package's verbs (`render --package`), `[{ path, text }]`, empty when it declares none.
+ * PRE: none.
+ * POST: at most one file, at verbsHeader(pkg).
+ */
 export function packageVerbsC(resolved, pkg) {
   const text = renderVerbsHeader(resolved, pkg);
   return text === undefined ? [] : [{ path: verbsHeader(pkg), text }];

@@ -189,7 +189,11 @@ export function limitsSections(resolved) {
   return sections.map(([body, comment]) => `${comment}\n${body}`).join('\n\n');
 }
 
-/** The limits header of the resolved data: omx-contract's own omx_contract.h. */
+/**
+ * The limits header of the resolved data: omx-contract's own omx_contract.h, guarded by its path, OMX_CONTRACT_H.
+ * PRE: none.
+ * POST: the header's text; `resolved` is not changed.
+ */
 export function renderLimitsHeader(resolved) {
   const d = doors(resolved);
   return `// SPDX-License-Identifier: GPL-3.0-or-later
@@ -244,6 +248,9 @@ function stringsRead(resolved, pkg) {
  * `omx` when a section spells OMX_ names (scalars, limits), which omx_contract.h of a whole read holds already.
  * A header reads the items of the file that declares it, or with `scope: package` every item of its package. Those of
  * one package when `pkg` is given (a data directory's files are the package named).
+ * Each header's path follows the naming standard (docs/naming.md): under its owner's directory, no word repeated.
+ * PRE: none (a header declared twice, or off the naming standard, is an Error thrown).
+ * POST: one entry per declared header; `resolved` is not changed.
  * @throws naming both files: two files that declare one header.
  */
 export function ownerHeaders(resolved, { pkg, all = false } = {}) {
@@ -277,7 +284,9 @@ export function ownerHeaders(resolved, { pkg, all = false } = {}) {
  * omx_contract.h and, beside it at its own path, every declared header that spells no OMX_ name (the
  * layout omx-contract 2.14.0 installed), omx_vocabulary.h, the vocabulary's codes and words (render/vocabulary.mjs), and
  * omx_host_verbs.h when the read declares verbs (render/verbs.mjs); `{ pkg }` renders every header that package declares, each at its own path,
- * for the owner to commit, its vocabulary, `<stem>_vocabulary.h` (render/vocabulary.mjs), and its verbs, `<stem>_host_verbs.h`.
+ * for the owner to commit, its vocabulary, `<package>/vocabulary.h` (render/vocabulary.mjs), and its verbs, `<package>/host_verbs.h`.
+ * PRE: none.
+ * POST: every file of the target, paths relative to the output directory; `resolved` is not changed.
  */
 export function renderC(resolved, { pkg } = {}) {
   if (pkg !== undefined) return [...ownerHeaders(resolved, { pkg }).map(({ path, text }) => ({ path, text })), ...packageVocabularyC(resolved, pkg), ...packageVerbsC(resolved, pkg)];

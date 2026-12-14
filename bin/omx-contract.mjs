@@ -262,6 +262,12 @@ const TOOL_TABLE_FILE = 'codes.json';
 /** Each item's effective source (its own, else its file's; a domain item's x-source), as `links` reads it, for the md pages. */
 const mdSources = (data) => new Map(sourcesOf(data).map((s) => [s.name, s.source]));
 
+/**
+ * The files a render of `target` writes from the read `argv` names: `[{ path, text }]`, relative to --out. A domain
+ * (`--package <domain>`) renders its codes header only, under its owner's directory (docs/naming.md).
+ * PRE: none (an unknown target, or a domain asked for any target but c, is a Usage thrown).
+ * POST: the target's files, nothing written; the read is not changed.
+ */
 export function renderTarget(target, argv) {
   const data = load(argv);
   const resolved = resolveData(data);

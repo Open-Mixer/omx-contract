@@ -48,7 +48,9 @@ export const vocabularyStem = (pkg) => (pkg === 'omx-contract' ? 'omx' : pkg);
 
 /**
  * The C header of the vocabulary, or undefined when there is none: of the whole read, or with `pkg` of that package's
- * items only, as `<stem>_vocabulary.h`. Both spell an item the same way, by kind.
+ * items only, at the path vocabularyHeader(pkg) names. Both spell an item the same way, by kind.
+ * PRE: none.
+ * POST: the header's text, guarded by its path, or undefined; `resolved` is not changed.
  */
 export function renderVocabularyHeader(resolved, pkg) {
   const items = vocabularyItems(pkg === undefined ? resolved : packageItems(resolved, pkg));
@@ -104,10 +106,18 @@ ${blocks.join('\n\n')}
 `;
 }
 
-/** The c file of one package's vocabulary (`render --package`), `[{ path, text }]`, empty when it has none. */
-/** The include path of a vocabulary header (docs/naming.md): the base's `omx_vocabulary.h`, a package's `<package>/vocabulary.h`. */
+/**
+ * The include path of a vocabulary header (docs/naming.md): the base's `omx_vocabulary.h`, a package's `<package>/vocabulary.h`.
+ * PRE: none.
+ * POST: an include path check-names accepts for the package.
+ */
 export const vocabularyHeader = (pkg) => headerPath(pkg ?? BASE_MODULE, [vocabularyStem(pkg ?? BASE_MODULE), 'vocabulary']);
 
+/**
+ * The c file of one package's vocabulary (`render --package`), `[{ path, text }]`, empty when it has none.
+ * PRE: none.
+ * POST: at most one file, at vocabularyHeader(pkg).
+ */
 export function packageVocabularyC(resolved, pkg) {
   const text = renderVocabularyHeader(resolved, pkg);
   return text === undefined ? [] : [{ path: vocabularyHeader(pkg), text }];

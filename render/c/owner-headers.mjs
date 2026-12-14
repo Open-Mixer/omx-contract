@@ -150,6 +150,8 @@ function codesSection(spec, items, header) {
  * One header over `items` (a Map of resolved items, with its kernels). `blocks` renders the OMX_ spellings:
  * `scalars(items)` the declared-scalars block, `limits(items)` every section of omx_contract.h. `read` is what a
  * strings section reads beyond its own items, read-only: `sibling(prefix)` and `item(name)` (stringsSection).
+ * PRE: none (a section with nothing to render is an Error thrown).
+ * POST: the header's text, guarded by guardOf(spec.header); `items` is not changed.
  */
 export function renderOwnerHeader(spec, items, blocks, read) {
   const list = [...items.values()];

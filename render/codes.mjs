@@ -15,7 +15,9 @@ import { BASE_MODULE, guardOf, headerPath } from '../lib/naming.mjs';
 
 /**
  * The codes header of the domain `domain`, `[{ path, text }]`, empty when no item is marked. `marked` maps each marked
- * item to `{ xmacro }`, as the reader of the domain returns it.
+ * item to `{ xmacro }`, as the reader of the domain returns it. The header sits at domainCodesHeader(domain, owner).
+ * PRE: none.
+ * POST: at most one file, guarded by its path; `resolved` is not changed.
  */
 export function domainCodesC(resolved, domain, marked, owner = BASE_MODULE) {
   const items = [...packageItems(resolved, domain).values()].filter((r) => r.kind === 'words' && marked.has(r.name));
@@ -53,6 +55,8 @@ ${blocks.join('\n\n')}
  * The include path of a domain's codes header (docs/naming.md), under its owner's directory: plugin-hostd-protocol's
  * probe domain is `plugin-hostd-protocol/probe_codes.h`, omx-panel's panel domain `omx-panel/codes.h`; a domain of the
  * base's at the root, `omx_<domain>_codes.h`.
+ * PRE: none.
+ * POST: an include path check-names accepts for the owner.
  */
 export const domainCodesHeader = (domain, owner = BASE_MODULE) =>
   owner === BASE_MODULE ? headerPath(BASE_MODULE, ['omx', domainStem(domain), 'codes']) : headerPath(owner, [domainStem(domain), 'codes']);

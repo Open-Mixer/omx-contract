@@ -193,8 +193,8 @@ export function renderLimitsHeader(resolved) {
   const d = doors(resolved);
   return `// SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
-#ifndef OMXCONTRACT_CONTRACT_H
-#define OMXCONTRACT_CONTRACT_H
+#ifndef OMX_CONTRACT_H
+#define OMX_CONTRACT_H
 #include <math.h>
 /*
  * GENERATED: DO NOT EDIT BY HAND.
@@ -211,7 +211,7 @@ export function renderLimitsHeader(resolved) {
 
 ${limitsSections(resolved)}
 
-#endif /* OMXCONTRACT_CONTRACT_H */
+#endif /* OMX_CONTRACT_H */
 ${d.STANDARD_SAMPLE_RATES ? ratesTail(d.STANDARD_SAMPLE_RATES) : ''}`;
 }
 

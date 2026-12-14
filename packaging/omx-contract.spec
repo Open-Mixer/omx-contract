@@ -205,7 +205,7 @@ called from an audio thread. It reads JSON with jansson.
 
 %package -n libomx-contract-domain-devel
 License: GPL-3.0-or-later
-Summary: Headers, pkg-config file and ABI list to build on omx-contract-domain
+Summary: Headers, pkg-config file and ABI list to build on libomx-contract-domain
 # the upgrade path from libomx-domain-devel (omx-contract docs/naming.md, rule 6): it goes in the next release
 Obsoletes: libomx-domain-devel < %{version}-%{release}
 Provides: libomx-domain-devel = %{version}-%{release}

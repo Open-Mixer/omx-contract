@@ -30,7 +30,7 @@ import { fileURLToPath } from 'node:url';
 import { isMain } from '../lib/entry.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const PCS = ['omx-contract', 'libomx-contract-domain'];
+const PCS = ['omx-contract', 'omx-contract-domain'];
 const SKIP = /(^|\/)(docs\/|CHANGELOG[^/]*$|changelog$|[^/]*\.md$|[^/]*\.mbox$)/;
 
 /** What this tree (or its state at a git ref) provides: the rpm macro names, each .pc file's variables, and whether
@@ -109,7 +109,7 @@ export function scanText(text, { macros, pc, noMajor = true }) {
     for (const m of t.matchAll(/%%?\{?(omx_contract_[A-Za-z0-9_]+)/g)) {
       if (!macros.has(m[1])) findings.push({ n, what: `the rpm macro %{${m[1]}} is not defined by packaging/macros.omx-contract.in` });
     }
-    for (const m of t.matchAll(/--variable[= ]?['"]?\s*,?\s*['"]?([A-Za-z_][A-Za-z0-9_]*)['"]?\s*[, ]\s*['"]?(omx-contract|libomx-contract-domain)\b(?!-)/g)) {
+    for (const m of t.matchAll(/--variable[= ]?['"]?\s*,?\s*['"]?([A-Za-z_][A-Za-z0-9_]*)['"]?\s*[, ]\s*['"]?(omx-contract-domain|omx-contract)\b(?!-)/g)) {
       if (!pc[m[2]].has(m[1])) findings.push({ n, what: `pkg-config ${m[2]} has no variable ${m[1]} (${m[2]}.pc.in)` });
     }
     const c = noMajor && call.exec(t);

@@ -333,7 +333,7 @@ function finishRender(target, out, files, argv, shapes) {
       else if (readFileSync(p, 'utf8') !== f.text) bad.push(`${f.path} differs`);
     }
     // An owner's header sits in its own tree among files the render does not write: only the whole render owns its directory.
-    const scope = target === 'c' ? 'omxcontract' : '';
+    const scope = '';
     const named = new Set(files.map((f) => f.path));
     // include/ also holds the hand-written C of the package (not rendered), which the npm tarball and the -devel packages ship beside the renders
     if (target === 'c') { named.add('omx_json_write.h'); named.add('omx_domain.h'); named.add('omx_check.h'); }

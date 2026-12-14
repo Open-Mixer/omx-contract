@@ -11,7 +11,7 @@ package. The names it installs follow from that one name, so a consumer never ha
 |---|---|---|---|---|
 | omx-contract (the base) | omx-contract | none: the include root | omx-contract, omx-contract-domain | omx-contract, contract, param |
 | omx-dsp | omx-dsp | omx-dsp/ | omx-dsp, omx-dsp-contracts, omx-dsp-tsan | omx-dsp |
-| omx-clap | omx-clap-core | omx-clap/ | omx-clap, omx-clap-lv2 | omx-clap, clap, hosting, omx-clap-scale, omx-param-contract, scan |
+| omx-clap | omx-clap | omx-clap/ | omx-clap, omx-clap-lv2 | omx-clap, clap, hosting, omx-clap-scale, omx-param-contract, scan |
 | omx-panel | omx-panel | omx-panel/ | omx-panel-render, omx-panel-ui, omx-panel-window, omx-panel-db | panel, gestures |
 | omx-plugins | omx-plugins | omx-plugins/ | omx-plugins | omx-plugins, omx-plugin-labels |
 | plugin-db | plugin-db | plugin-db/ | plugin-db | plugin-db, format, lv2, plugin-feature |
@@ -41,13 +41,14 @@ package. The names it installs follow from that one name, so a consumer never ha
    (`omx_contract_codes.h` is fine).
 3. **Include guards.** The guard is the include path, uppercased, every character that is not a letter or a digit an
    underscore: `<omx_contract.h>` is `OMX_CONTRACT_H`, `<omx-dsp/laws.h>` is `OMX_DSP_LAWS_H`,
-   `<plugin-hostd-protocol/host_verbs.h>` is `PLUGIN_HOSTD_PROTOCOL_HOST_VERBS_H`. A generated header gets it from
+   `<plugin-hostd-protocol/verbs.h>` is `PLUGIN_HOSTD_PROTOCOL_VERBS_H`. A generated header gets it from
    omx-contract's renderers, which derive it from the path they write; no data file names a guard. `#pragma once` is
    not a guard of this standard. Two modules can no longer collide on a guard: before the standard omx-dsp's
    `omxdsp/omx_contract.h` and omx-contract's own numbers header were both `OMX_CONTRACT_H`.
 4. **pkg-config.** A module installs `<module>.pc`, and a sub-library `<module>-<part>.pc` (`omx-dsp-tsan.pc`,
-   `omx-contract-domain.pc`), each registered to the module in the table. The library file names (`libomxdsp.a`,
-   `libomx-domain.so.0`) are the ABI's and outside this rule.
+   `omx-contract-domain.pc`), each registered to the module in the table. A shared library is `lib<module>[-<part>]`
+   (`libomx-dsp-view.so.0`, `libomx-contract-domain.so.0`) when the table renames it (rule 11); a library file no row
+   renames (`libomxdsp.a`) keeps the ABI's name.
 5. **Contract directories.** Every `<contractdir>/<dir>/` is registered to exactly one module in the table: the
    package's own manifest directory and each domain it owns.
 6. **A renamed package carries its upgrade path, for one release.** The table's `renames` names each package the
@@ -66,6 +67,24 @@ package. The names it installs follow from that one name, so a consumer never ha
    renamed: deb `lib<module>[-<part>]<soversion>` and `lib<module>[-<part>]-dev`, rpm `lib<module>[-<part>]` and
    `lib<module>[-<part>]-devel`, and the repository's other packages `<module>-<what>` (diginet-tools, surface-c24).
    The repository may keep its `lib<module>` name.
+8. **No shared parent directory.** A module's headers stay `<module>/file.h`, never under a parent the modules share
+   (`<omx/dsp/laws.h>`, `<omx/clap/host.h>`). The include directory is the one place a package owns whole: its files list
+   names `include/<module>/` and nothing else installs there, so removing the package removes the directory and two
+   packages never split one. A shared `omx/` would belong to every module and to none, the package manager would count
+   its owners, and a consumer would gain a word that says nothing the module's name does not (rule 2).
+9. **File names use underscores.** The words of a header or source file name are joined by underscores
+   (`<plugin-hostd-protocol/backend.h>`, `host_curve.c`); the hyphen belongs to a module, package or command name. The
+   include path then reads as the module, then what the file holds, and its guard (rule 3) stays one spelling. A file
+   named after a command or a package (a man page, a spec, a debhelper file) spells that name. `check-names` refuses
+   an installed header whose file name holds a hyphen (`naming.header.underscore`), and the table a header row that
+   would install one.
+10. **Tools are `<module>-<what>`.** A tool's package and its command are one name, the module's then what it does:
+    `omx-dsp-rt-gate`, `omx-dsp-rta-read`, `omx-clap-host`. A renamed tool keeps no alias: no second command, no package
+    named the old way.
+11. **Repositories carry the module name.** A module's repository is named like the module (omx-clap,
+    plugin-qualification, plugin-qualification-db); a shared C library's may keep `lib<module>` (rule 7). The source
+    package is the module's name too (omx-clap's spec and debian/control), and the binary packages it builds keep theirs
+    (the tool omx-clap-host). `check-names` refuses a table row whose repository is named otherwise.
 
 ## The checker
 
@@ -75,8 +94,10 @@ tree's tracked files: every header under an `include/` segment (test, fixture, v
 `%files` sections and the Debian `.install` files install. The module is `--module`, else the table row whose repository
 is the tree's origin (or its directory). `--installed` holds a staged include root (a `DESTDIR` after `make install`)
 to the same rules, which reaches the headers a build generates. Each name off the rule is one line,
-`<file>: <rule>: <message>`, the rules `naming.header.place`, `naming.header.word`, `naming.header.guard`, `naming.pc`,
+`<file>: <rule>: <message>`, the rules `naming.header.place`, `naming.header.word`, `naming.header.guard`, `naming.header.underscore`, `naming.pc`,
 `naming.contract-dir`, `naming.package-rename`, `naming.package` and `naming.table`, then the count per rule; exit 1 names them, 0 is a pass, 2 a usage error.
+A tree that still spells a name a `repo`, `libs`, `tools` or `source` row renames (below) is refused by `naming.repo`,
+`naming.library`, `naming.tool` or `naming.source`, one line per rename `migrate-names` would make there.
 
 ## Before the standard (red first, 2026-11-28)
 
@@ -124,6 +145,30 @@ no migration edits: history and the standard's own record of the old names. `mig
 rules: every installed header's guard from its path (rule 3), Cflags at the include root (rule 1), the upgrade path of
 each renamed package (rule 6), a whole old directory in a packaging line as the headers it held, and the source package
 name in debian/changelog's entries.
+
+Four row kinds rename what is not a header, a pc file or a word:
+
+- `repo` (`was` -> `is`, the module's `repo`): a tree still called `was` is the module; every tree's references to the
+  repository change, under a forge of the table's `forges` (`Open-Mixer/<repo>`, `git.openmixer.org/<repo>`, a URL) and
+  as an issue reference (`<repo>#12`), never a longer name that starts with it (a helper `<repo>.sh`, a library).
+- `libs` (`lib<old>` -> `lib<module>[-<part>]`): the library everywhere, its files (`.so.0`, `.a`), its packages (`0`,
+  `-dev`, `-devel`) and its link flag (`-l<name>`), after the pkg-config names, so a pc name of the same spelling is the pc
+  row's; in the module's own tree the files named after it move (`abi/<lib>.abi`, `debian/<lib>0.install`).
+- `tools` (`was` -> `<module>-<what>`): the package and the command together, everywhere, a debhelper option's
+  (`-p<pkg>`, `-N<pkg>`) too; in the module's own tree every path segment named after it moves. No alias is written.
+- `source` (`was` -> the module's name), in the module's own tree: the spec's `Name` and the spec file, debian/control's
+  `Source` and debian/changelog's entries. Every binary package keeps its name: the main package's stanza becomes
+  `%package -n <was>` (with the preamble's Summary and the main package's own tags, each with its comment), a relative
+  subpackage `-n <was>-<sub>`, `%{name}` the old name it spelled. A main package's tag inside a preamble conditional is
+  named as a conflict, to move by hand.
+
+The rows of the naming review: repositories omx-clap-core -> omx-clap, plugin-qualify -> plugin-qualification,
+plugin-db-qualification -> plugin-qualification-db (the `lib*` repositories stay); libraries libomxdsp-view ->
+libomx-dsp-view (with its version script, `door/omxdsp-view.map` -> `door/omx-dsp-view.map`) and libomx-domain, library
+and packages, -> libomx-contract-domain; omx-clap's source package omx-clap-host -> omx-clap, omx-clap-host staying the
+tool's package; omx-dsp's tools omx-rt-gate -> omx-dsp-rt-gate and omx-rta-read -> omx-dsp-rta-read; and
+plugin-hostd-protocol's headers `host-{backend,dispatch,errors,scenario}.h` and `host_verbs.h` ->
+`<plugin-hostd-protocol/{backend,dispatch,errors,scenario,verbs}.h>`, its `mod-host.h` `<plugin-hostd-protocol/mod_host.h>`.
 
 One pass, `git mv` and then one alternation over each text file, so nothing written is read again; the table is refused
 (exit 2, nothing written) when a name a migration writes contains one it replaces, or when one old spelling belongs to

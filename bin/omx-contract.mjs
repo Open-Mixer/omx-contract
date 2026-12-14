@@ -40,7 +40,7 @@ import { catalogKeys, catalogProblems } from '../lib/catalog.mjs';
 import { admit, catalogText, releaseProblems, toMake } from '../lib/translate.mjs';
 import { placeholdersOf } from '../lib/placeholders.mjs';
 import { checkInstalled, checkNames, moduleOfTree, tableProblems } from '../lib/naming.mjs';
-import { migrateNames, migrateTableProblems } from '../lib/naming-migrate.mjs';
+import { migrateNames, migrateTableProblems, rowProblems } from '../lib/naming-migrate.mjs';
 import { renderC } from '../render/c.mjs';
 import { domainCodesC } from '../render/codes.mjs';
 import { renderLv2 } from '../render/hints.mjs';
@@ -888,6 +888,8 @@ function cmdCheckNames(argv) {
     return 1;
   }
   problems.push(...checkNames(root, table, m));
+  // the review rows (a repository, a library, a source package, a tool renamed): each old name the tree still spells
+  problems.push(...rowProblems(root, table, m));
   const installed = opt(argv, '--installed');
   if (installed !== undefined) problems.push(...checkInstalled(resolve(installed), table, m));
   for (const p of problems) console.error(`${p.file}: ${p.rule}: ${p.message}`);

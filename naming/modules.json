@@ -1,5 +1,9 @@
 {
- "description": "The naming standard as data (docs/naming.md): one module per package, the include directory it installs its headers under (none for the base), the pkg-config names it installs and the contract directories (<contractdir>/<dir>/) it owns. `omx-contract check-names <repo dir>` reads this table.",
+ "description": "The naming standard as data (docs/naming.md): one module per package, the include directory it installs its headers under (none for the base), the pkg-config names it installs and the contract directories (<contractdir>/<dir>/) it owns. `omx-contract check-names <repo dir>` reads this table. Each module's `migrate` row holds the renames migrate-names applies, and check-names refuses a tree that still spells a name a repo, libs, tools or source row renames; `forges` names the owners a repository is named under.",
+ "forges": [
+  "Open-Mixer",
+  "git.openmixer.org"
+ ],
  "modules": [
   {
    "module": "omx-contract",
@@ -81,6 +85,12 @@
      {
       "was": "contract.d/3/",
       "is": "contract.d/"
+     }
+    ],
+    "libs": [
+     {
+      "was": "libomx-domain",
+      "is": "libomx-contract-domain"
      }
     ]
    }
@@ -652,12 +662,34 @@
       "was": "omxdsp",
       "is": "omx-dsp"
      }
+    ],
+    "libs": [
+     {
+      "was": "libomxdsp-view",
+      "is": "libomx-dsp-view"
+     }
+    ],
+    "files": [
+     {
+      "from": "door/omxdsp-view.map",
+      "to": "door/omx-dsp-view.map"
+     }
+    ],
+    "tools": [
+     {
+      "was": "omx-rt-gate",
+      "is": "omx-dsp-rt-gate"
+     },
+     {
+      "was": "omx-rta-read",
+      "is": "omx-dsp-rta-read"
+     }
     ]
    }
   },
   {
    "module": "omx-clap",
-   "repo": "omx-clap-core",
+   "repo": "omx-clap",
    "pc": [
     "omx-clap",
     "omx-clap-lv2"
@@ -791,7 +823,15 @@
        "omx-clap-host/omx_param_units.h"
       ]
      }
-    ]
+    ],
+    "repo": {
+     "was": "omx-clap-core",
+     "is": "omx-clap"
+    },
+    "source": {
+     "was": "omx-clap-host",
+     "is": "omx-clap"
+    }
    }
   },
   {
@@ -1594,7 +1634,11 @@
       "was": "plugin-db-qualification",
       "is": "plugin-qualification-db"
      }
-    ]
+    ],
+    "repo": {
+     "was": "plugin-db-qualification",
+     "is": "plugin-qualification-db"
+    }
    }
   },
   {
@@ -1641,23 +1685,23 @@
     "headers": [
      {
       "from": "include/host-backend.h",
-      "to": "include/plugin-hostd-protocol/host-backend.h"
+      "to": "include/plugin-hostd-protocol/backend.h"
      },
      {
       "from": "include/host-dispatch.h",
-      "to": "include/plugin-hostd-protocol/host-dispatch.h"
+      "to": "include/plugin-hostd-protocol/dispatch.h"
      },
      {
       "from": "include/host-errors.h",
-      "to": "include/plugin-hostd-protocol/host-errors.h"
+      "to": "include/plugin-hostd-protocol/errors.h"
      },
      {
       "from": "include/host-scenario.h",
-      "to": "include/plugin-hostd-protocol/host-scenario.h"
+      "to": "include/plugin-hostd-protocol/scenario.h"
      },
      {
       "from": "include/mod-host.h",
-      "to": "include/plugin-hostd-protocol/mod-host.h"
+      "to": "include/plugin-hostd-protocol/mod_host.h"
      },
      {
       "from": "include/plugin-hostd/estimate_codes.h",
@@ -1669,7 +1713,7 @@
      },
      {
       "from": "include/plugin-hostd/plugin_hostd_protocol_host_verbs.h",
-      "to": "include/plugin-hostd-protocol/host_verbs.h"
+      "to": "include/plugin-hostd-protocol/verbs.h"
      },
      {
       "from": "include/plugin-hostd/plugin_hostd_protocol_vocabulary.h",
@@ -1714,12 +1758,12 @@
      {
       "was": "@openmixer/plugin-qualify",
       "is": "@openmixer/plugin-qualification"
-     },
-     {
-      "was": "Open-Mixer/plugin-qualify",
-      "is": "Open-Mixer/plugin-qualification"
      }
-    ]
+    ],
+    "repo": {
+     "was": "plugin-qualify",
+     "is": "plugin-qualification"
+    }
    }
   },
   {

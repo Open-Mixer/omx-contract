@@ -1732,7 +1732,9 @@
     "host",
     "hosting-verb",
     "pin",
-    "probe"
+    "probe",
+    "identity",
+    "search-paths"
    ],
    "migrate": {
     "headers": [

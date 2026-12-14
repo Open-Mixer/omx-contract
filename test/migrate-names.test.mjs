@@ -503,3 +503,42 @@ test('naming/modules.json: the rows of the n23 review (fault_trap.h, look, omx-p
   const r = table.renames.packages.find((x) => x.old === 'omx-clap-libs');
   assert.deepEqual(r, { module: 'omx-clap', kind: 'rpm', old: 'omx-clap-libs', new: 'omx-clap' }, 'a library: Obsoletes and Provides for one release');
 });
+
+test('a path built in pieces (os.path.join, path.join) that names an old spelling is reported as hand work, never edited', () => {
+  const files = {
+    ...OLD,
+    'tools/gen.py': 'H = os.path.join(ROOT, "include", "omxdsp", "omx_align.h")\nG = os.path.join(ROOT, "include", "omx-dsp", "align.h")\n',
+    'tools/gen.mjs': "const h = join(root, 'include', 'omxdsp', 'omx_align.h');\n",
+  };
+  const t = tree(files);
+  const chk = omx('migrate-names', '--check', t.root, '--table', t.table);
+  assert.match(chk.stderr, /tools\/gen\.py:1: hand: include\/omxdsp\/omx_align\.h: a path built in pieces names (include\/)?omxdsp\/omx_align\.h, left for hand work/);
+  assert.match(chk.stderr, /tools\/gen\.mjs:1: hand: include\/omxdsp\/omx_align\.h: a path built in pieces/);
+  assert.doesNotMatch(chk.stderr, /tools\/gen\.py:2: hand/);
+  assert.equal(omx('migrate-names', t.root, '--table', t.table).status, 0);
+  assert.equal(read(t.root, 'tools/gen.py'), files['tools/gen.py']);
+});
+
+test('a repository named before a path (repo:path) follows the repository row; a repository followed by prose does not', () => {
+  const t = namedTree('a-consumer', { 'docs/refs.json': '{"source": "omx-dsp-core:door/view.c", "note": "omx-dsp-core: a name in prose"}\n' }, ROWS);
+  assert.equal(omx('migrate-names', t.root, '--table', t.table).status, 0);
+  assert.equal(read(t.root, 'docs/refs.json'), '{"source": "omx-dsp:door/view.c", "note": "omx-dsp-core: a name in prose"}\n');
+});
+
+test('a whole include directory whose headers move out keeps the headers no row moves, by the names they kept', () => {
+  const table = structuredClone(WIDE);
+  table.modules[2].migrate.headers.push({ from: 'include/proto-old/x.h', to: 'include/proto/x.h' });
+  const t = namedTree('proto', {
+    'include/proto-old/x.h': '#ifndef PROTO_OLD_X_H\n#define PROTO_OLD_X_H\n#endif\n',
+    'include/proto-old/kept.h': '#ifndef PROTO_OLD_KEPT_H\n#define PROTO_OLD_KEPT_H\n#endif\n',
+    'debian/proto-dev.install': 'usr/include/proto-old\n',
+  }, table);
+  assert.equal(omx('migrate-names', t.root, '--table', t.table).status, 0);
+  assert.equal(read(t.root, 'debian/proto-dev.install'), 'usr/include/proto-old/kept.h\nusr/include/proto/x.h\n');
+});
+
+test('naming/modules.json: plugin-hostd-protocol owns the identity and search-paths contract directories', () => {
+  const table = JSON.parse(readFileSync(join(ROOT, 'naming/modules.json'), 'utf8'));
+  const dirs = table.modules.find((m) => m.module === 'plugin-hostd-protocol').contractDirs;
+  for (const d of ['identity', 'search-paths']) assert.ok(dirs.includes(d), d);
+});

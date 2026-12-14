@@ -334,8 +334,8 @@ const linesOf = (text: string): [string, number][] => text.split('\n').map((l, i
 
 /**
  * Every name of the tree at `root` that is off the rule, for module `m`: its tracked headers under include/, the
- * headers, pc files and contract directories its RPM spec and Debian install files install, its tracked pc files and
- * contract.d/ directories.
+ * headers, pc files and contract directories its RPM spec and Debian install files install, its tracked pc files and the
+ * directories of its own contract.d/ (a deeper contract.d/, a committed input, is never installed).
  */
 export function checkNames(root: string, table: NamingTable, m: NamingModule): NamingProblem[] {
   const out: NamingProblem[] = [];
@@ -351,8 +351,10 @@ export function checkNames(root: string, table: NamingTable, m: NamingModule): N
     }
     const pc = /^(.+)\.pc(\.in)?$/.exec(name);
     if (pc && !seenPc.has(`${rel}`)) { seenPc.add(rel); out.push(...pcProblems(m, rel, pc[1])); }
-    const cd = /(?:^|\/)contract\.d\/([^/]+)\//.exec(rel);
-    if (cd && !seenDir.has(cd[1])) { seenDir.add(cd[1]); out.push(...contractDirProblems(m, `${rel.slice(0, cd.index + cd[0].length - 1).replace(/^\//, '')}/`, cd[1], table)); }
+    // a contract directory is installed from the tree's own contract.d/ (install-contract-dir.sh --domain contract.d/<x>);
+    // one deeper (base/contract.d/<x>/) is a committed input, never installed, and not judged
+    const cd = /^contract\.d\/([^/]+)\//.exec(rel);
+    if (cd && !seenDir.has(cd[1])) { seenDir.add(cd[1]); out.push(...contractDirProblems(m, `contract.d/${cd[1]}/`, cd[1], table)); }
   }
   // the packaging: what an RPM spec's %files and a Debian .install name under the include root, pkgconfig and the contract directory
   for (const rel of files.filter((f) => /\.spec$/.test(f) || /^debian\/[^/]+\.install$/.test(f))) {

@@ -179,6 +179,16 @@ One pass, `git mv` and then one alternation over each text file, so nothing writ
 two modules, so a second run changes nothing. A tree that is no module of the table (plugin-hostd-full) is a consumer:
 it renames what it spells of the others.
 
+A rewrite never changes a token's syntax class. In code (C, JavaScript, TypeScript, Python) a bare identifier is never
+made a name that is not one (an object key `omxdsp` stays: the string `'omxdsp'` beside it is renamed); a regex-escaped
+form (`omxcontract\/`) is never edited; and a directory renamed to the include root is dropped only where a path is left
+(`include/omxcontract/x.h`, `-I$(INCLUDEDIR)/omxcontract`), never where it stands alone (`(omxcontract/, ...)`). Each
+is listed as `hand`, by `--check` and by a run alike, and is no rename left. A quoted include the tree holds no file of
+is found on the include path, so it is renamed as an angle include is; a whole include directory in a packaging line
+stays whole when every header it held stays under it; a path segment (`../libdiginet`) is never a pkg-config name, and
+a shell list named for pc files (`for pc in ...`) is one. A subpackage renamed to the spec's Name (`omx-clap-libs` ->
+`omx-clap`) becomes its main package: its tags join the preamble and its sections lose `-n`.
+
 Dry run, 2026-12-01, over each repository's `origin/devel` (`--check`, the renames it would make), and over the base
 each `lane/naming-standard` branch was cut from, migrated and compared with that branch: after the migration every
 tree passes `check-names` and a second `--check` finds nothing. "Differ" counts the files whose bytes are not the hand

@@ -763,6 +763,10 @@
       ]
      },
      {
+      "from": "src/fault_trap.h",
+      "to": "include/omx-clap/fault_trap.h"
+     },
+     {
       "from": "src/hosted_stage.h",
       "to": "include/omx-clap/hosted_stage.h",
       "was": [
@@ -845,7 +849,8 @@
    ],
    "contractDirs": [
     "panel",
-    "gestures"
+    "gestures",
+    "look"
    ],
    "migrate": {
     "headers": [
@@ -930,6 +935,10 @@
       "to": "include/omx-plugins/clap_face.h"
      },
      {
+      "from": "include/omx_clap_rows.h",
+      "to": "include/omx-plugins/clap_rows.h"
+     },
+     {
       "from": "include/omx_clap_static.h",
       "to": "include/omx-plugins/clap_static.h",
       "was": [
@@ -937,8 +946,20 @@
       ]
      },
      {
+      "from": "include/omx_eq_family_core.h",
+      "to": "include/omx-plugins/eq_family_core.h"
+     },
+     {
       "from": "include/omx_face_meters.h",
       "to": "include/omx-plugins/face_meters.h"
+     },
+     {
+      "from": "include/omx_live_clap_face.h",
+      "to": "include/omx-plugins/live_clap_face.h"
+     },
+     {
+      "from": "include/omx_live_face.h",
+      "to": "include/omx-plugins/live_face.h"
      },
      {
       "from": "include/omx_lv2_face.h",
@@ -1184,6 +1205,14 @@
       ]
      },
      {
+      "from": "plugins/omx-fbs/generated/omx_fbs_face.h",
+      "to": "plugins/omx-fbs/generated/fbs_face.h",
+      "is": "omx-plugins/fbs_face.h",
+      "was": [
+       "omx-plugins/omx_fbs_face.h"
+      ]
+     },
+     {
       "from": "plugins/omx-flanger/generated/omx_flanger_params.h",
       "to": "plugins/omx-flanger/generated/flanger_params.h",
       "is": "omx-plugins/flanger_params.h",
@@ -1232,6 +1261,14 @@
       ]
      },
      {
+      "from": "plugins/omx-hrp/generated/omx_hrp_face.h",
+      "to": "plugins/omx-hrp/generated/hrp_face.h",
+      "is": "omx-plugins/hrp_face.h",
+      "was": [
+       "omx-plugins/omx_hrp_face.h"
+      ]
+     },
+     {
       "from": "plugins/omx-keyed-gate/generated/omx_gate_params.h",
       "to": "plugins/omx-keyed-gate/generated/gate_params.h",
       "is": "omx-plugins/gate_params.h",
@@ -1245,6 +1282,22 @@
       "is": "omx-plugins/gate_core.h",
       "was": [
        "omx-plugins/omx_gate_core.h"
+      ]
+     },
+     {
+      "from": "plugins/omx-leveler/generated/omx_leveler_params.h",
+      "to": "plugins/omx-leveler/generated/leveler_params.h",
+      "is": "omx-plugins/leveler_params.h",
+      "was": [
+       "omx-plugins/omx_leveler_params.h"
+      ]
+     },
+     {
+      "from": "plugins/omx-leveler/omx_leveler_core.h",
+      "to": "plugins/omx-leveler/leveler_core.h",
+      "is": "omx-plugins/leveler_core.h",
+      "was": [
+       "omx-plugins/omx_leveler_core.h"
       ]
      },
      {
@@ -2002,6 +2055,12 @@
     "kind": "deb",
     "old": "omx-panel-descriptions",
     "new": "omx-panel-db-base"
+   },
+   {
+    "module": "omx-clap",
+    "kind": "rpm",
+    "old": "omx-clap-libs",
+    "new": "omx-clap"
    },
    {
     "module": "plugin-qualification-db",

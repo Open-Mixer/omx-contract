@@ -904,7 +904,9 @@ function cmdCheckNames(argv) {
 /**
  * `migrate-names [--check] <repo dir>`: the naming standard's renames (docs/naming.md), read from the table check-names
  * reads, applied to the tree in one pass (`git mv` and in-place edits); idempotent. `--check` writes nothing, lists
- * each rename it would make (`<file>: <kind>: <old> -> <new>`) and exits 1 when any is left.
+ * each rename it would make (`<file>: <kind>: <old> -> <new>`) and exits 1 when any is left. A rewrite that would change
+ * a token's syntax class (an identifier in code made a non-identifier, a regex-escaped form, an emptied path segment) is
+ * never made: it is listed as `hand`, in both modes, and does not count as a rename left.
  */
 function cmdMigrateNames(argv) {
   const args = [];
@@ -932,7 +934,12 @@ function cmdMigrateNames(argv) {
     return 2;
   }
   const check = argv.includes('--check');
-  const changes = migrateNames(root, table, m, check);
+  const all = migrateNames(root, table, m, check);
+  // a rewrite that would change a token's syntax class is not made: named for hand work, never counted as a rename left
+  const hand = all.filter((c) => c.kind === 'hand');
+  const changes = all.filter((c) => c.kind !== 'hand');
+  for (const c of hand) console.error(`${c.file}: ${c.kind}: ${c.detail}`);
+  if (hand.length) console.error(`omx-contract migrate-names: ${m.module}: ${hand.length} spellings left for hand work`);
   const counts = new Map();
   for (const c of changes) counts.set(c.kind, (counts.get(c.kind) ?? 0) + 1);
   const tally = [...counts].map(([k, n]) => `${k} ${n}`).join(', ');

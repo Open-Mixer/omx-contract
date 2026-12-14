@@ -1,3 +1,15 @@
+omx-contract (0.28.0) unstable; urgency=medium
+
+  * the naming standard (docs/naming.md): the headers install into the include
+    root, out of omxcontract/; the loader's library is libomx-contract-domain
+    (libomx-contract-domain.so.0) and its pc file omx-contract-domain.pc; the
+    renamed library packages obsolete and provide the old names
+  * the renderers write an owner's headers under <owner>/ without its words,
+    each guarded by its path; the renderHeader guard word is gone from the
+    schema, an incompatible change
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Mon, 14 Dec 2026 08:27:41 +0100
+
 omx-contract (0.27.0) unstable; urgency=medium
 
   * the law domain: contract.d/law/law.json holds LAW_KINDS, the closed law

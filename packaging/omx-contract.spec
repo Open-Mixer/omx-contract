@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 Name: omx-contract
-Version: 0.27.0
+Version: 0.28.0
 Release: %{?omx_build}%{!?omx_build:1}%{?dist}
 # the command carries ajv and its dependencies (vendor/): MIT, and BSD-3-Clause for fast-uri
 License: GPL-3.0-or-later AND MIT AND BSD-3-Clause
@@ -315,6 +315,15 @@ a floor, the lowest release whose functions it calls.
 %{_mandir}/man1/omx-domain.1*
 
 %changelog
+* Mon Dec 14 2026 Pau Aliagas <linuxnow@gmail.com> - 0.28.0-1
+- the naming standard (docs/naming.md): the headers install into the include
+  root, out of omxcontract/; the loader's library is libomx-contract-domain
+  (libomx-contract-domain.so.0) and its pc file omx-contract-domain.pc; the
+  renamed library packages obsolete and provide the old names
+- the renderers write an owner's headers under <owner>/ without its words,
+  each guarded by its path; the renderHeader guard word is gone from the
+  schema, an incompatible change
+
 * Mon Dec 07 2026 Pau Aliagas <linuxnow@gmail.com> - 0.27.0-1
 - the law domain: contract.d/law/law.json holds LAW_KINDS, the closed law
   vocabulary a DSP stage's postconditions are classified under, rendered as

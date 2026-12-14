@@ -271,7 +271,7 @@ export function ownerHeaders(resolved, { pkg, all = false } = {}) {
 
 /**
  * Every file of the `c` target: `[{ path, text }]`, paths relative to the output directory. The whole data renders
- * omx_contract.h and, under `omxcontract/` beside it, every declared header that spells no OMX_ name (the
+ * omx_contract.h and, beside it at its own path, every declared header that spells no OMX_ name (the
  * layout omx-contract 2.14.0 installed), omx_vocabulary.h, the vocabulary's codes and words (render/vocabulary.mjs), and
  * omx_host_verbs.h when the read declares verbs (render/verbs.mjs); `{ pkg }` renders every header that package declares, each at its own path,
  * for the owner to commit, its vocabulary, `<stem>_vocabulary.h` (render/vocabulary.mjs), and its verbs, `<stem>_host_verbs.h`.

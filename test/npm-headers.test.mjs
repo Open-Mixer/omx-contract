@@ -19,7 +19,7 @@ test('npm tarball: include carries every header the -devel packages install', ()
     const devel = [...readdirSync(join(dest, 'usr/include')).filter((f) => f.endsWith('.h')), 'omx_domain.h', 'omx_contract_codes.h'].sort();
     assert.ok(devel.includes('omx_json_write.h') && devel.includes('omx_contract.h'), 'positive control: the install holds the hand-written and a rendered header');
     const packed = packedFiles();
-    const npm = packed.filter((p) => /^include\/omxcontract\/[^/]+\.h$/.test(p)).map((p) => p.split('/').pop()).sort();
+    const npm = packed.filter((p) => /^include\/[^/]+\.h$/.test(p)).map((p) => p.split('/').pop()).sort();
     assert.deepEqual(npm, devel, 'npm include headers equal the -devel headers');
   } finally {
     rmSync(dest, { recursive: true, force: true });

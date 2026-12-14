@@ -163,7 +163,7 @@ test('the CLI: links --check exits 1 naming the code first, 0 over a clean tree;
   const run = (...a) => spawnSync(process.execPath, [join(ROOT, 'bin/omx-contract.mjs'), 'links', ...a], { encoding: 'utf8' });
   const bad = run('--check', '--root', TREE, '--data', join(dir, 'data'), '--json');
   assert.equal(bad.status, 1);
-  assert.match(bad.stderr, /^contract\.source\.differs data\/x\.json: K_MAX_MS: include\/omxdsp\/omx_k\.h#OMX_K_MAX_MS: /m);
+  assert.match(bad.stderr, /^contract\.source\.differs data\/x\.json: K_MAX_MS: include\/omx-dsp\/omx_k\.h#OMX_K_MAX_MS: /m);
   assert.deepEqual(JSON.parse(bad.stdout.split('\n')[0]).problems.map((p) => p.code), ['contract.source.differs']);
   put(dir, 'data/x.json', JSON.stringify(items()));
   assert.equal(run('--check', '--root', TREE, '--data', join(dir, 'data')).status, 0);

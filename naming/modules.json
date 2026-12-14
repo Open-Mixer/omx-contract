@@ -1959,7 +1959,7 @@
   }
  ],
  "renames": {
-  "description": "Packages renamed by the naming standard (owner 2026-11-28): for ONE release each new package carries the upgrade path from its old name, rpm Obsoletes and Provides, deb Replaces and Breaks; check-names holds the new package's stanza to it. The entries go with the next release.",
+  "description": "Packages renamed by the naming standard (owner 2026-11-28): for ONE release each new package carries the upgrade path from its old name, rpm Obsoletes and Provides, deb Replaces and Breaks; check-names holds the new package's stanza to it. The entries go with the next release. A renamed tool's entry says provides false: rpm Obsoletes only, deb Replaces and Breaks, and no Provides of the old name.",
   "packages": [
    {
     "module": "omx-panel",
@@ -2098,6 +2098,64 @@
     "kind": "deb",
     "old": "plugin-qualify-l10n-pt",
     "new": "plugin-qualification-l10n-pt"
+   },
+   {
+    "module": "omx-contract",
+    "kind": "rpm",
+    "old": "libomx-domain",
+    "new": "libomx-contract-domain"
+   },
+   {
+    "module": "omx-contract",
+    "kind": "rpm",
+    "old": "libomx-domain-devel",
+    "new": "libomx-contract-domain-devel"
+   },
+   {
+    "module": "omx-contract",
+    "kind": "deb",
+    "old": "libomx-domain0",
+    "new": "libomx-contract-domain0"
+   },
+   {
+    "module": "omx-contract",
+    "kind": "deb",
+    "old": "libomx-domain-dev",
+    "new": "libomx-contract-domain-dev"
+   },
+   {
+    "module": "omx-dsp",
+    "kind": "deb",
+    "old": "libomxdsp-view0",
+    "new": "libomx-dsp-view0"
+   },
+   {
+    "module": "omx-dsp",
+    "kind": "rpm",
+    "old": "omx-rt-gate",
+    "new": "omx-dsp-rt-gate",
+    "provides": false
+   },
+   {
+    "module": "omx-dsp",
+    "kind": "rpm",
+    "old": "omx-rta-read",
+    "new": "omx-dsp-rta-read",
+    "provides": false
+   },
+   {
+    "module": "omx-dsp",
+    "kind": "deb",
+    "old": "omx-rt-gate",
+    "new": "omx-dsp-rt-gate",
+    "provides": false
+   },
+   {
+    "module": "omx-dsp",
+    "kind": "deb",
+    "old": "omx-rta-read",
+    "new": "omx-dsp-rta-read",
+    "provides": false
    }
   ]
  },

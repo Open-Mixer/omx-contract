@@ -16,7 +16,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmdirSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, posix } from 'node:path';
-import { debStanza, fieldNames, guardOf, hyphenatedFile, headerGuard, includePathOf, installable, placeOk, specStanza, treeFiles, type NamingModule, type NamingProblem, type NamingTable } from './naming.mjs';
+import { debStanza, fieldNames, guardOf, hyphenatedFile, upgradeFields, headerGuard, includePathOf, installable, placeOk, specStanza, treeFiles, type NamingModule, type NamingProblem, type NamingTable } from './naming.mjs';
 
 export interface MigrateChange {
   /** the file as the tree names it before the migration, `:<line>` for a text change */
@@ -455,7 +455,7 @@ export function planMigration(root: string, table: NamingTable, m: NamingModule)
       const text = texts.get(dest) ?? readFileSync(join(root, f), 'utf8');
       const st = (r.kind === 'rpm' ? specStanza : debStanza)(text, r.new);
       if (st === undefined) continue;
-      const fields = r.kind === 'rpm' ? ['Obsoletes', 'Provides'] : ['Replaces', 'Breaks'];
+      const fields = upgradeFields(r);
       const missing = fields.filter((x) => !fieldNames(st, x, r.old));
       if (!missing.length) continue;
       let add: string;

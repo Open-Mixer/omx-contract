@@ -55,7 +55,11 @@ package. The names it installs follow from that one name, so a consumer never ha
    standard renamed; the new package's rpm stanza declares `Obsoletes: <old> < %{version}-%{release}` and
    `Provides: <old> = %{version}-%{release}`, its deb stanza `Replaces: <old> (<< ${binary:Version})` and
    `Breaks: <old> (<< ${binary:Version})`, each with a comment that it goes in the next release (and the entry with it).
-   A pc-only rename needs none. The renames of this wave (owner 2026-11-28): the two sqlite stores speak one word,
+   A pc-only rename needs none. A renamed tool (rule 10) keeps no alias: its entry says `provides: false`, so the rpm
+   stanza declares `Obsoletes` only, the deb stanza `Replaces` and `Breaks`, and neither provides the old name, which
+   `check-names` refuses. The renamed library packages (libomx-domain, libomx-domain-devel, libomx-domain0 and
+   libomx-domain-dev to libomx-contract-domain*, libomxdsp-view0 to libomx-dsp-view0) carry the whole upgrade path; the
+   tool packages omx-rt-gate and omx-rta-read, renamed omx-dsp-rt-gate and omx-dsp-rta-read, carry `Obsoletes` only. The renames of this wave (owner 2026-11-28): the two sqlite stores speak one word,
    db (`lib<X>-db0`/`-dev`, pc `<X>-db`, command `<X>-db`, `<X>-db-write`, `<X>-db-schema`, the base layer
    `<X>-db-base`; the sqlite file names stay): omx-panel-store -> omx-panel-db, omx-panel-store-devel ->
    omx-panel-db-devel, libomx-panel-store0/-dev -> libomx-panel-db0/-dev (the library libomx-panel-db.so.0),

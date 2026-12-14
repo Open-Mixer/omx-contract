@@ -367,3 +367,133 @@ test('a renamed tool package gets Obsoletes only (deb Replaces and Breaks), a re
   assert.match(control, /^Package: libomx-dsp-view0\n# the upgrade path .*\nReplaces: libomxdsp-view0 \(<< \$\{binary:Version\}\)\nBreaks: libomxdsp-view0 \(<< \$\{binary:Version\}\)\nDescription: the view$/m);
   assert.doesNotMatch(spec, /Provides: omx-rt-gate/);
 });
+
+/** The base, omx-dsp, a protocol module whose headers a consumer includes quoted, and a library module keeping its directory. */
+const WIDE = structuredClone(TABLE);
+WIDE.modules.push(
+  {
+    module: 'proto', repo: 'proto', pc: [], contractDirs: [],
+    migrate: { headers: [{ from: 'include/host-dispatch.h', to: 'include/proto/dispatch.h' }, { from: 'include/utils.h', to: 'include/proto/utils.h' }] },
+  },
+  {
+    module: 'diginet', repo: 'libdiginet', library: true, pc: ['diginet', 'diginet-transport'], contractDirs: [],
+    migrate: {
+      headers: [
+        { from: 'include/diginet/diginet.h', to: 'include/diginet/frame.h' },
+        { from: 'include/diginet/transport/diginet_io.h', to: 'include/diginet/transport/io.h' },
+      ],
+      pc: [
+        { from: 'packaging/libdiginet.pc.in', to: 'packaging/diginet.pc.in', was: 'libdiginet', is: 'diginet' },
+        { was: 'libdiginet-transport', is: 'diginet-transport' },
+      ],
+    },
+  },
+);
+
+test('a quoted include of a renamed header the tree does not hold is the installed one: rewritten like an angle include', () => {
+  const t = namedTree('a-consumer', {
+    'src/main.c': '#include "host-dispatch.h"\n#include "utils.h"\n#include "local.h"\n',
+    'src/utils.h': '/* the consumer\'s own utils.h: a quoted name it holds stays its own */\n',
+    'src/local.h': '\n',
+  }, WIDE);
+  assert.equal(omx('migrate-names', t.root, '--table', t.table).status, 0);
+  assert.equal(read(t.root, 'src/main.c'), '#include <proto/dispatch.h>\n#include "utils.h"\n#include "local.h"\n');
+});
+
+test('a rewrite never changes a token\'s syntax class: an identifier in code, an emptied path segment, an escaped form are left and reported as hand work', () => {
+  const files = {
+    ...OLD,
+    'tools/meter.mjs': "const r = { omxdsp: execFileSync('pkg-config', ['--modversion', 'omxdsp']) };\n// pkg-config omxdsp in a comment\nconst s = `pkg-config omxdsp`;\n",
+    'tools/check.mjs': 'const re = /include\\/omxcontract\\/omx_domain\\.h/;\n',
+    'tools/notes.mk': '# an include directory (omxcontract/, omxdsp/omx_align.h) searched first; the headers in "omxcontract/"\n# -I$(INCLUDEDIR)/omxcontract and include/omxcontract/ are paths\n',
+  };
+  const t = tree(files);
+  const chk = omx('migrate-names', '--check', t.root, '--table', t.table);
+  assert.match(chk.stderr, /tools\/meter\.mjs:1: hand: omxdsp /);
+  assert.match(chk.stderr, /tools\/check\.mjs:1: hand: \/omxcontract /);
+  assert.match(chk.stderr, /tools\/notes\.mk:1: hand: omxcontract\/ /);
+  const r = omx('migrate-names', t.root, '--table', t.table);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stderr, /tools\/meter\.mjs:1: hand: /);
+  // the identifier stays, the string, the comment and the template literal follow the rename
+  assert.equal(read(t.root, 'tools/meter.mjs'), "const r = { omxdsp: execFileSync('pkg-config', ['--modversion', 'omx-dsp']) };\n// pkg-config omx-dsp in a comment\nconst s = `pkg-config omx-dsp`;\n");
+  assert.equal(read(t.root, 'tools/check.mjs'), files['tools/check.mjs'], 'a regex-escaped form is never mangled');
+  assert.equal(read(t.root, 'tools/notes.mk'), '# an include directory (omxcontract/, omx-dsp/align.h) searched first; the headers in "omxcontract/"\n# -I$(INCLUDEDIR) and include/ are paths\n');
+  // hand work is reported, never counted as a rename left: --check on the migrated tree is green
+  const after1 = omx('migrate-names', '--check', t.root, '--table', t.table);
+  assert.equal(after1.status, 0, after1.stderr);
+  assert.match(after1.stderr, /hand: /);
+  assert.match(after1.stdout, /nothing left to rename/);
+});
+
+test('a library keeping its directory: a whole-directory install line stays whole, a repository path is no pc name, a shell list of pc names is renamed', () => {
+  const t = namedTree('libdiginet', {
+    'include/diginet/diginet.h': '#ifndef DIGINET_DIGINET_H\n#define DIGINET_DIGINET_H\n#endif\n',
+    'include/diginet/transport/diginet_io.h': '#ifndef DIGINET_TRANSPORT_DIGINET_IO_H\n#define DIGINET_TRANSPORT_DIGINET_IO_H\n#endif\n',
+    'include/diginet/testsupport/fake.h': '#ifndef DIGINET_TESTSUPPORT_FAKE_H\n#define DIGINET_TESTSUPPORT_FAKE_H\n#endif\n',
+    'packaging/libdiginet.pc.in': 'Name: libdiginet\nCflags: -I${includedir}\n',
+    'debian/libdiginet-dev.install': 'usr/include/diginet\nusr/lib/*/pkgconfig/libdiginet.pc\n',
+    'packaging/libdiginet.spec': 'Name: libdiginet\nSummary: s\n%description\nx\n%files\n%{_includedir}/diginet/\n',
+    'BUILDING.md': 'make DIGINET_SRC=../libdiginet   # a built tree instead of pkg-config libdiginet\n',
+    'tests/test_install.sh': 'for pc in libdiginet libdiginet-transport; do\n\tpkg-config --exists "$pc" || exit 1\ndone\nPC_NAMES="libdiginet-transport"\n',
+  }, WIDE);
+  assert.equal(omx('migrate-names', t.root, '--table', t.table).status, 0);
+  assert.equal(read(t.root, 'debian/libdiginet-dev.install'), 'usr/include/diginet\nusr/lib/*/pkgconfig/diginet.pc\n');
+  assert.match(read(t.root, 'packaging/libdiginet.spec'), /^%\{_includedir\}\/diginet\/$/m);
+  assert.equal(read(t.root, 'BUILDING.md'), 'make DIGINET_SRC=../libdiginet   # a built tree instead of pkg-config diginet\n');
+  assert.equal(read(t.root, 'tests/test_install.sh'), 'for pc in diginet diginet-transport; do\n\tpkg-config --exists "$pc" || exit 1\ndone\nPC_NAMES="diginet-transport"\n');
+});
+
+test('a whole old directory whose headers move into another module\'s is every header it held, at any depth', () => {
+  const table = structuredClone(WIDE);
+  table.modules[1].migrate.headers.push({ from: 'include/omxdsp/fx/omx_gate.h', to: 'include/omx-dsp/fx/gate.h', was: ['oldfx/fx/omx_gate.h'] });
+  table.modules[1].migrate.headers.push({ was: ['oldfx/omx_tap.h'], is: 'omx-dsp/tap.h' });
+  const t = namedTree('a-consumer', { 'debian/x-dev.install': 'usr/include/oldfx\n' }, table);
+  assert.equal(omx('migrate-names', t.root, '--table', t.table).status, 0);
+  assert.equal(read(t.root, 'debian/x-dev.install'), 'usr/include/omx-dsp/fx/gate.h\nusr/include/omx-dsp/tap.h\n');
+});
+
+test('a renamed package whose new name is the spec\'s Name becomes the main package: its stanza merged, its sections unnamed', () => {
+  const table = structuredClone(ROWS);
+  table.renames = { packages: [{ module: 'omx-dsp', kind: 'rpm', old: 'omx-dsp-libs', new: 'omx-dsp' }] };
+  const spec = [
+    'Name: omx-dsp-host', 'Version: 1.0', 'Summary: the dsp host', 'License: GPL-3.0-or-later', 'Requires: omx-dsp-libs%{?_isa} = %{version}-%{release}', '',
+    '%description', 'the host', '',
+    '%package -n omx-dsp-libs', 'Summary: the dsp libraries', 'Requires: omx-contract', '', '%description -n omx-dsp-libs', 'the libraries', '',
+    '%prep', '%autosetup', '',
+    '%files', '%{_bindir}/omx-dsp-host', '', '%files -n omx-dsp-libs', '%{_libdir}/libomx-dsp.so.0', '',
+    '%changelog', '- omx-dsp-libs, as it was', '',
+  ].join('\n');
+  const t = namedTree('omx-dsp-core', { 'packaging/omx-dsp-host.spec': spec }, table);
+  const r = omx('migrate-names', t.root, '--table', t.table);
+  assert.equal(r.status, 0, r.stderr);
+  const out = read(t.root, 'packaging/omx-dsp.spec');
+  const pre = out.split(/^%/m)[0];
+  assert.match(pre, /^Name: omx-dsp$/m);
+  assert.match(pre, /^Summary: the dsp libraries$/m);
+  assert.match(pre, /^Requires: omx-contract$/m);
+  assert.match(pre, /^Obsoletes: omx-dsp-libs < %\{version\}-%\{release\}\nProvides: omx-dsp-libs = %\{version\}-%\{release\}$/m);
+  assert.match(out, /^%package -n omx-dsp-host\nSummary: the dsp host\nRequires: omx-dsp%\{\?_isa\} = %\{version\}-%\{release\}$/m);
+  assert.match(out, /^%description\nthe libraries$/m);
+  assert.match(out, /^%files\n%\{_libdir\}\/libomx-dsp\.so\.0$/m);
+  assert.doesNotMatch(out.split(/^%changelog/m)[0], /-n omx-dsp-libs|%package -n omx-dsp\s*$/m);
+  assert.match(out, /^- omx-dsp-libs, as it was$/m);
+  const names = omx('check-names', t.root, '--table', t.table);
+  assert.doesNotMatch(names.stderr, /naming\.package-rename/);
+  const once = fingerprint(t.root);
+  assert.equal(omx('migrate-names', t.root, '--table', t.table).status, 0);
+  assert.equal(fingerprint(t.root), once, 'a second run changes nothing');
+});
+
+test('naming/modules.json: the rows of the n23 review (fault_trap.h, look, omx-plugins new headers, omx-clap-libs)', () => {
+  const table = JSON.parse(readFileSync(join(ROOT, 'naming/modules.json'), 'utf8'));
+  const mod = (name) => table.modules.find((m) => m.module === name);
+  assert.ok(mod('omx-clap').migrate.headers.some((h) => h.from === 'src/fault_trap.h' && h.to === 'include/omx-clap/fault_trap.h'));
+  assert.ok(mod('omx-panel').contractDirs.includes('look'));
+  // omx-plugins' headers new since the table was written, moved as omx-plugins#303 moved them
+  const moved = Object.fromEntries(mod('omx-plugins').migrate.headers.map((h) => [h.from, h.to]));
+  for (const f of ['clap_rows', 'eq_family_core', 'live_clap_face', 'live_face']) assert.equal(moved[`include/omx_${f}.h`], `include/omx-plugins/${f}.h`);
+  for (const [dir, f] of [['omx-fbs/generated', 'fbs_face'], ['omx-hrp/generated', 'hrp_face'], ['omx-leveler/generated', 'leveler_params'], ['omx-leveler', 'leveler_core']]) assert.equal(moved[`plugins/${dir}/omx_${f}.h`], `plugins/${dir}/${f}.h`);
+  const r = table.renames.packages.find((x) => x.old === 'omx-clap-libs');
+  assert.deepEqual(r, { module: 'omx-clap', kind: 'rpm', old: 'omx-clap-libs', new: 'omx-clap' }, 'a library: Obsoletes and Provides for one release');
+});

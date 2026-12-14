@@ -149,6 +149,15 @@ test('sabotage, rule 5: a contract directory owned by another module, or by none
   assert.match(spec.stderr, /packaging\/omx-dsp\.spec:7: naming\.contract-dir: the contract directory stray\/ is registered to no module/);
 });
 
+test('a contract directory committed as an input and never installed (base/contract.d/<x>/) is not judged; the installed ones are', () => {
+  const r = run({ ...GOOD, 'base/contract.d/contract/contract.json': '{}', 'base/contract.d/stray/stray.json': '{}' });
+  assert.equal(r.status, 0, r.stderr);
+  const installed = run({ ...GOOD, 'base/contract.d/contract/contract.json': '{}', 'contract.d/stray/stray.json': '{}' });
+  assert.equal(installed.status, 1);
+  assert.match(installed.stderr, /^contract\.d\/stray\/: naming\.contract-dir/m);
+  assert.doesNotMatch(installed.stderr, /base\/contract\.d/);
+});
+
 test('--installed holds a staged include root to the rule', () => {
   const t = tree(GOOD);
   const inc = join(SCRATCH, `inst-${n++}`);

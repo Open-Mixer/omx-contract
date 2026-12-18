@@ -1,5 +1,5 @@
 {
- "description": "The naming standard as data (docs/naming.md): one module per package, the include directory it installs its headers under (none for the base), the pkg-config names it installs and the contract directories (<contractdir>/<dir>/) it owns. `omx-contract check-names <repo dir>` reads this table. Each module's `migrate` row holds the renames migrate-names applies, and check-names refuses a tree that still spells a name a repo, libs, tools or source row renames; `forges` names the owners a repository is named under.",
+ "description": "The naming standard as data (docs/naming.md): one module per package, the include directory it installs its headers under, the pkg-config names it installs and the contract directories (<contractdir>/<dir>/) it owns. `omx-contract check-names <repo dir>` reads this table. Each module's `migrate` row holds the renames migrate-names applies, and check-names refuses a tree that still spells a name a repo, libs, tools or source row renames; `forges` names the owners a repository is named under.",
  "forges": [
   "Open-Mixer",
   "git.openmixer.org"
@@ -8,7 +8,6 @@
   {
    "module": "omx-contract",
    "repo": "omx-contract",
-   "base": true,
    "pc": [
     "omx-contract",
     "omx-contract-domain"
@@ -17,41 +16,79 @@
     "omx-contract",
     "contract",
     "param",
-    "law"
+    "law",
+    "meter",
+    "tempo",
+    "rme",
+    "graph",
+    "oracle",
+    "engine",
+    "console"
    ],
    "migrate": {
     "headers": [
      {
-      "from": "include/omxcontract/omx_contract_codes.h",
-      "to": "include/omx_contract_codes.h"
+      "from": "include/omx_contract_codes.h",
+      "to": "include/omx-contract/codes.h",
+      "was": [
+       "omxcontract/omx_contract_codes.h"
+      ]
      },
      {
-      "from": "include/omxcontract/omx_contract.h",
-      "to": "include/omx_contract.h"
+      "from": "include/omx_contract.h",
+      "to": "include/omx-contract/numbers.h",
+      "was": [
+       "omxcontract/omx_contract.h"
+      ]
      },
      {
-      "from": "include/omxcontract/omx_domain.h",
-      "to": "include/omx_domain.h"
+      "from": "include/omx_domain.h",
+      "to": "include/omx-contract/domain.h",
+      "was": [
+       "omxcontract/omx_domain.h"
+      ]
      },
      {
-      "from": "include/omxcontract/omx_check.h",
-      "to": "include/omx_check.h"
+      "from": "include/omx_check.h",
+      "to": "include/omx-contract/check.h",
+      "was": [
+       "omxcontract/omx_check.h"
+      ]
      },
      {
-      "from": "include/omxcontract/omx_json_write.h",
-      "to": "include/omx_json_write.h"
+      "from": "include/omx_json_write.h",
+      "to": "include/omx-contract/json_write.h",
+      "was": [
+       "omxcontract/omx_json_write.h"
+      ]
      },
      {
-      "from": "include/omxcontract/omx_resource_hints.h",
-      "to": "include/omx_resource_hints.h"
+      "from": "include/omx_resource_hints.h",
+      "to": "include/omx-contract/resource_hints.h",
+      "was": [
+       "omxcontract/omx_resource_hints.h"
+      ]
      },
      {
-      "from": "include/omxcontract/omx_travel_shape.h",
-      "to": "include/omx_travel_shape.h"
+      "from": "include/omx_travel_shape.h",
+      "to": "include/omx-contract/travel_shape.h",
+      "was": [
+       "omxcontract/omx_travel_shape.h"
+      ]
      },
      {
-      "from": "include/omxcontract/omx_vocabulary.h",
-      "to": "include/omx_vocabulary.h"
+      "from": "include/omx_vocabulary.h",
+      "to": "include/omx-contract/vocabulary.h",
+      "was": [
+       "omxcontract/omx_vocabulary.h"
+      ]
+     },
+     {
+      "was": [
+       "omx_host_verbs.h",
+       "omxcontract/omx_host_verbs.h"
+      ],
+      "is": "omx-contract/host_verbs.h"
      },
      {
       "from": "test/fixtures/domain-from-words/golden/xb_codes.h",
@@ -77,8 +114,7 @@
     "dirs": [
      {
       "was": "omxcontract",
-      "is": "",
-      "glob": "omx_*.h"
+      "is": "omx-contract"
      }
     ],
     "words": [
@@ -716,7 +752,8 @@
       "from": "lv2/clap/omx_clap_lv2.h",
       "to": "include/omx-clap/lv2.h",
       "was": [
-       "omx_clap_lv2.h"
+       "omx_clap_lv2.h",
+       "omx-clap-lv2/omx_clap_lv2.h"
       ]
      },
      {
@@ -731,7 +768,8 @@
       "from": "src/abi_guard.h",
       "to": "include/omx-clap/abi_guard.h",
       "was": [
-       "omx-clap-lv2/abi_guard.h"
+       "omx-clap-lv2/abi_guard.h",
+       "omx-clap-host/abi_guard.h"
       ]
      },
      {
@@ -750,11 +788,17 @@
      },
      {
       "from": "src/clap_host_extensions.h",
-      "to": "include/omx-clap/host_extensions.h"
+      "to": "include/omx-clap/host_extensions.h",
+      "was": [
+       "omx-clap-host/clap_host_extensions.h"
+      ]
      },
      {
       "from": "src/clap_host_limits.h",
-      "to": "include/omx-clap/host_limits.h"
+      "to": "include/omx-clap/host_limits.h",
+      "was": [
+       "omx-clap-host/clap_host_limits.h"
+      ]
      },
      {
       "from": "src/clap_meters.h",
@@ -772,7 +816,10 @@
      },
      {
       "from": "src/fault_trap.h",
-      "to": "include/omx-clap/fault_trap.h"
+      "to": "include/omx-clap/fault_trap.h",
+      "was": [
+       "omx-clap-host/fault_trap.h"
+      ]
      },
      {
       "from": "src/hosted_stage.h",
@@ -797,7 +844,10 @@
      },
      {
       "from": "src/omx_clap_midi.h",
-      "to": "include/omx-clap/midi.h"
+      "to": "include/omx-clap/midi.h",
+      "was": [
+       "omx-clap-host/omx_clap_midi.h"
+      ]
      },
      {
       "from": "src/omx_clap_raw.h",
@@ -808,11 +858,17 @@
      },
      {
       "from": "src/omx_clap_vocabulary.h",
-      "to": "include/omx-clap/vocabulary.h"
+      "to": "include/omx-clap/vocabulary.h",
+      "was": [
+       "omx-clap-host/omx_clap_vocabulary.h"
+      ]
      },
      {
       "from": "src/omx_msgring.h",
-      "to": "include/omx-clap/msgring.h"
+      "to": "include/omx-clap/msgring.h",
+      "was": [
+       "omx-clap-host/omx_msgring.h"
+      ]
      },
      {
       "from": "src/omx_param_scales.h",
@@ -1710,8 +1766,7 @@
    ],
    "contractDirs": [
     "plugin-hostd",
-    "machine",
-    "qualification"
+    "machine"
    ],
    "migrate": {
     "headers": [
@@ -1812,9 +1867,13 @@
   {
    "module": "plugin-qualification",
    "repo": "plugin-qualification",
-   "pc": [],
+   "pc": [
+    "plugin-qualification"
+   ],
    "contractDirs": [
-    "qualify"
+    "plugin-qualification",
+    "qualify",
+    "qualification"
    ],
    "migrate": {
     "words": [
@@ -2237,6 +2296,9 @@
   "CHANGELOG.md",
   "NEWS.md",
   "test/fixtures/domain-map/clap.json",
-  "test/fixtures/domain-map/lv2.json"
+  "test/fixtures/domain-map/lv2.json",
+  "tools/rt-gate/tables/omxdsp.abi",
+  "tools/rt-gate/sabotage.sh",
+  "test/no-typed-floors.test.mjs"
  ]
 }

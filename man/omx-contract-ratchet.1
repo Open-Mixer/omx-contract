@@ -1,6 +1,6 @@
 .\" SPDX-License-Identifier: GPL-3.0-or-later
 .\" Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
-.TH OMX-CONTRACT-RATCHET 1 2026-12-07 omx-contract "User Commands"
+.TH OMX-CONTRACT-RATCHET 1 2026-12-11 omx-contract "User Commands"
 .SH NAME
 omx-contract-ratchet \- hold every function a branch touches to its checked contract
 .SH SYNOPSIS
@@ -22,8 +22,11 @@ omx-contract-ratchet \- hold every function a branch touches to its checked cont
 Reads the diff of
 .I dir
 against the base (\fB\-\-base\fR, else $CONTRACT_BASE, else the merge base with origin/devel, origin/main
-where there is no devel) and judges only the functions it touches: each must carry a docstring with PRE: and
-POST: lines and the PRE checked in the body. Existing code is never a debt list.
+where there is no devel) and judges only the functions it touches, internal ones too (static C, non-exported TS, methods, private
+Python): each must carry a docstring with PRE: and POST: lines, both checked in the body (PRE: none and
+POST: none need no check). A C file carrying the comment \fBomx-contract: real-time\fR checks only through
+OMXC_RT_PRE/OMXC_RT_POST or omx-dsp's OMX_PRE/OMX_POST/OMX_INVARIANT, which a release build compiles out.
+Existing code is never a debt list.
 .PP
 Exit 0 is green, 1 names each function missing its contract, 2 means not measured and is never a pass.
 The full rules are in docs/contract-ratchet.md.

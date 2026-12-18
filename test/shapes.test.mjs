@@ -13,7 +13,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { chmodSync, cpSync, existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { ROOT } from './helpers.mjs';
 import { SHAPE_RULES, pyGeneratorPin, pyGeneratorVersion, renderShapesC, renderShapesTs, shapeProblems, shapePaths, shapesOf, tsGeneratorPin, tsGeneratorVersion } from '../render/shapes.mjs';
 
@@ -41,7 +41,7 @@ test('the committed C and TypeScript renders are the render of the shapes (--che
     assert.equal(r.status, 0, `${target}: ${r.stdout}${r.stderr}`);
     assert.match(r.stdout, /byte-identical/);
   }
-  const h = readFileSync(join(ROOT, 'include/omx_travel_shape.h'), 'utf8');
+  const h = readFileSync(join(ROOT, 'include/omx-contract/travel_shape.h'), 'utf8');
   for (const key of ['scale', 'min', 'max', 'step', 'points']) assert.match(h, new RegExp(`X\\(${key}, "${key}"\\)`), `the header names the key ${key}`);
   for (const word of ['linear', 'log', 'stepped', 'unknown']) assert.match(h, new RegExp(`X\\(${word}, "${word}"\\)`), `the header names the word ${word}`);
   assert.match(h, /OMX_SHAPE_SCALE_MAP_REQUIRED\(X\) X\(scale, "scale"\) X\(points, "points"\)/, 'the required keys of ScaleMap');
@@ -73,11 +73,11 @@ test('the plain renders know the shapes files beside them: --check of c, ts, jso
 test('a hand-edited render is named by --check (sabotage), for each target', () => {
   const dir = tmp();
   cpSync(join(ROOT, 'include'), join(dir, 'include'), { recursive: true });
-  const h = join(dir, 'include/omx_travel_shape.h');
+  const h = join(dir, 'include/omx-contract/travel_shape.h');
   writeFileSync(h, readFileSync(h, 'utf8').replace('X(step, "step")', 'X(step, "stepp")'));
   const r = cli(['render', '--target', 'c', '--shapes', '--out', join(dir, 'include'), '--check']);
   assert.equal(r.status, 1);
-  assert.match(r.stderr, /omx_travel_shape\.h differs/);
+  assert.match(r.stderr, /omx-contract\/travel_shape\.h differs/);
   mkdirSync(join(dir, 'ts/shapes'), { recursive: true });
   const r2 = cli(['render', '--target', 'ts', '--shapes', '--out', join(dir, 'ts'), '--check']);
   assert.equal(r2.status, 1);
@@ -134,7 +134,7 @@ test('a shape that breaks a rule is refused by name and nothing is rendered (sab
     const r = cli(['render', '--target', 'c', '--shapes', '--out', join(dir, 'include'), '--shapes-dir', join(dir, 'shapes')]);
     assert.equal(r.status, 1, `${rule}: the render refuses`);
     assert.match(r.stderr, new RegExp(`travel\\.schema\\.json: ${rule.replace('$', '\\$')} at `), `${rule}: named in the refusal`);
-    assert.ok(!existsSync(join(dir, 'include/omx_travel_shape.h')), `${rule}: nothing rendered`);
+    assert.ok(!existsSync(join(dir, 'include/omx-contract/travel_shape.h')), `${rule}: nothing rendered`);
   }
 });
 
@@ -154,10 +154,11 @@ test('the C render is right where a grep would not see it: a nested object has i
   assert.doesNotMatch(text.replace(/\\@/g, ''), /@(?!brief\b|\w+ )[a-z]/, 'no doxygen command is started by prose: an at sign is escaped');
   assert.match(text, /\\@openmixer\/x/, 'the package name keeps its at sign, escaped');
   assert.doesNotMatch(text, /\n(?!\s*\*|\/|#|\n|$)./, 'no prose line stands outside a comment or a define');
-  const file = join(dir, 'omx_travel_shape.h');
+  const file = join(dir, 'omx-contract/travel_shape.h');
+  mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, text);
   const probe = join(dir, 'probe.c');
-  writeFileSync(probe, '#include "omx_travel_shape.h"\n#define K(id, name) name,\nstatic const char *const keys[] = { OMX_SHAPE_ORIGIN_KEYS(K) OMX_SHAPE_SCALE_TRAVEL_SCALE_WORDS(K) OMX_SHAPE_TRAVEL_SCHEMA };\nint main(void) { return keys[0][0] == \'f\' ? 0 : 1; }\n');
+  writeFileSync(probe, '#include "omx-contract/travel_shape.h"\n#define K(id, name) name,\nstatic const char *const keys[] = { OMX_SHAPE_ORIGIN_KEYS(K) OMX_SHAPE_SCALE_TRAVEL_SCALE_WORDS(K) OMX_SHAPE_TRAVEL_SCHEMA };\nint main(void) { return keys[0][0] == \'f\' ? 0 : 1; }\n');
   const cc = spawnSync('cc', ['-std=c11', '-Wall', '-Wextra', '-Werror', '-fsyntax-only', probe], { encoding: 'utf8' });
   assert.equal(cc.status, 0, `the header compiles under -Werror: ${cc.stderr}`);
 });

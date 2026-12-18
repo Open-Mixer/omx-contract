@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openmixer.org/contract/graph",
+  "x-omx-contract": "0.23",
+  "info": {
+    "title": "The graph vocabulary: how the console measures the audio graph it runs",
+    "version": "0.1.0",
+    "x-owner": "omx-contract",
+    "x-stability": "experimental"
+  },
+  "components": {
+    "schemas": {
+      "GRAPH_PROFILE": {
+        "description": "One profile of the audio graph: the window a profile read measures over, as pw-top's iteration gap measures its second batch block. Milliseconds.",
+        "x-since": "0.1.0",
+        "x-why": "The console wrote these as literals; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).",
+        "x-kind": "sheet",
+        "x-file": "graph.json",
+        "x-value": {
+          "windowMs": 1000
+        },
+        "x-docs": {
+          "windowMs": "How long one profile window lasts, in milliseconds."
+        }
+      }
+    }
+  }
+}

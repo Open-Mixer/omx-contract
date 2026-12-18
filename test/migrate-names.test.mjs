@@ -23,11 +23,11 @@ let n = 0;
 const TABLE = {
   modules: [
     {
-      module: 'omx-contract', repo: 'omx-contract', base: true, pc: ['omx-contract', 'omx-contract-domain'], contractDirs: ['omx-contract'],
+      module: 'omx-contract', repo: 'omx-contract', pc: ['omx-contract', 'omx-contract-domain'], contractDirs: ['omx-contract'],
       migrate: {
-        headers: [{ from: 'include/omxcontract/omx_domain.h', to: 'include/omx_domain.h' }],
+        headers: [{ from: 'include/omxcontract/omx_domain.h', to: 'include/omx-contract/domain.h', was: ['omx_domain.h'] }],
         pc: [{ from: 'libomx-domain.pc.in', to: 'omx-contract-domain.pc.in', was: 'libomx-domain', is: 'omx-contract-domain' }],
-        dirs: [{ was: 'omxcontract', is: '', glob: 'omx_*.h' }],
+        dirs: [{ was: 'omxcontract', is: 'omx-contract' }],
         words: [{ was: 'contract.d/3/', is: 'contract.d/' }],
       },
     },
@@ -117,8 +117,8 @@ test('migrated, the tree passes check-names, its moves are git renames, and each
   for (const [from, to] of [['include/omxdsp/omx_align.h', 'include/omx-dsp/align.h'], ['include/omxdsp/omx_contract.h', 'include/omx-dsp/laws.h'], ['src/omx_tap.h', 'include/omx-dsp/tap.h'], ['omxdsp.pc.in', 'omx-dsp.pc.in'], ['debian/omx-dsp-store.install', 'debian/omx-dsp-db.install']]) assert.match(st, new RegExp(`^R. ${from} -> ${to}$`, 'm'));
   // includes: the own tree's quoted and relative names, the old spellings, a foreign module's; a local header untouched
   assert.equal(read(t.root, 'src/align.c'), '#include <omx-dsp/align.h>\n#include <omx-dsp/align.h>\n#include <omx-dsp/tap.h>\n#include "local.h"\n/* <omx-dsp/align.h> holds the fit */\n');
-  // the guard is the path (rule 3): the shared OMX_CONTRACT_H of omx-dsp's old header is gone, the base's include root
-  assert.equal(read(t.root, 'include/omx-dsp/laws.h'), '#ifndef OMX_DSP_LAWS_H\n#define OMX_DSP_LAWS_H\n#include <omx_domain.h>\n#endif /* OMX_DSP_LAWS_H */\n');
+  // the guard is the path (rule 3): the shared OMX_CONTRACT_H of omx-dsp's old header is gone; omx-contract's header under omx-contract/
+  assert.equal(read(t.root, 'include/omx-dsp/laws.h'), '#ifndef OMX_DSP_LAWS_H\n#define OMX_DSP_LAWS_H\n#include <omx-contract/domain.h>\n#endif /* OMX_DSP_LAWS_H */\n');
   assert.equal(read(t.root, 'include/omx-dsp/align.h'), '#ifndef OMX_DSP_ALIGN_H\n#define OMX_DSP_ALIGN_H\n#include <omx-dsp/laws.h>\n#include <omx-dsp/laws.h>\n#endif /* OMX_DSP_ALIGN_H */\n');
   // pkg-config: the name where it is asked for, the Cflags at the include root (rule 1), never a library file
   assert.equal(read(t.root, 'omx-dsp.pc.in'), 'Name: omx-dsp\nRequires: omx-contract, omx-contract-domain\nCflags: -I${includedir}\n');
@@ -186,6 +186,58 @@ test('a table whose migration is not idempotent, or spells one old include for t
   assert.equal(fingerprint(t.root), before);
 });
 
+test('rule 1 has no exception: a migration that installs at the include root, or turns a directory into it, is refused', () => {
+  const root = structuredClone(TABLE);
+  root.modules[0].migrate.headers.push({ from: 'include/omxcontract/omx_check.h', to: 'include/omx_check.h' });
+  root.modules[0].migrate.dirs = [{ was: 'omxcontract', is: '', glob: 'omx_*.h' }];
+  const msgs = migrateTableProblems(root).map((p) => p.message).join('\n');
+  assert.match(msgs, /omx-contract: the header row include\/omxcontract\/omx_check\.h installs <omx_check\.h>, off the place rule/);
+  assert.match(msgs, /omx-contract: the dirs row omxcontract renames it to the include root: no module installs there \(rule 1\)/);
+  root.modules[0].base = true;
+  assert.match(migrateTableProblems(root).map((p) => p.message).join('\n'), /off the place rule/, 'a base key buys no exception');
+});
+
+test('the shipped table moves a consumer of omx-contract from both old layouts, the include root (0.28.0) and omxcontract/, to include/omx-contract/', () => {
+  const root = join(SCRATCH, `c-${n++}`, 'a-consumer');
+  const files = {
+    'src/main.c': '#include <omx_contract.h>\n#include <omx_vocabulary.h>\n#include "omx_contract_codes.h"\n#include <omxcontract/omx_domain.h>\n#include <omxcontract/omx_contract.h>\n#include "omxcontract/omx_check.h"\n#include <omx_json_write.h>\n#include <omx_resource_hints.h>\n#include <omxcontract/omx_travel_shape.h>\n',
+    'Makefile': 'CFLAGS += -I$(INCLUDEDIR)/omxcontract\n',
+    'packaging/a-consumer.spec': 'Name: a-consumer\n%files devel\n%{_includedir}/omxcontract/\n%{_includedir}/omx_domain.h\n',
+  };
+  for (const [p, text] of Object.entries(files)) { mkdirSync(dirname(join(root, p)), { recursive: true }); writeFileSync(join(root, p), text); }
+  git(root, 'init', '-q'); git(root, 'add', '-A'); git(root, 'commit', '-qm', 'c');
+  const r = omx('migrate-names', root);
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(read(root, 'src/main.c'), ['numbers', 'vocabulary', 'codes', 'domain', 'numbers', 'check', 'json_write', 'resource_hints', 'travel_shape'].map((h) => `#include <omx-contract/${h}.h>\n`).join(''));
+  assert.equal(read(root, 'Makefile'), 'CFLAGS += -I$(INCLUDEDIR)/omx-contract\n');
+  assert.equal(read(root, 'packaging/a-consumer.spec'), 'Name: a-consumer\n%files devel\n%{_includedir}/omx-contract/\n%{_includedir}/omx-contract/domain.h\n');
+  const again = omx('migrate-names', '--check', root);
+  assert.equal(again.status, 0, again.stderr);
+  assert.match(again.stdout, /nothing left to rename/);
+});
+
+test('the shipped table moves omx-contract\'s own 0.28.0 tree: its headers into include/omx-contract/, guards from the path', () => {
+  const root = join(SCRATCH, `old-${n++}`, 'omx-contract');
+  const files = {
+    'include/omx_contract.h': '#ifndef OMX_CONTRACT_H\n#define OMX_CONTRACT_H\n#endif /* OMX_CONTRACT_H */\n',
+    'include/omx_domain.h': '#ifndef OMX_DOMAIN_H\n#define OMX_DOMAIN_H\n#include "omx_contract_codes.h"\n#endif\n',
+    'include/omx_contract_codes.h': '#ifndef OMX_CONTRACT_CODES_H\n#define OMX_CONTRACT_CODES_H\n#endif\n',
+    'src/c/omx_domain.c': '#include "omx_domain.h"\n#include "../../include/omx_contract_codes.h"\n',
+    'omx-contract-domain.pc.in': 'Name: omx-contract-domain\nCflags: -I${includedir}\n',
+  };
+  for (const [p, text] of Object.entries(files)) { mkdirSync(dirname(join(root, p)), { recursive: true }); writeFileSync(join(root, p), text); }
+  git(root, 'init', '-q'); git(root, 'add', '-A'); git(root, 'commit', '-qm', 'old');
+  assert.equal(omx('check-names', root).status, 1, 'the 0.28.0 layout is off the rule');
+  const r = omx('migrate-names', root);
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(read(root, 'include/omx-contract/numbers.h'), '#ifndef OMX_CONTRACT_NUMBERS_H\n#define OMX_CONTRACT_NUMBERS_H\n#endif /* OMX_CONTRACT_NUMBERS_H */\n');
+  assert.equal(read(root, 'include/omx-contract/domain.h'), '#ifndef OMX_CONTRACT_DOMAIN_H\n#define OMX_CONTRACT_DOMAIN_H\n#include <omx-contract/codes.h>\n#endif\n');
+  assert.equal(read(root, 'src/c/omx_domain.c'), '#include <omx-contract/domain.h>\n#include <omx-contract/codes.h>\n');
+  // every header name follows the standard now (the fixture holds no packaging: its package rows stay off)
+  const names = omx('check-names', root);
+  assert.doesNotMatch(names.stderr, /naming\.header/, names.stderr);
+});
+
 test('a tree that is no module of the table is a consumer: it renames what it spells of the others', () => {
   const root = join(SCRATCH, `c-${n++}`, 'a-consumer');
   mkdirSync(join(root, 'src'), { recursive: true });
@@ -195,8 +247,29 @@ test('a tree that is no module of the table is a consumer: it renames what it sp
   const t = join(root, '..', 'modules.json');
   writeFileSync(t, JSON.stringify(TABLE));
   assert.equal(omx('migrate-names', root, '--table', t).status, 0);
-  assert.equal(read(root, 'src/main.c'), '#include <omx-dsp/align.h>\n#include <omx_domain.h>\n#include "omx_tap.h"\n', 'a quoted name is the consumer\'s own file');
+  assert.equal(read(root, 'src/main.c'), '#include <omx-dsp/align.h>\n#include <omx-contract/domain.h>\n#include "omx_tap.h"\n', 'a quoted name is the consumer\'s own file');
   assert.equal(read(root, 'consumer.spec'), 'BuildRequires: pkgconfig(omx-dsp)\nRequires: omx-dsp-db\n');
+});
+
+test('the shipped table moves a consumer of omx-clap 0.39/0.40 from every header it installed under omx-clap-host/ and omx-clap-lv2/', () => {
+  // the installed header list of omx-clap-devel and omx-clap-lv2-devel 0.39.0: a consumer spells each of them
+  const host = ['abi_guard', 'clap_chain', 'clap_host', 'clap_host_extensions', 'clap_host_limits', 'clap_meters', 'clap_stage', 'fault_trap',
+    'hosted_stage', 'hosted_stage_limits', 'omx_clap_ext', 'omx_clap_midi', 'omx_clap_raw', 'omx_clap_vocabulary', 'omx_msgring',
+    'omx_param_scales', 'omx_param_unit_ids', 'omx_param_units'];
+  const lv2 = ['abi_guard', 'omx_clap_lv2', 'omx_lv2_features'];
+  const want = ['abi_guard', 'chain', 'host', 'host_extensions', 'host_limits', 'meters', 'stage', 'fault_trap', 'hosted_stage',
+    'hosted_stage_limits', 'ext', 'midi', 'raw', 'vocabulary', 'msgring', 'param_scales', 'param_unit_ids', 'param_units'];
+  const root = join(SCRATCH, `c-${n++}`, 'a-consumer');
+  mkdirSync(join(root, 'src'), { recursive: true });
+  writeFileSync(join(root, 'src/host.c'), host.map((h) => `#include <omx-clap-host/${h}.h>\n`).join(''));
+  writeFileSync(join(root, 'src/lv2.c'), lv2.map((h) => `#include <omx-clap-lv2/${h}.h>\n`).join(''));
+  git(root, 'init', '-q'); git(root, 'add', '-A'); git(root, 'commit', '-qm', 'c');
+  const r = omx('migrate-names', root);
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(read(root, 'src/host.c'), want.map((h) => `#include <omx-clap/${h}.h>\n`).join(''));
+  assert.equal(read(root, 'src/lv2.c'), ['abi_guard', 'lv2', 'lv2_features'].map((h) => `#include <omx-clap/${h}.h>\n`).join(''));
+  const again = omx('migrate-names', '--check', root);
+  assert.equal(again.status, 0, again.stderr);
 });
 
 test('naming/modules.json: every migrate row is well formed, idempotent and unambiguous', () => {
@@ -401,7 +474,7 @@ test('a quoted include of a renamed header the tree does not hold is the install
   assert.equal(read(t.root, 'src/main.c'), '#include <proto/dispatch.h>\n#include "utils.h"\n#include "local.h"\n');
 });
 
-test('a rewrite never changes a token\'s syntax class: an identifier in code, an emptied path segment, an escaped form are left and reported as hand work', () => {
+test('a rewrite never changes a token\'s syntax class: an identifier in code and an escaped form are left and reported as hand work', () => {
   const files = {
     ...OLD,
     'tools/meter.mjs': "const r = { omxdsp: execFileSync('pkg-config', ['--modversion', 'omxdsp']) };\n// pkg-config omxdsp in a comment\nconst s = `pkg-config omxdsp`;\n",
@@ -412,14 +485,14 @@ test('a rewrite never changes a token\'s syntax class: an identifier in code, an
   const chk = omx('migrate-names', '--check', t.root, '--table', t.table);
   assert.match(chk.stderr, /tools\/meter\.mjs:1: hand: omxdsp /);
   assert.match(chk.stderr, /tools\/check\.mjs:1: hand: \/omxcontract /);
-  assert.match(chk.stderr, /tools\/notes\.mk:1: hand: omxcontract\/ /);
+  assert.doesNotMatch(chk.stderr, /tools\/notes\.mk:\d+: hand: /, 'a directory renamed to a directory leaves no path segment empty');
   const r = omx('migrate-names', t.root, '--table', t.table);
   assert.equal(r.status, 0, r.stderr);
   assert.match(r.stderr, /tools\/meter\.mjs:1: hand: /);
   // the identifier stays, the string, the comment and the template literal follow the rename
   assert.equal(read(t.root, 'tools/meter.mjs'), "const r = { omxdsp: execFileSync('pkg-config', ['--modversion', 'omx-dsp']) };\n// pkg-config omx-dsp in a comment\nconst s = `pkg-config omx-dsp`;\n");
   assert.equal(read(t.root, 'tools/check.mjs'), files['tools/check.mjs'], 'a regex-escaped form is never mangled');
-  assert.equal(read(t.root, 'tools/notes.mk'), '# an include directory (omxcontract/, omx-dsp/align.h) searched first; the headers in "omxcontract/"\n# -I$(INCLUDEDIR) and include/ are paths\n');
+  assert.equal(read(t.root, 'tools/notes.mk'), '# an include directory (omx-contract/, omx-dsp/align.h) searched first; the headers in "omx-contract/"\n# -I$(INCLUDEDIR)/omx-contract and include/omx-contract/ are paths\n');
   // hand work is reported, never counted as a rename left: --check on the migrated tree is green
   const after1 = omx('migrate-names', '--check', t.root, '--table', t.table);
   assert.equal(after1.status, 0, after1.stderr);
@@ -542,4 +615,38 @@ test('naming/modules.json: plugin-hostd-protocol owns the identity and search-pa
   const table = JSON.parse(readFileSync(join(ROOT, 'naming/modules.json'), 'utf8'));
   const dirs = table.modules.find((m) => m.module === 'plugin-hostd-protocol').contractDirs;
   for (const d of ['identity', 'search-paths']) assert.ok(dirs.includes(d), d);
+});
+
+test('naming/modules.json: plugin-qualification owns the qualification contract directory, plugin-hostd no longer', () => {
+  const table = JSON.parse(readFileSync(join(ROOT, 'naming/modules.json'), 'utf8'));
+  const owners = table.modules.filter((m) => m.contractDirs.includes('qualification')).map((m) => m.module);
+  assert.deepEqual(owners, ['plugin-qualification'], 'the qualification recut, wave 2: the judge owns its words');
+  // and the package's own directory, where install-contract-dir.sh --owner writes the MANIFEST that names the domain
+  assert.ok(table.modules.find((m) => m.module === 'plugin-qualification').contractDirs.includes('plugin-qualification'));
+});
+
+test('an old name left in a sed/grep pattern of a script is refused, escaped forms too, unless the file is kept (omx-contract#12)', () => {
+  // omx-dsp's fastmath case: the header guard is renamed, the script's sed still anchors on the old one
+  const files = {
+    ...OLD,
+    'tools/fastmath-vec-check.sh': "sed -n '/OMXDSP_ALIGN_H/,/endif/p' include/omx-dsp/align.h\ngrep -c 'OMXDSP\\_ALIGN\\_H' include/omx-dsp/align.h\nsed 's/OMX_DSP_ALIGN_H/X/' a\n",
+    'tests/guard-note.sh': "# OMXDSP_ALIGN_H is the old guard\n",
+  };
+  const t = tree(files);
+  const chk = omx('migrate-names', '--check', t.root, '--table', t.table);
+  assert.equal(chk.status, 1, chk.stderr);
+  assert.match(chk.stderr, /tools\/fastmath-vec-check\.sh:1: old-name: OMXDSP_ALIGN_H still names OMXDSP_ALIGN_H \(renamed OMX_DSP_ALIGN_H\)/);
+  assert.match(chk.stderr, /tools\/fastmath-vec-check\.sh:2: old-name: OMXDSP\\_ALIGN\\_H still names/);
+  assert.doesNotMatch(chk.stderr, /fastmath-vec-check\.sh:3: old-name/, 'the new name is no hit');
+  // the applying run refuses too, and says so in its exit
+  const run = omx('migrate-names', t.root, '--table', t.table);
+  assert.equal(run.status, 1, run.stderr);
+  assert.match(run.stderr, /tests\/guard-note\.sh:1: old-name/);
+  // fixed by hand, the next run is clean; a kept file is the listed intended reference
+  writeFileSync(join(t.root, 'tools/fastmath-vec-check.sh'), "sed -n '/OMX_DSP_ALIGN_H/,/endif/p' include/omx-dsp/align.h\n");
+  const kept = JSON.parse(readFileSync(t.table, 'utf8'));
+  kept.keep.push('tests/guard-note.sh');
+  writeFileSync(t.table, JSON.stringify(kept));
+  const again = omx('migrate-names', '--check', t.root, '--table', t.table);
+  assert.equal(again.status, 0, again.stderr);
 });

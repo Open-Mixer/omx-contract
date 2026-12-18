@@ -1,11 +1,12 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com> */
-/** @file omx_check.h
+/** @file
  * @brief The checked PRE and POST conditions of every OpenMixer C repository: one header, never a per-repository copy.
  *
  * The house rule (ruled 2026-07-30, restated 2026-12-01 and 2026-12-05): a function a change touches states its PRE
  * and POST in its doc comment and, where the condition can be checked outside the real-time path, checks it.
- * `omx-contract-ratchet c` holds a touched exported function to that.
+ * `omx-contract-ratchet c` holds every touched function to that; in a file marked `omx-contract: real-time` only the
+ * OMXC_RT_ forms (or omx-dsp's OMX_ ones) count.
  *
  * - OMXC_PRE(cond), OMXC_POST(cond): checked in EVERY build. A false condition prints
  *   `contract: PRE failed: <cond> (<file>:<line> <function>)` on stderr and aborts. For code outside the audio thread.
@@ -18,8 +19,8 @@
  * A repository that already has a contract macro (omx-dsp's OMX_PRE, compiled by OMX_CONTRACTS) keeps it: the ratchet
  * accepts any assertion whose name carries a PRE, POST, ASSERT, REQUIRE or INVARIANT word.
  */
-#ifndef OMX_CHECK_H
-#define OMX_CHECK_H
+#ifndef OMX_CONTRACT_CHECK_H
+#define OMX_CONTRACT_CHECK_H
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -74,4 +75,4 @@ static inline void omxc_contract_fail(const char *kind, const char *text, const 
 #define OMXC_RT_POST(cond) OMXC_POST(cond)
 #endif
 
-#endif /* OMX_CHECK_H */
+#endif /* OMX_CONTRACT_CHECK_H */

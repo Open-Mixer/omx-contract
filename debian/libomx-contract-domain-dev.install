@@ -1,5 +1,5 @@
-usr/include/omx_domain.h
-usr/include/omx_contract_codes.h
+usr/include/omx-contract/domain.h
+usr/include/omx-contract/codes.h
 usr/lib/*/libomx-contract-domain.so
 usr/lib/*/pkgconfig/omx-contract-domain.pc
 usr/share/omx-contract/abi/libomx-contract-domain.abi

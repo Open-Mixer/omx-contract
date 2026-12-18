@@ -94,3 +94,28 @@ test('--base reports only the drift the change makes', () => {
   const unread = run('--base', 'no-such-ref');
   assert.equal(unread.status, 2, 'a base git cannot read is never a pass');
 });
+
+test('--base: a change that adds a pc file is judged, and an unresolvable base still exits 2 (#343)', () => {
+  const repo = join(TMP, 'tree-newpc');
+  mkdirSync(join(repo, 'tools'), { recursive: true });
+  mkdirSync(join(repo, 'packaging'));
+  mkdirSync(join(repo, 'lib'));
+  for (const f of ['omx-contract.pc.in', 'tools/install-contract-dir.sh', 'tools/consumer-drift.mjs', 'lib/entry.mjs']) cpSync(join(ROOT, f), join(repo, f));
+  writeFileSync(join(repo, 'packaging/macros.omx-contract.in'), '%omx_contract_dir /c\n');
+  const git = (cwd, ...a) => execFileSync('git', ['-C', cwd, '-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', ...a], { encoding: 'utf8' });
+  git(TMP, 'init', '-q', repo); git(repo, 'add', '.'); git(repo, 'commit', '-qm', 'base: no domain pc file');
+  cpSync(join(ROOT, 'omx-contract-domain.pc.in'), join(repo, 'omx-contract-domain.pc.in'));
+  git(repo, 'add', '.'); git(repo, 'commit', '-qm', 'the change brings omx-contract-domain.pc.in');
+  const consumer = join(TMP, 'consumer-newpc');
+  git(TMP, 'init', '-q', consumer);
+  writeFileSync(join(consumer, 'Makefile'), 'X := $(shell pkg-config --variable=nodir omx-contract-domain)\n');
+  git(consumer, 'add', '.'); git(consumer, 'commit', '-qm', 'c');
+  const run = (...a) => spawnSync(process.execPath, [join(repo, 'tools/consumer-drift.mjs'), ...a, consumer], { encoding: 'utf8' });
+  const judged = run('--base', 'HEAD~1');
+  assert.notEqual(judged.status, 2, `a new pc file is not an unread base: ${judged.stderr}`);
+  assert.equal(judged.status, 0, judged.stderr);
+  assert.match(judged.stderr, /1 consumer\(s\), 0 finding\(s\) this change makes/, 'judged: a pc file the base lacks provides nothing there, so a read of it is not drift this change makes');
+  const bad = run('--base', 'no-such-ref');
+  assert.equal(bad.status, 2);
+  assert.match(bad.stderr, /no-such-ref/);
+});

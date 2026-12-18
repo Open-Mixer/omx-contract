@@ -4,6 +4,31 @@ The releases are in `debian/changelog` and `packaging/omx-contract.spec`. `Unrel
 
 ## Unreleased
 
+## 0.29.3
+
+- CHANGED: release.yml builds on the v* tag and only on the tag (ops#120 P2). A push of devel starts nothing, the
+  staging channel and the promotion (promote-staged.yml) are gone: a tag on main builds the full matrix, signs and
+  publishes the RPMs and DEBs and attaches the npm tarball to the GitHub release. publish.yml reads the tag's rpm and deb
+  jobs, not a promote call, before npm.
+
+## 0.29.2
+
+- FIXED: a release raise no longer moves `x-omx-schema-version` (omx-contract#346): the schema states the release that last
+  changed the vocabulary, so version-sites.txt does not list it and the 0.29.1 raise's move of it, with no schema change,
+  is what the release semver step refused. The schema stays at 0.29.1.
+
+## 0.29.1
+
+- FIXED: the contract ratchet's C arm keyed a non-static function by its bare name, so every program's `main` (and a
+  non-static function no header declares) was judged against another file's body (omx-contract#16: plugin-qualification's
+  lv2-measure.c went red though its `main` carried PRE/POST). Such a name now belongs to its file; a header-declared name
+  is still one function across its header and definitions. The py and ts arms already judge per file.
+
+- CHANGED (MAJOR, 0.29.0): rule 1 of the naming standard has no exception (owner 2026-12-14). omx-contract's headers
+  sit under `include/omx-contract/` like every module's: `<omx-contract/numbers.h>` (was `omx_contract.h`), `codes.h`,
+  `domain.h`, `check.h`, `vocabulary.h`, `json_write.h`, `resource_hints.h`, `travel_shape.h`, each guarded by its path.
+  `omx-contract migrate-names` moves a consumer from the root names and the `omxcontract/` spellings straight to them;
+  `check-names` refuses a header at the include root and the table's `base` key.
 - CHANGED (MAJOR): the naming standard (docs/naming.md). The headers install into the include root, out of
   `omxcontract/` (`<omx_contract.h>`, `<omx_domain.h>`, ...); the C loader is `libomx-contract-domain`
   (`libomx-contract-domain.so.0`), its pc file `omx-contract-domain.pc`; the packages libomx-contract-domain and
@@ -11,6 +36,64 @@ The releases are in `debian/changelog` and `packaging/omx-contract.spec`. `Unrel
   replace and break) the old libomx-domain names. The renderers write an owner's headers under `<owner>/`, named
   without the words its name already says, and every guard is the header's path: the renderHeader `guard` word is
   gone from the schema.
+- ADDED (MINOR): the `console` domain (0.1.0) declares the rest of what the console's web UI wrote as literals:
+  CONSOLE_DISPLAY_CADENCE (the signal and operator render budgets, the safety sweep, the strip readout, the analyser
+  panel's loop, the feedback trace's same-event window), CONSOLE_SPECTRUM (bar counts, silence floor, trace drop),
+  CONSOLE_RENDER (MSAA samples, miter limit), CONSOLE_WARN (broad-notch Q, signal-present level), CONSOLE_LEVEL (unity
+  dB), CONSOLE_LAYOUT (bay banks, pinned floats, dock split, membership chips, splitter/encoder/nudge steps, the EQ
+  band selected first), CONSOLE_STRIP_GATE_RESET and CONSOLE_STRIP_COMP_RESET (a strip's reset values, which are not
+  the rows' fresh state), and three word lists: CONSOLE_DISPLAY_MODES, CONSOLE_EQ_FILL_MODES and
+  CONSOLE_EQ_FILTER_GESTURE_FIELDS. Values unchanged.
+- ADDED (MINOR): CONSOLE_METER_SCALE in the `console` domain (0.1.0), the spans the console's web UI drew its meters
+  across as literals: the loudness bars (`lufsBarMinLufs` -40, `lufsBarMaxLufs` 0) and their on-target band
+  (`lufsToleranceLu` 1), the compressor's and the gate's gain-reduction full scale (`compGrFullScaleDb` 24,
+  `gateGrFullScaleDb` 60) and the room analyser's magnitude plot (`roomMagFloorDb` -30, `roomMagCeilDb` 12).
+- ADDED (MINOR): the `console` domain 0.1.0, the console server's cadences, limits and measurement constants the console server wrote as literals: CONSOLE_WATCH (the align, room, speaker-align, feedback, HRP, telemetry
+  and qualification-spool cadences, the stream rate ceiling), CONSOLE_REQUEST (channel list, spectrum bands,
+  preset text, rider plans, patch legs, the fewest screens, the port travel), CONSOLE_CLOCK_DRIFT (`nominalHz` 48000,
+  `spanMinS` 1), CONSOLE_DRIVER_RING (`periodNumDefault` 8, `headroomDefault` 0), CONSOLE_MEASURE (the room sweep band,
+  the spectrum tier blend, the offline harmonic duty floor, a silent print's -200 dBFS, the xrun ladder's 2048 quantum)
+  and CONSOLE_AES67 (`reacFrameSamples` 12). Read beside data/, installed, in every render (`OMX_CONSOLE_*`).
+- ADDED (MINOR): TEMPO_CLOCK's `bpmDefault` 120, the tempo the console clock comes up at (tempo 0.1.0), which the
+  console's bpm controller wrote as a literal.
+- ADDED (MINOR): the `engine` domain 0.1.0, the native engine's limits and cadences the console's native engine
+  wrote as literals: ENGINE_ALSA_CTL (`cardMax` 255), ENGINE_HOSTING (`featuresMax` 32, `rackedNamedMax`
+  32, `clapMetersMax` 16), ENGINE_MAIN_METER (`publishHz` 10), ENGINE_WAV_READ (`channelsMin` 1, `channelsMax` 64,
+  `rateMin` 1, `rateMax` 768000). Read beside data/, installed, in every render (`OMX_ENGINE_*`).
+- ADDED (MINOR): the `oracle` domain 0.1.0 (ORACLE_TONE: `hz` 1000, the tone a hosted-plugin oracle proof plays) and
+  the `param` domain's range item PARAM_TRAVELS (param 0.2.0: `toggle`, 0..1, default 0, unit none, linear), values
+  the console wrote as literals. Read beside data/, installed, in every render.
+- ADDED (MINOR): the `rme` domain (RME_TOTALMIX: the TotalMix linear scale, `unity` 32768 and `max` 65536) and the
+  `graph` domain (GRAPH_PROFILE: `windowMs` 1000), each 0.1.0, owner omx-contract, values the console's audio engine
+  wrote as literals. Read beside data/, installed, in every render (`OMX_RME_TOTALMIX_*`,
+  `OMX_GRAPH_PROFILE_WINDOW_MS`).
+- CHANGED (MINOR): every read carries a domain's range items, and its sheet and scalar items that carry an `x-file`, as their data form (a range a `travels`
+  table with `min`, `max`, `default`, `unit` and `scale` per property), so the c, ts and json renders a consumer reads
+  export them with no flag. `--with-domain` is the owner-package rebuild only (docs/render.md). A name a package also
+  declares is `contract.item.duplicate`. The `tempo` domain joins TREE_DOMAINS: `TEMPO_CLOCK` is in the committed
+  renders (`OMX_TEMPO_CLOCK_*` in omx_contract.h).
+- ADDED (MINOR): the `tempo` domain (contract.d/tempo/tempo.json, 0.1.0, owner omx-contract) holds `TEMPO_CLOCK`, the
+  console BPM clock as one sheet: `bpmMin` 30 and `bpmMax` 300 (the travel every writer of the BPM is clamped to),
+  `tapResetMs` 2000 (a pause that starts a fresh tap count), `midiClockHysteresisBpm` 0.5 and `midiClockBpmStep` 0.1
+  (how a MIDI clock's estimate is published). the console's tap-tempo module wrote them as literals (a default every consumer reads from here instead of keeping its own copy); every render carries it. `make install` and `install-cli` install it; the package file list, the naming table and
+  the ownership lists name it.
+- ADDED (MINOR): the `meter` domain (contract.d/meter/meter.json, 0.1.0, owner omx-contract) is the ONE meter word list
+  (operator ruling 2026-12-04): `METER_KINDS` (`level`, `gain-reduction`) and `METER_MEASUREMENTS` (`peak`, `true-peak`,
+  `lufs-m`, `lufs-s`, `lufs-i`, `lra`, `gain-reduction`, and new `rms`, `vu`, `ppm`), each measurement grouped under its
+  kind. A word's title is omx-dsp's key (`truePeak`, `lufsM`, `gainReduction`) and the first six codes are its order.
+  It renders the TS `METER_KINDS`/`METER_MEASUREMENTS` words and `_WORDS` tuples and the C `OMX_METER_*` defines,
+  X-macros and counts. The schema's `descriptorMeter` kind and measurement enums are rendered from it by
+  `tools/unit-enum.mjs` (kind order now `level`, `gain-reduction`), and the descriptor validator reads each word's kind
+  from it: a level meter may state `rms`, `vu` or `ppm` (dBFS), and a measurement on the other kind's meter is refused.
+- ADDED: `omx-contract restated-words <repo dir> --item <NAME>...` (docs/restated-words.md), the gate a consumer runs
+  so a domain's word list is never written again: a bracketed group holding two or more words of an item (as words or
+  titles) is a `restated-list`, a hyphenated word written with underscores a `respelt-word`; exit 1 naming file and
+  line. Tests and vendored trees are not read.
+- CHANGED (MINOR): `omx-contract-ratchet` judges every function a change touches, internal ones too (static C,
+  non-exported TS, class methods, private Python), and requires the POST checked in the body as well as the PRE
+  (`POST: none` needs none; one neutral `assert` serves one condition). A C file carrying the comment
+  `/* omx-contract: real-time */` checks only through `OMXC_RT_PRE`/`OMXC_RT_POST` or omx-dsp's `OMX_PRE`/`OMX_POST`/
+  `OMX_INVARIANT`; any other check there is a finding. Generated files stay out (#324; docs/contract-ratchet.md).
 - ADDED (MINOR): the `law` domain (contract.d/law/law.json, 0.1.0, owner omx-contract) holds `LAW_KINDS`, the closed
   law vocabulary a DSP stage's postconditions are classified under: the ten words `no-gain-added` to `no-denormal-state`,
   in their ruled order, each with its source sentence and six catalog sentences (lane-draft). It renders the TS

@@ -163,7 +163,7 @@ test('the words are the closed lists of docs/descriptors.md', () => {
   assert.deepEqual($.descriptorIntegrity.required, ['version', 'commit']);
   assert.deepEqual(Object.keys($.descriptorIntegrity.properties), ['version', 'commit']);
   assert.deepEqual(PARAM_SCALE_IDS, ['linear', 'log', 'stepped']);
-  assert.deepEqual($.descriptorMeter.properties.kind.enum, ['gain-reduction', 'level']);
+  assert.deepEqual($.descriptorMeter.properties.kind.enum, ['level', 'gain-reduction']);
   const doc = readFileSync(join(ROOT, 'docs/descriptors.md'), 'utf8');
   assert.deepEqual($.filterResponse.enum, ['peaking', 'lowShelf', 'highShelf', 'highpass', 'lowpass', 'notch', 'bandpass', 'allpass1', 'allpass2']);
   for (const w of [...$.meaning.enum, ...$.filterResponse.enum, 'frames', 'bpm', 'midiNote', 'LUFS', 'deg', 'ratio', 'dBTP', 'LU', 'midiMpe', 'midi2']) assert.ok(doc.includes(`\`${w}\``), `docs/descriptors.md names ${w}`);
@@ -443,13 +443,13 @@ test('a meter says whether the plugin holds its value and whether it carries a c
   assert.ok(ok({ ...level, rms: true }).length > 0, 'no other word');
 });
 
-test('a meter names its measurement: the six of a level, the one of a gain reduction, each in its unit', () => {
+test('a meter names its measurement: the nine of a level, the one of a gain reduction, each in its unit', () => {
   const ok = (m) => { const d = fixture(AUTHORED); d.meters = [m]; return problemsOf(d); };
   const level = { ...METER(), kind: 'level', unit: 'dBFS', min: -60, max: 6 };
-  const UNIT = { peak: 'dBFS', 'true-peak': 'dBTP', 'lufs-m': 'LUFS', 'lufs-s': 'LUFS', 'lufs-i': 'LUFS', lra: 'LU' };
+  const UNIT = { peak: 'dBFS', 'true-peak': 'dBTP', 'lufs-m': 'LUFS', 'lufs-s': 'LUFS', 'lufs-i': 'LUFS', lra: 'LU', rms: 'dBFS', vu: 'dBFS', ppm: 'dBFS' };
   for (const [measurement, unit] of Object.entries(UNIT)) assert.deepEqual(ok({ ...level, measurement, unit }), [], `${measurement} in ${unit}`);
   assert.deepEqual(ok({ ...METER(), measurement: 'gain-reduction' }), [], 'a gain reduction\'s own');
   assert.deepEqual(ok(level), [], 'optional: a meter written before the word stays valid');
-  assert.deepEqual(SCHEMA.$defs.descriptorMeter.properties.measurement.enum, [...Object.keys(UNIT), 'gain-reduction']);
-  for (const measurement of ['rms', 'vu', 'ppm', 'lufs', 5]) assert.ok(ok({ ...level, measurement }).length > 0, `${measurement} is no measurement`);
+  assert.deepEqual([...SCHEMA.$defs.descriptorMeter.properties.measurement.enum].sort(), [...Object.keys(UNIT), 'gain-reduction'].sort());
+  for (const measurement of ['lufs', 'truePeak', 'gain_reduction', 5]) assert.ok(ok({ ...level, measurement }).length > 0, `${measurement} is no measurement`);
 });

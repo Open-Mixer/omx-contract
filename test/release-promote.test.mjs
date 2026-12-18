@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
-// release.yml: a dispatch with staged on BUILDS (the staging channel, the whole matrix by default); a v* tag PROMOTES that
-// build through Open-Mixer/.github promote-staged.yml and builds nothing (owner ruling 2026-11-24: tag = promotion on
-// main, npm latest at the promotion). What the layers above were built against is what ships.
+// release.yml: a v* tag on main builds the full matrix, signs and publishes it and attaches the npm tarball to the release;
+// nothing else starts it but a dry-run dispatch (owner ruling 2026-12-14, ops#120 P2: GitHub = push and tag; devel is built
+// on our own hosts, there is no staging channel and no promotion).
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -31,60 +31,58 @@ export function jobs(text) {
 const field = (job, key) => new RegExp(`^ {4}${key}: (.+)$`, 'm').exec(job)?.[1]?.trim();
 const names = (job) => (/^ {6}binary-names: (.+)$/m.exec(job)?.[1] ?? '').trim().split(/\s+/);
 
-/** Every finding of the release workflow `text` against the two paths, as sentences; [] when it holds. */
+/** Every finding of the release workflow `text` against "a v* tag builds the full matrix and publishes", as sentences; [] when it holds. */
 export function findings(text) {
   const out = [];
   const j = jobs(text);
   const on = text.slice(text.indexOf('\non:\n'), text.indexOf('\njobs:\n'));
   if (!/tags: \['v\*'\]/.test(on)) out.push('the workflow does not run on a v* tag');
+  if (/^ {2,4}branches:/m.test(on)) out.push('the workflow runs on a push of a branch: only the v* tag builds (ops#120 P2)');
+  if (/^ {6}(staged|version|commit|staged-deps):/m.test(on)) out.push('the workflow still takes a staging or promotion input: nothing is staged or promoted any more');
+  if (/promote-staged\.yml|\bstaging\b|\bstaged\b/.test(Object.values(j).join('\n').replace(/#[^\n]*/g, ''))) out.push('a job still reads the staging channel or promotes a staged build');
   for (const kind of ['rpm', 'deb']) {
     const job = j[kind] ?? '';
     if (!job.includes(`uses: Open-Mixer/.github/.github/workflows/build-${kind}.yml@openmixer-v1`)) out.push(`${kind}: not the shared build-${kind}.yml`);
-    const cond = field(job, 'if') ?? '';
-    if (!/github\.event_name == 'workflow_dispatch'/.test(cond) || /ref_type == 'tag'|refs\/tags/.test(cond)) out.push(`${kind}: builds on a tag (its if is "${cond}"): a tag promotes, it never builds`);
-    if (!/inputs\.version == ''/.test(cond)) out.push(`${kind}: builds on a promotion dry run (no inputs.version == '' in its if)`);
-    if (!/^ {6}publish: false$/m.test(job)) out.push(`${kind}: publish is not false: only the staged build and the promotion publish`);
-    if (!/^ {6}matrix: \$\{\{ inputs\.matrix \}\}$/m.test(job)) out.push(`${kind}: the staged build does not take the matrix input`);
+    if (field(job, 'if') !== undefined) out.push(`${kind}: has an if: the tag builds, a dispatch is a dry run, nothing else is asked`);
+    if (field(job, 'needs') !== 'check') out.push(`${kind}: does not wait for check`);
+    if (!/^ {6}publish: \$\{\{ github\.ref_type == 'tag' \}\}$/m.test(job)) out.push(`${kind}: publish is not on the tag alone`);
+    if (!/^ {6}matrix: \$\{\{ inputs\.matrix \|\| 'full' \}\}$/m.test(job)) out.push(`${kind}: the tag does not build the full matrix`);
+    if (!/^ {4}secrets: inherit$/m.test(job)) out.push(`${kind}: no signing secrets (secrets: inherit)`);
   }
   const matrix = /^ {6}matrix:\n((?: {8}.*\n)+)/m.exec(on)?.[1] ?? '';
-  // every package in every cell (owner ruling 2026-11-26): a staged dispatch told nothing stages the full matrix
+  // every package in every cell (owner ruling 2026-11-26): a dry run told nothing builds the full matrix
   if (!/^ {8}default: full$/m.test(matrix)) out.push('the matrix input does not default to full (every package in every cell, owner ruling 2026-11-26)');
-  if (!/^ {8}options: \[quick, full\]$/m.test(matrix)) out.push('the matrix input does not offer full (a promotion candidate is dispatched with matrix=full)');
-  const promote = j.promote ?? '';
-  if (!promote.includes('uses: Open-Mixer/.github/.github/workflows/promote-staged.yml@openmixer-v1')) out.push('promote: no job calls promote-staged.yml@openmixer-v1');
-  if (!/github\.ref_type == 'tag'/.test(field(promote, 'if') ?? '')) out.push('promote: does not run on a tag');
-  if (field(promote, 'needs') !== 'check') out.push('promote: does not wait for check (the tag on main, the tests)');
-  if (!/^ {4}secrets: inherit$/m.test(promote)) out.push('promote: no signing secrets (secrets: inherit)');
-  if (!/^ {6}package-name: omx-contract$/m.test(promote)) out.push('promote: package-name is not omx-contract');
-  const rpm = new Set(names(j.rpm ?? '')), deb = new Set(names(j.deb ?? ''));
-  for (const n of names(promote).filter(Boolean)) if (!rpm.has(n) || !deb.has(n)) out.push(`promote: binary-names names ${n}, which the rpm and deb builds do not both build`);
-  if (!names(promote).filter(Boolean).length) out.push('promote: no binary-names');
+  if (!/^ {8}options: \[quick, full\]$/m.test(matrix)) out.push('the matrix input does not offer full');
   const check = j.check ?? '';
   if (!/- name: The tag is on main\n {8}if: github\.ref_type == 'tag'\n/.test(check)
     || !/git rev-parse -q --verify origin\/main/.test(check) || !/git merge-base --is-ancestor "\$GITHUB_SHA" "\$main"/.test(check)) {
     out.push('check: no step refuses a tag whose commit is not on main');
   }
-  if (!/^ {4}needs: \[pack, promote\]$/m.test(j.attach ?? '')) out.push('attach: does not wait for the promotion (the release it creates)');
+  if (!/^ {4}needs: \[pack, rpm, deb\]$/m.test(j.attach ?? '')) out.push('attach: does not wait for the builds (the release it creates)');
+  if (!/needs\.rpm\.result == 'success' && needs\.deb\.result == 'success'/.test(j.attach ?? '')) out.push('attach: does not ask both builds to have succeeded');
   for (const [name, job] of Object.entries(j)) {
     if (/build-(rpm|deb)\.yml/.test(job) && !['rpm', 'deb'].includes(name)) out.push(`${name}: another job builds packages`);
   }
   return out;
 }
 
-test('release.yml: a dispatch builds staged (the full matrix by default, quick on request), a v* tag on main promotes that build and builds nothing', () => {
+test('release.yml: a v* tag on main builds the full matrix and publishes it; a push of a branch starts nothing', () => {
   assert.deepEqual(findings(WORKFLOW), []);
 });
 
 // each arm is a release.yml a careless edit could leave; each must be named
 const ARMS = [
-  ['the rpm build back on the tag', (t) => t.replace(/( {2}rpm:\n {4}# the build path:[^\n]*\n) {4}if: [^\n]*\n/, "$1    if: github.event_name == 'workflow_dispatch' || github.ref_type == 'tag'\n"), /rpm: builds on a tag/],
-  ['the deb build publishing on the tag', (t) => t.replace(/(\n {2}deb:\n[\s\S]*?) {6}publish: false\n/, "$1      publish: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/') }}\n"), /deb: publish is not false/],
-  ['the promote job gone', (t) => t.replace(/\n {2}promote:\n[\s\S]*?\n {2}pack:\n/, '\n  pack:\n'), /promote: no job calls promote-staged/],
+  ['the devel push trigger back', (t) => t.replace("    tags: ['v*']\n", "    tags: ['v*']\n    branches: [devel]\n"), /runs on a push of a branch/],
+  ['the rpm build gated off the tag', (t) => t.replace(/( {2}rpm:\n)/, "$1    if: github.event_name == 'workflow_dispatch'\n"), /rpm: has an if/],
+  ['the deb build never publishing', (t) => t.replace(/(\n {2}deb:\n[\s\S]*?) {6}publish: [^\n]*\n/, '$1      publish: false\n'), /deb: publish is not on the tag alone/],
+  ['the rpm build quick on the tag', (t) => t.replace(/(\n {2}rpm:\n[\s\S]*?) {6}matrix: [^\n]*\n/, "$1      matrix: quick\n"), /rpm: the tag does not build the full matrix/],
+  ['a promote job back', (t) => t.replace('\n  pack:\n', '\n  promote:\n    needs: check\n    uses: Open-Mixer/.github/.github/workflows/promote-staged.yml@openmixer-v1\n\n  pack:\n'), /still reads the staging channel or promotes/],
+  ['a staged input back', (t) => t.replace('  workflow_dispatch:\n    inputs:\n', '  workflow_dispatch:\n    inputs:\n      staged:\n        type: boolean\n'), /still takes a staging or promotion input/],
   ['quick by default', (t) => t.replace('        default: full\n', '        default: quick\n'), /does not default to full/],
   ['full not offered', (t) => t.replace('        options: [quick, full]\n', '        options: [quick]\n'), /does not offer full/],
-  ['a binary only the rpm builds', (t) => t.replace('binary-names: omx-contract omx-contract-data python3-omx-contract', 'binary-names: omx-contract omx-contract-devel'), /names omx-contract-devel, which the rpm and deb builds do not both build/],
-  ['the on-main step gone', (t) => t.replace(/ {6}- name: The tag is on main\n[\s\S]*?fast-forward main to it first"; exit 1; \}\n/, ''), /check: no step refuses a tag whose commit is not on main/],
-  ['promote without its secrets', (t) => t.replace(/(\n {2}promote:\n[\s\S]*?) {4}secrets: inherit\n/, '$1'), /promote: no signing secrets/],
+  ['the on-main step gone', (t) => t.replace(/ {6}- name: The tag is on main\n[\s\S]*?first"; exit 1; \}\n/, ''), /check: no step refuses a tag whose commit is not on main/],
+  ['attach not waiting for the builds', (t) => t.replace('needs: [pack, rpm, deb]', 'needs: [pack]'), /attach: does not wait for the builds/],
+  ['rpm without its secrets', (t) => t.replace(/(\n {2}rpm:\n[\s\S]*?) {4}secrets: inherit\n/, '$1'), /rpm: no signing secrets/],
 ];
 
 test('each careless edit is named (the check is not blind)', () => {
@@ -97,11 +95,11 @@ test('each careless edit is named (the check is not blind)', () => {
 });
 
 // publish.yml: a tag alone never publishes (owner ruling 2026-12-02): the organisation's npm-publish playbook dispatches it at
-// the release tag. npm still follows the promotion, never the bare tag: a real publish runs only at a v* tag ref, after
-// it found the tag's successful release run and read every promote job of it as success.
+// the release tag. npm still follows the release, never the bare tag: a real publish runs only at a v* tag ref, after
+// it found the tag's successful release run and read its RPM and DEB jobs as success.
 const PUBLISH = readFileSync(join(ROOT, '.github/workflows/publish.yml'), 'utf8');
 
-/** Every finding of publish.yml `text` against "npm by the playbook, at the promotion", as sentences; [] when it holds. */
+/** Every finding of publish.yml `text` against "npm by the playbook, at the release", as sentences; [] when it holds. */
 export function publishFindings(text) {
   const out = [];
   const on = text.slice(text.indexOf('\non:\n'), text.indexOf('\npermissions:\n'));
@@ -111,10 +109,10 @@ export function publishFindings(text) {
   const job = jobs(text).publish ?? '';
   const real = "        if: ${{ !inputs.dry-run }}\n";
   if (!job.includes(`- name: A real publish is dispatched at a v* tag\n${real}`) || !/\[ "\$GITHUB_REF_TYPE" = tag \] && \[\[ "\$TAG" == v\* \]\]/.test(job)) out.push('publish: a real publish is not refused off a v* tag ref');
-  if (!job.includes(`- name: The release run promoted the tag\n${real}`)) out.push('publish: no step reads the promote jobs before a real publish');
+  if (!job.includes(`- name: The release run built the tag\n${real}`)) out.push('publish: no step reads the rpm and deb jobs before a real publish');
   if (!/select\(\.path == \\".github\/workflows\/release\.yml\\" and \.head_sha == \\"\$SHA\\" and \.conclusion == \\"success\\"\)/.test(job)) out.push('publish: the gate does not find the tag\'s successful release run at its commit');
   if (!/^ {10}ref: \$\{\{ env\.SHA \}\}$/m.test(job)) out.push('publish: does not check out the dispatched commit');
-  if (job.indexOf('The release run promoted the tag') > job.indexOf('npm publish')) out.push('publish: the promotion is read after the publish');
+  if (job.indexOf('The release run built the tag') > job.indexOf('npm publish')) out.push('publish: the release is read after the publish');
   // npm 11 applies latest implicitly only to a version above the one latest names; the 0.M.m line sits below 3.x
   const publish = /^ {8}run: (npm publish\b.*)$/m.exec(job)?.[1] ?? '';
   if (!publish) out.push('publish: no npm publish step');
@@ -122,9 +120,9 @@ export function publishFindings(text) {
   return out;
 }
 
-/** The shell of publish.yml's promotion gate, its jobs list read from `tsv` instead of the API: the gate's exit status. */
+/** The shell of publish.yml's release gate, its jobs list read from `tsv` instead of the API: the gate's exit status. */
 function gate(tsv) {
-  const step = /- name: The release run promoted the tag\n[\s\S]*? {8}run: \|\n((?: {10}.*\n)+)/.exec(PUBLISH)[1].replace(/^ {10}/gm, '');
+  const step = /- name: The release run built the tag\n[\s\S]*? {8}run: \|\n((?: {10}.*\n)+)/.exec(PUBLISH)[1].replace(/^ {10}/gm, '');
   const script = step.replace(/^gh api .*> jobs\.tsv$/m, 'cp "$FIXTURE" jobs.tsv').replace(/^RUN=\$\(gh api .*$/m, 'RUN=1');
   assert.ok(!/gh api/.test(script), 'positive control: the gate reads the release run and its jobs through gh api, both replaced');
   const dir = mkdtempSync(join(tmpdir(), 'omx-contract-gate-'));
@@ -134,24 +132,20 @@ function gate(tsv) {
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 
-test('publish.yml: npm runs only when dispatched, never on the tag, and a real publish asks for a successful promotion', () => {
+test('publish.yml: npm runs only when dispatched, never on the tag, and a real publish asks for a release that built', () => {
   assert.deepEqual(publishFindings(PUBLISH), []);
 });
 
-test('a refused promotion leaves npm untouched: the gate stops on a failed, skipped or missing promote job', () => {
-  // the jobs of a real tag run (omx-contract v3.22.0, run 45524728510): the dry-run-only unsigned trees are skipped
-  const ok = ['check\tsuccess', 'promote / Find the staged build\tsuccess', 'promote / Assemble the unsigned RPM tree, nothing is published\tskipped',
-    'promote / Assemble the unsigned DEB tree, nothing is published\tskipped', 'promote / Promote the RPMs\tsuccess', 'promote / Promote the DEBs\tsuccess',
-    'promote / The channel serves the same bytes\tsuccess', 'promote / Install check (fc45, x86_64)\tsuccess', 'promote / Release gate\tsuccess',
-    'promote / GitHub release\tsuccess', 'pack\tsuccess', ''].join('\n');
-  assert.equal(gate(ok), 0, 'positive control: a promotion whose publishing jobs succeeded, its dry-run-only trees skipped, publishes');
-  assert.equal(gate(ok.replace('promote / Find the staged build\tsuccess', 'promote / Find the staged build\tfailure')), 1, 'a refused promotion (the staged tree incomplete)');
-  assert.equal(gate(ok.replace('promote / Promote the DEBs\tsuccess', 'promote / Promote the DEBs\tskipped')), 1, 'a promotion that never published the DEBs');
-  assert.equal(gate(ok.replace('promote / GitHub release\tsuccess\n', '')), 1, 'a promotion with no GitHub release job');
-  assert.equal(gate(ok.replace('promote / Install check (fc45, x86_64)\tsuccess', 'promote / Install check (fc45, x86_64)\tcancelled')), 1, 'a cancelled install check');
-  assert.equal(gate(ok.replace('promote / Install check (fc45, x86_64)\tsuccess', 'promote / Install check (fc45, x86_64)\tskipped')), 1, 'a skipped install check');
-  assert.equal(gate(ok.replace('promote / Release gate\tsuccess', 'promote / Release gate\tskipped')), 1, 'a skipped release gate');
-  assert.equal(gate('check\tfailure\npack\tsuccess\n'), 1, 'no promote job ran (the tag not on main stops check)');
+test('a refused release leaves npm untouched: the gate stops on a failed or missing rpm or deb publish', () => {
+  const ok = ['check\tsuccess', 'rpm / Check the release can publish\tsuccess', 'rpm / Build (fc45, x86_64)\tsuccess', 'rpm / Release publish gate\tsuccess',
+    'rpm / Sign and publish\tsuccess', 'rpm / Install check (fc45, x86_64)\tsuccess', 'deb / Build (trixie, amd64)\tsuccess', 'deb / Sign and publish\tsuccess',
+    'deb / Stage the build, or assemble the unsigned tree (a release is publish-release)\tskipped', 'pack\tsuccess', ''].join('\n');
+  assert.equal(gate(ok), 0, 'positive control: a release whose rpm and deb publish succeeded, its dry-run-only job skipped, publishes');
+  assert.equal(gate(ok.replace('rpm / Build (fc45, x86_64)\tsuccess', 'rpm / Build (fc45, x86_64)\tfailure')), 1, 'a failed RPM build');
+  assert.equal(gate(ok.replace('deb / Sign and publish\tsuccess', 'deb / Sign and publish\tskipped')), 1, 'a release that never published the DEBs');
+  assert.equal(gate(ok.replace('rpm / Sign and publish\tsuccess\n', '')), 1, 'a release with no RPM publish job');
+  assert.equal(gate(ok.replace('rpm / Install check (fc45, x86_64)\tsuccess', 'rpm / Install check (fc45, x86_64)\tcancelled')), 1, 'a cancelled install check');
+  assert.equal(gate('check\tfailure\npack\tsuccess\n'), 1, 'no rpm or deb job ran (the tag not on main stops check)');
 });
 
 const PUBLISH_ARMS = [
@@ -160,8 +154,8 @@ const PUBLISH_ARMS = [
   ['a dispatch publishes by default', (t) => t.replace('        type: boolean\n        default: true\n', '        type: boolean\n        default: false\n'), /dry-run input that defaults to true/],
   ['a real publish off a tag', (t) => t.replace('[ "$GITHUB_REF_TYPE" = tag ] && ', ''), /not refused off a v\* tag ref/],
   ['no conclusion asked', (t) => t.replace(' and .conclusion == \\"success\\"', ''), /successful release run/],
-  ['the gate step gone', (t) => t.replace('- name: The release run promoted the tag', '- name: Note the release run'), /no step reads the promote jobs/],
-  ['the gate on a dry run only', (t) => t.replace("- name: The release run promoted the tag\n        if: ${{ !inputs.dry-run }}", "- name: The release run promoted the tag\n        if: ${{ inputs.dry-run }}"), /no step reads the promote jobs/],
+  ['the gate step gone', (t) => t.replace('- name: The release run built the tag', '- name: Note the release run'), /no step reads the rpm and deb jobs/],
+  ['the gate on a dry run only', (t) => t.replace("- name: The release run built the tag\n        if: ${{ !inputs.dry-run }}", "- name: The release run built the tag\n        if: ${{ inputs.dry-run }}"), /no step reads the rpm and deb jobs/],
   ['another commit checked out', (t) => t.replace('          ref: ${{ env.SHA }}\n', ''), /does not check out the dispatched commit/],
   ['the explicit latest tag dropped', (t) => t.replace(' --tag latest $DRY', ' $DRY'), /names no --tag latest/],
   ['another dist-tag named', (t) => t.replace(' --tag latest $DRY', ' --tag next $DRY'), /names no --tag latest/],

@@ -1,4 +1,124 @@
 {
+  "CONSOLE_AES67": [
+    "reacFrameSamples"
+  ],
+  "CONSOLE_CLOCK_DRIFT": [
+    "nominalHz",
+    "spanMinS"
+  ],
+  "CONSOLE_DISPLAY_CADENCE": [
+    "analyzerPanelLoopHz",
+    "feedbackTraceSameEventHz",
+    "operatorRenderHz",
+    "safetySweepHz",
+    "signalRenderHz",
+    "stripReadoutHz"
+  ],
+  "CONSOLE_DISPLAY_MODES": [
+    "aux",
+    "bus",
+    "channels",
+    "dca",
+    "fx",
+    "mtx",
+    "sends",
+    "spill",
+    "user"
+  ],
+  "CONSOLE_DRIVER_RING": [
+    "headroomDefault",
+    "periodNumDefault"
+  ],
+  "CONSOLE_EQ_FILL_MODES": [
+    "bands",
+    "off",
+    "summed"
+  ],
+  "CONSOLE_EQ_FILTER_GESTURE_FIELDS": [
+    "freqHz",
+    "on"
+  ],
+  "CONSOLE_LAYOUT": [
+    "bayBanksMax",
+    "bayBanksMinDefault",
+    "dockSplitMinFraction",
+    "encoderStepDefault",
+    "eqSelectedBandDefault",
+    "membershipChipsMax",
+    "nudgeStepDefault",
+    "paneSplitterStep",
+    "pinnedFloatsMax"
+  ],
+  "CONSOLE_LEVEL": [
+    "unityDb"
+  ],
+  "CONSOLE_MEASURE": [
+    "hrpRenderDutyMin",
+    "printSilentDbfs",
+    "roomSweepF0Hz",
+    "roomSweepF1Hz",
+    "spectrumTierBlendRatio",
+    "xrunQuantumCeiling"
+  ],
+  "CONSOLE_METER_SCALE": [
+    "compGrFullScaleDb",
+    "gateGrFullScaleDb",
+    "lufsBarMaxLufs",
+    "lufsBarMinLufs",
+    "lufsToleranceLu",
+    "roomMagCeilDb",
+    "roomMagFloorDb"
+  ],
+  "CONSOLE_RENDER": [
+    "miterLimit",
+    "msaaSamples"
+  ],
+  "CONSOLE_REQUEST": [
+    "channelListMax",
+    "patchLegsMax",
+    "portMax",
+    "portMin",
+    "presetTextMax",
+    "riderPlansMax",
+    "screensMin",
+    "spectrumBandsMax"
+  ],
+  "CONSOLE_SPECTRUM": [
+    "barsMax",
+    "barsMin",
+    "silenceFloorDb",
+    "traceDropDb"
+  ],
+  "CONSOLE_STRIP_COMP_RESET": [
+    "attackMs",
+    "kneeDb",
+    "makeupDb",
+    "mixPct",
+    "ratio",
+    "releaseMs",
+    "thresholdDb"
+  ],
+  "CONSOLE_STRIP_GATE_RESET": [
+    "attackMs",
+    "holdMs",
+    "hysteresisDb",
+    "releaseMs",
+    "thresholdDb"
+  ],
+  "CONSOLE_WARN": [
+    "notchWarnBelowQ",
+    "signalPresentLevel"
+  ],
+  "CONSOLE_WATCH": [
+    "alignHz",
+    "feedbackHz",
+    "hrpHz",
+    "qualificationSpoolHz",
+    "roomHz",
+    "speakerAlignHz",
+    "streamRateMaxHz",
+    "telemetryHz"
+  ],
   "CONTRACT_CODES": [
     "catalogInvalid",
     "descriptorChoice",
@@ -63,6 +183,26 @@
     "verbHostUnknown",
     "wordUnknown"
   ],
+  "ENGINE_ALSA_CTL": [
+    "cardMax"
+  ],
+  "ENGINE_HOSTING": [
+    "clapMetersMax",
+    "featuresMax",
+    "rackedNamedMax"
+  ],
+  "ENGINE_MAIN_METER": [
+    "publishHz"
+  ],
+  "ENGINE_WAV_READ": [
+    "channelsMax",
+    "channelsMin",
+    "rateMax",
+    "rateMin"
+  ],
+  "GRAPH_PROFILE": [
+    "windowMs"
+  ],
   "LAW_KINDS": [
     "bypassIdentity",
     "constantPowerPan",
@@ -74,6 +214,25 @@
     "outputLeInputPlus",
     "tailDecays",
     "unityAtDefault"
+  ],
+  "METER_KINDS": [
+    "gainReduction",
+    "level"
+  ],
+  "METER_MEASUREMENTS": [
+    "gainReduction",
+    "lra",
+    "lufsI",
+    "lufsM",
+    "lufsS",
+    "peak",
+    "ppm",
+    "rms",
+    "truePeak",
+    "vu"
+  ],
+  "ORACLE_TONE": [
+    "hz"
   ],
   "PARAM_FILTER_RESPONSES": [
     "allpass1",
@@ -151,6 +310,7 @@
     "log",
     "stepped"
   ],
+  "PARAM_TRAVELS": [],
   "PARAM_UNITS": [
     "bar",
     "beat",
@@ -290,6 +450,10 @@
     "s",
     "us"
   ],
+  "RME_TOTALMIX": [
+    "max",
+    "unity"
+  ],
   "STANDARD_QUANTA": [
     "1024",
     "128",
@@ -305,6 +469,14 @@
     "48000",
     "88200",
     "96000"
+  ],
+  "TEMPO_CLOCK": [
+    "bpmDefault",
+    "bpmMax",
+    "bpmMin",
+    "midiClockBpmStep",
+    "midiClockHysteresisBpm",
+    "tapResetMs"
   ],
   "schema/omx-contract.schema.json#/$defs/descriptor/properties/origin/enum": [
     "authored",
@@ -328,7 +500,10 @@
     "lufs-m",
     "lufs-s",
     "peak",
-    "true-peak"
+    "ppm",
+    "rms",
+    "true-peak",
+    "vu"
   ],
   "schema/omx-contract.schema.json#/$defs/descriptorTravel/properties/defaultFrom/enum": [
     "desk"

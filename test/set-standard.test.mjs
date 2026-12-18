@@ -69,11 +69,11 @@ test('c: OMX_<SET>_STANDARD is a table by enumerator, documented', () => {
 const cc = (process.env.CC ?? 'cc').split(' ');
 test('c: the table compiles and reads by enumerator', { skip: spawnSync(cc[0], [...cc.slice(1), '--version']).status !== 0 && 'no cc' }, () => {
   const dir = scratchDir('omx-set-standard-');
-  mkdirSync(join(dir, 'omxcontract'));
-  writeFileSync(join(dir, 'omx_contract.h'), renderC(planted())[0].text);
+  mkdirSync(join(dir, 'omx-contract'));
+  writeFileSync(join(dir, 'omx-contract/numbers.h'), renderC(planted())[0].text);
   writeFileSync(join(dir, 'main.c'), [
     '#include <string.h>',
-    '#include <omx_contract.h>',
+    '#include <omx-contract/numbers.h>',
     'int main(void) {',
     '  if (strcmp(OMX_DEMO_UNITS_STANDARD[OMX_DEMO_UNITS_HZ], "Hz") != 0) return 1;',
     '  if (strcmp(OMX_DEMO_UNITS_STANDARD[OMX_DEMO_UNITS_COEF], "coef") != 0) return 2;',

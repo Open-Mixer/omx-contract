@@ -28,7 +28,7 @@ const ROWS = {
 };
 const GONE = Object.values(ROWS).flat();
 const hasCc = () => spawnSync('cc', ['--version']).status === 0;
-const RENDERS = ['include/omx_contract.h', 'include/omx_vocabulary.h', 'share/omx-contract/omx-contract.json', 'share/omx-contract/omx-vocabulary.schema.json', 'test/golden/ts/omx-contract.d.ts', 'test/golden/ts/omx-contract.js'];
+const RENDERS = ['include/omx-contract/numbers.h', 'include/omx-contract/vocabulary.h', 'share/omx-contract/omx-contract.json', 'share/omx-contract/omx-vocabulary.schema.json', 'test/golden/ts/omx-contract.d.ts', 'test/golden/ts/omx-contract.js'];
 const LANGS = ['ca', 'de', 'es', 'fr', 'it', 'pt'];
 
 /** The name `n` as a whole name (CLAP_PLUGIN_FEATURE_ANALYZER, a CLAP term, is no PLUGIN_FEATURE_ANALYZER; OMX_READOUT_RATE_HZ is READOUT_RATE_HZ). */
@@ -126,12 +126,12 @@ test('V23d: a consumer that includes omx_param_units.h fails to build, naming th
   try {
     // -nostdinc: only this tree's include/ is searched, never a header an older release installed on the build host
     const cc = (name) => spawnSync('cc', ['-std=c11', '-nostdinc', '-fsyntax-only', '-I', join(ROOT, 'include'), join(dir, name)], { encoding: 'utf8' });
-    writeFileSync(join(dir, 'consumer.c'), '#include <omx_vocabulary.h>\n#include <omx_param_units.h>\nint main(void) { return (int)OMX_CLAP_UNIT_DB; }\n');
+    writeFileSync(join(dir, 'consumer.c'), '#include <omx-contract/vocabulary.h>\n#include <omx_param_units.h>\nint main(void) { return (int)OMX_CLAP_UNIT_DB; }\n');
     const r = cc('consumer.c');
     assert.notEqual(r.status, 0, 'the old header still builds');
     assert.match(r.stderr, /omx_param_units\.h/);
     // positive control: the same consumer without the old header builds
-    writeFileSync(join(dir, 'ok.c'), '#include <omx_vocabulary.h>\nint main(void) { return OMX_PARAM_UNITS_COUNT > 0u ? 0 : 1; }\n');
+    writeFileSync(join(dir, 'ok.c'), '#include <omx-contract/vocabulary.h>\nint main(void) { return OMX_PARAM_UNITS_COUNT > 0u ? 0 : 1; }\n');
     const ok = cc('ok.c');
     assert.equal(ok.status, 0, ok.stderr);
   } finally {

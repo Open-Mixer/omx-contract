@@ -18,11 +18,11 @@
  * Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
  */
 
-#ifndef OMX_JSON_WRITE_H
-#define OMX_JSON_WRITE_H
+#ifndef OMX_CONTRACT_JSON_WRITE_H
+#define OMX_CONTRACT_JSON_WRITE_H
 /*
  * The one JSON string writer of the OpenMixer C programs, hand-written (not a render) and installed beside the
- * rendered headers as <omx_json_write.h>. A program that writes JSON (a scan, a measurement, a
+ * rendered headers as <omx-contract/json_write.h>. A program that writes JSON (a scan, a measurement, a
  * daemon's reply) spells a string literal through these three functions and never carries an escape loop of its own:
  * omx_json_escape_byte, the escape of one byte; omx_json_write_string, a quoted literal into a FILE; omx_json_string,
  * a quoted literal into a buffer, the way snprintf fills one.
@@ -133,4 +133,4 @@ static inline size_t omx_json_string(char *dst, size_t cap, const char *s)
 }
 #undef OMX_JSON_PUT_
 
-#endif /* OMX_JSON_WRITE_H */
+#endif /* OMX_CONTRACT_JSON_WRITE_H */

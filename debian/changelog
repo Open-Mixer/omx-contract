@@ -1,3 +1,37 @@
+omx-contract (0.29.3) unstable; urgency=medium
+
+  * Release of the wave merged on devel.
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Fri, 18 Dec 2026 21:39:22 +0100
+
+omx-contract (0.29.2) unstable; urgency=medium
+
+  * a release raise no longer moves the schema's version, which states the
+    release that last changed the vocabulary (omx-contract#346)
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Tue, 15 Dec 2026 17:08:16 +0100
+
+omx-contract (0.29.1) unstable; urgency=medium
+
+  * the contract ratchet keys a C name no header declares (every program's
+    main, a non-static function) by file and name, so each is judged against
+    its own body (omx-contract#16); the py and ts arms already did
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Tue, 15 Dec 2026 16:10:28 +0100
+
+omx-contract (0.29.0) unstable; urgency=medium
+
+  * the headers install under include/omx-contract/ like every module's
+    (docs/naming.md rule 1, no exception): <omx-contract/numbers.h> (was
+    omx_contract.h), codes.h, domain.h, check.h, vocabulary.h, json_write.h,
+    resource_hints.h and travel_shape.h, each guarded by its path; an
+    incompatible change
+  * migrate-names moves a consumer from the root names and the omxcontract/
+    spellings straight to the new paths; check-names refuses a header at the
+    include root and the table's base key
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Mon, 14 Dec 2026 20:36:54 +0100
+
 omx-contract (0.28.0) unstable; urgency=medium
 
   * the naming standard (docs/naming.md): the headers install into the include
@@ -7,6 +41,11 @@ omx-contract (0.28.0) unstable; urgency=medium
   * the renderers write an owner's headers under <owner>/ without its words,
     each guarded by its path; the renderHeader guard word is gone from the
     schema, an incompatible change
+  * the meter domain: contract.d/meter/meter.json holds METER_KINDS and
+    METER_MEASUREMENTS, the one meter word list; measurements gain rms, vu
+    and ppm; the schema's descriptorMeter enums render from it
+  * omx-contract restated-words: a domain's word list written again in a
+    consumer tree is refused by file and line
 
  -- Pau Aliagas <linuxnow@gmail.com>  Mon, 14 Dec 2026 08:27:41 +0100
 

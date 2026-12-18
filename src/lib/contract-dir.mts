@@ -293,8 +293,12 @@ export function loadContractDir({ dir, env, pkgConfig, needs = {}, major = SCHEM
   packages: Map<string, ContractPackage>;
   roots: string[];
   refusals: EntryRefusal[];
+  runtimeOnly: EntryRefusal[];
 } {
   const roots = contractRoots({ dir, env, pkgConfig });
+  // the domain sheets, scalars and ranges whose value has no data form (omx-panel's gestures sheets: lists of words, prose): read
+  // at run time only, left out of every render and named here, never refused (docs/render.md)
+  const runtimeOnly: EntryRefusal[] = [];
   const packages = new Map();
   // a package is <root>/<name>/MANIFEST.json, one level down, beside the domains (no schema-major level, 2026-11-25)
   for (const root of roots) {
@@ -347,7 +351,15 @@ export function loadContractDir({ dir, env, pkgConfig, needs = {}, major = SCHEM
       if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) refuse('fileInvalid', at, 'a domain document is an object');
       const d = readDomain(name, raw, installedSchemaUrl(major), major);
       const file = { rel: at, text, doc: d.doc, pkg: name, path, installed: true, source: `contract.d/${at}` };
-      const problems = fileProblems(file);
+      let problems = fileProblems(file);
+      const valueItems = new Set(Object.entries(((raw as JsonObject).components as JsonObject).schemas as Record<string, JsonObject>)
+        .filter(([, s]) => s['x-kind'] === 'sheet' || s['x-kind'] === 'scalar' || ('properties' in s && !('oneOf' in s))).map(([n]) => n));
+      const noDataForm = [...new Set(problems.filter((p) => valueItems.has(p.item as string)).map((p) => p.item as string))];
+      for (const n of noDataForm) {
+        delete (d.doc as JsonObject)[n];
+        runtimeOnly.push({ file: at, entry: n, rule: 'runtime-only', message: `${n} has no data form (${problems.filter((p) => p.item === n).map((p) => p.message)[0]}): read at run time only, rendered nowhere` });
+      }
+      if (noDataForm.length) problems = fileProblems(file);
       if (problems.length) refuse('fileInvalid', at, problems.map((p) => `${p.item}: ${p.rule}: ${p.message}`).join('; '));
       // a domain named like a package shares its directory and is that package's (ruling V16): read beside it, never
       // skipped (#125), and the name stays the package's (#190)
@@ -577,7 +589,7 @@ export function loadContractDir({ dir, env, pkgConfig, needs = {}, major = SCHEM
     const have = packages.get(pkg).manifest.version;
     if (!atLeast(have, floorOf(v))) refuse('packageTooOld', 'needs', `requires ${pkg} ${v}, and ${have} is installed`);
   }
-  return { files, items, packages, roots, refusals };
+  return { files, items, packages, roots, refusals, runtimeOnly };
 }
 
 /**

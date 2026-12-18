@@ -5,6 +5,7 @@
  * CONTRACT_CODES code it is refused with; nothing classifies a problem by its text. The schema holds the words, so
  * these run on a descriptor the schema has passed.
  */
+import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { CONTRACT_CODES } from './codes.mjs';
 import { validate as validateSchema } from './schema-validate.mjs';
@@ -15,6 +16,22 @@ export const PARAM_SCALE_IDS: readonly string[] = (JSON.parse(readFileSync(new U
 
 /** The PARAM_UNITS words of omx-contract's own `param` domain, each `{ id, symbol }`: what a descriptor's own unit may not repeat (N1). */
 const PARAM_UNIT_WORDS: readonly { id: string; symbol: string }[] = (JSON.parse(readFileSync(new URL('../contract.d/param/param.json', import.meta.url), 'utf8')).components.schemas.PARAM_UNITS.oneOf as { const: string; 'x-symbol': string }[]).map((w) => ({ id: w.const, symbol: w['x-symbol'] }));
+
+/** The meter domain's measurements (contract.d/meter/meter.json, METER_MEASUREMENTS), each `{ word, kind }`, the kind its METER_KINDS group (x-group). */
+const METER_MEASUREMENT_WORDS: readonly { word: string; kind: string }[] = (JSON.parse(readFileSync(new URL('../contract.d/meter/meter.json', import.meta.url), 'utf8')).components.schemas.METER_MEASUREMENTS.oneOf as { const: string; 'x-group': string }[]).map((w) => ({ word: w.const, kind: w['x-group'] }));
+
+/**
+ * The unit a meter measurement's value is in: the validator's rule, keyed by the domain's words, never a list of them
+ * (test/meter-domain.test.mjs holds its keys to METER_MEASUREMENTS, so a word the domain adds without a unit is red). A
+ * PARAM_UNITS word each; a gain reduction in dB.
+ */
+export const METER_MEASURED_IN: Readonly<Record<string, readonly string[]>> = Object.freeze({ peak: ['dBFS'], 'true-peak': ['dBTP'], 'lufs-m': ['LUFS'], 'lufs-s': ['LUFS'], 'lufs-i': ['LUFS'], lra: ['LU'], 'gain-reduction': ['dB'], rms: ['dBFS'], vu: ['dBFS'], ppm: ['dBFS'] });
+
+/** The kind (a METER_KINDS word) each meter measurement measures. */
+const METER_KIND_OF: Readonly<Record<string, string>> = Object.freeze(Object.fromEntries(METER_MEASUREMENT_WORDS.map(({ word, kind }) => [word, kind])));
+
+/** The units a meter of each kind may be in: the units of its kind's measurements, in the domain's order. */
+const METER_KIND_UNITS: Readonly<Record<string, readonly string[]>> = Object.freeze(METER_MEASUREMENT_WORDS.reduce((acc, { word, kind }) => ({ ...acc, [kind]: [...new Set([...(acc[kind] ?? []), ...(METER_MEASURED_IN[word] ?? [])])] }), {} as Record<string, string[]>));
 
 /** The value a descriptor writes for a unit, a scale or a meaning the plugin does not state. */
 export const UNKNOWN = 'unknown' as const;
@@ -62,6 +79,12 @@ export interface OverrideResult<D> {
   refused: OverrideNote[];
 }
 
+/**
+ * Every problem of descriptor `doc` (file `rel`) beyond the schema, each with the CONTRACT_CODES code it is refused with;
+ * a meter's kind and unit are judged by the meter domain's words (METER_MEASUREMENTS' kind, METER_MEASURED_IN's unit).
+ * PRE: none (a doc the schema refused still yields its problems; a missing list reads as empty).
+ * POST: returns `[{ file, item, rule, code, name, message }]`, empty when the descriptor keeps every rule; reads no file.
+ */
 export function descriptorProblems(rel: string, doc: Json, { scales = PARAM_SCALE_IDS }: { scales?: readonly string[] } = {}): DescriptorProblem[] {
   const out: Json[] = [];
   const say = (name, item, message) => out.push({ file: rel, item, rule: CONTRACT_CODES[name], code: CONTRACT_CODES[name], name, message });
@@ -193,13 +216,12 @@ export function descriptorProblems(rel: string, doc: Json, { scales = PARAM_SCAL
     if (isNum(m.min) && isNum(m.max) && !(m.min < m.max)) say('descriptorMeter', where, `min ${m.min} is not below max ${m.max}`);
     // The kinds are what is measured: a level in dBFS, dBTP, LUFS or LU, a gain reduction in dB. A clip word is a digital
     // over, so only a level in dBFS or dBTP says true, and a gain reduction has none.
-    const levelUnits = ['dBFS', 'dBTP', 'LUFS', 'LU'];
-    if (m.kind === 'level' && !levelUnits.includes(m.unit)) say('descriptorMeter', where, `a level meter in ${JSON.stringify(m.unit)}: its unit is one of ${levelUnits.join(', ')}`);
-    if (m.kind === 'gain-reduction' && m.unit !== 'dB') say('descriptorMeter', where, `a gain-reduction meter in ${JSON.stringify(m.unit)}: its unit is dB`);
+    const kindUnits = METER_KIND_UNITS[m.kind] ?? [];
+    if (!kindUnits.includes(m.unit)) say('descriptorMeter', where, kindUnits.length > 1 ? `a ${m.kind} meter in ${JSON.stringify(m.unit)}: its unit is one of ${kindUnits.join(', ')}` : `a ${m.kind} meter in ${JSON.stringify(m.unit)}: its unit is ${kindUnits.join(', ')}`);
     if (m.kind === 'gain-reduction' && 'clip' in m) say('descriptorMeter', where, 'a clip word on a gain-reduction meter: only a level meter has one');
-    const MEASURED_IN = { peak: ['dBFS'], 'true-peak': ['dBTP'], 'lufs-m': ['LUFS'], 'lufs-s': ['LUFS'], 'lufs-i': ['LUFS'], lra: ['LU'], 'gain-reduction': ['dB'] };
-    if (m.measurement !== undefined && MEASURED_IN[m.measurement]) {
-      if (!MEASURED_IN[m.measurement].includes(m.unit)) say('descriptorMeter', where, `measurement ${m.measurement} in ${JSON.stringify(m.unit)}: its unit is ${MEASURED_IN[m.measurement].join(', ')}`);
+    if (m.measurement !== undefined && METER_MEASURED_IN[m.measurement]) {
+      if (METER_KIND_OF[m.measurement] !== m.kind) say('descriptorMeter', where, `measurement ${m.measurement} on a ${m.kind} meter: it measures a ${METER_KIND_OF[m.measurement]}`);
+      if (!METER_MEASURED_IN[m.measurement].includes(m.unit)) say('descriptorMeter', where, `measurement ${m.measurement} in ${JSON.stringify(m.unit)}: its unit is ${METER_MEASURED_IN[m.measurement].join(', ')}`);
     }
     if (m.kind === 'level' && m.clip === true && m.unit !== 'dBFS' && m.unit !== 'dBTP') say('descriptorMeter', where, `clip true on a level in ${m.unit}: only dBFS and dBTP can clip`);
     if (!scales.includes(m.scale)) say('descriptorMeter', where, `scale ${JSON.stringify(m.scale)} is no id of PARAM_SCALES (${scales.join(', ')})`);
@@ -212,6 +234,7 @@ export function descriptorProblems(rel: string, doc: Json, { scales = PARAM_SCAL
     if (!ports.some((p) => (p.kind === 'note' || p.kind === 'midi') && p.direction === 'in')) say('descriptorInstrument', '-', 'an instrument with no note or MIDI input');
     if (!ports.some((p) => p.kind === 'audio' && p.direction === 'out')) say('descriptorInstrument', '-', 'an instrument with no audio output');
   }
+  assert.ok(out.every((p) => p.file === rel && typeof p.code === 'string'), `descriptorProblems: ${rel}: every problem names its file and a CONTRACT_CODES code`);
   return out;
 }
 

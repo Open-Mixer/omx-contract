@@ -3,8 +3,8 @@
 /* The C domain loader (docs/runtime-data.md, "The C loader"): every function, every refusal. Run by `make test-c`,
    which builds the library against the fixtures of test/fixtures/domain/ (OMX_CONTRACTDIR is that directory). */
 #define _GNU_SOURCE /* RTLD_NEXT: the rewinddir hook of test_catalog_gains_a_file */
-#include <omx_contract_codes.h>
-#include <omx_domain.h>
+#include <omx-contract/codes.h>
+#include <omx-contract/domain.h>
 
 #include <dirent.h>
 #include <dlfcn.h>
@@ -262,7 +262,7 @@ static void test_open_or_exit(void) {
   omx_domain_close(d);
 }
 
-/* The values the loader returns are the CONTRACT_CODES values of omx_contract_codes.h, and each prints the string the
+/* The values the loader returns are the CONTRACT_CODES values of omx-contract/codes.h, and each prints the string the
    3.20.2 table had at its place (test/golden/contract-codes.tsv: value, key, code), which is the string of the contract
    domain's CONTRACT_CODES word at that place; every value of the header has a string. */
 static void test_codes_are_contract_codes(void) {

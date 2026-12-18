@@ -13,6 +13,7 @@
  *   omx-contract translate [--check] [--lang <xx>] [--owner <tree> | <input> --catalogs <dir> | --source <file> --catalogs <dir>] [--package <name>] [--model <alias>]
  *   omx-contract units --check <path>...                       every unit an owner's JSON states is a PARAM_UNITS symbol
  *   omx-contract check-names <repo dir> [--module <m>] [--installed <includedir>]   the naming standard (docs/naming.md)
+ *   omx-contract restated-words <repo dir> --item <NAME>... [--contract-dir <dir>]   a domain's word list written again (docs/restated-words.md)
  *   omx-contract migrate-names [--check] <repo dir> [--module <m>]   the standard's renames, applied (docs/naming.md)
  *
  * <input> is `--data <dir>` (the bundled data/ by default), or a contract directory (docs/contract-dir.md):
@@ -22,6 +23,7 @@
  *
  * Exit 0 is a pass, 1 a failure naming what failed, 2 a usage or environment error (never a pass).
  */
+import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve } from 'node:path';
@@ -39,7 +41,8 @@ import { lineFinder, unitGate, unitProblems } from '../lib/units.mjs';
 import { catalogKeys, catalogProblems } from '../lib/catalog.mjs';
 import { admit, catalogText, releaseProblems, toMake } from '../lib/translate.mjs';
 import { placeholdersOf } from '../lib/placeholders.mjs';
-import { checkInstalled, checkNames, moduleOfTree, tableProblems } from '../lib/naming.mjs';
+import { BASE_MODULE, checkInstalled, checkNames, moduleOfTree, tableProblems } from '../lib/naming.mjs';
+import { restatedFindingsOf, wordItems } from '../lib/restated-words.mjs';
 import { migrateNames, migrateTableProblems, rowProblems } from '../lib/naming-migrate.mjs';
 import { renderC } from '../render/c.mjs';
 import { domainCodesC } from '../render/codes.mjs';
@@ -107,6 +110,22 @@ function withToolDomain(data, dir) {
 /** Whether the input is a contract directory rather than a data directory. */
 const fromContractDir = (argv) => argv.includes('--installed') || argv.includes('--contract-dir');
 
+/**
+ * A read as load() returns it, held to its POST.
+ * PRE: none. POST: returns `read` itself when it holds `files`, an array, and `items`, a Map; an assertion error otherwise.
+ */
+function ensureRead(read) {
+  assert.ok(Array.isArray(read?.files) && read.items instanceof Map, 'load: a read holds its files (an array) and its items (a Map)');
+  return read;
+}
+
+/**
+ * The input of a command: an installed or named contract directory (`--installed`, `--contract-dir`, with `--needs` and
+ * `--with-domain`), else the data directory (`--data`, else the tree's data/), its domains rebuilt beside it.
+ * PRE: `argv` is the command's arguments; `--data` beside a contract directory, a malformed `--needs`, a missing data
+ * directory and a file both in the data directory and rebuilt from a domain are refused by a Usage thrown.
+ * POST: the read, `files` an array and `items` a Map (ensureRead); a contract directory's dropped entry refuses by its code.
+ */
 function load(argv) {
   if (fromContractDir(argv)) {
     if (opt(argv, '--data') !== undefined) throw new Usage('--data and a contract directory are two inputs: name one');
@@ -121,14 +140,15 @@ function load(argv) {
     const read = loadContractDir({ dir, needs, withDomains: opts(argv, '--with-domain').map(domainArg) });
     // A build tool never renders from a read that dropped something: the drop is a RUNTIME mercy (owner ruling 2026-12-06),
     // a gate refuses by the first dropped entry's code.
+    for (const r of read.runtimeOnly) console.error(`omx-contract: ${r.file}: ${r.message}`);
     const [first] = read.refusals;
     if (first) { const name = Object.keys(CONTRACT_CODES).find((k) => CONTRACT_CODES[k] === first.rule); if (name) refuse(name, first.file, first.message); }
-    return read;
+    return ensureRead(read);
   }
   const dir = resolve(opt(argv, '--data') ?? join(ROOT, 'data'));
   if (!existsSync(dir)) throw new Usage(`no data directory ${dir}`);
   const withDomains = opts(argv, '--with-domain');
-  if (!withDomains.length) return withToolDomain(loadData(dir), dir);
+  if (!withDomains.length) return ensureRead(withToolDomain(loadData(dir), dir));
   // the data files the domains were made from, beside the files still in data/ (docs/render.md): one read, unchanged
   // renders; --with-domain repeats, so two domains of one owner (an item of one naming an item of the other) read as one
   const texts = Object.fromEntries(loadData(dir).files.map((f) => [f.rel, f.text]));
@@ -143,7 +163,7 @@ function load(argv) {
       sources[rel] = `contract.d/${domainPath(name)}`;
     }
   }
-  return loadData(dir, texts, sources);
+  return ensureRead(loadData(dir, texts, sources));
 }
 
 /**
@@ -254,7 +274,7 @@ function cmdFmt(argv) {
   return 0;
 }
 
-/** The reader's own table: an item of the `contract` domain that renders only as omx_contract_codes.h, in no whole-read render. */
+/** The reader's own table: an item of the `contract` domain that renders only as omx-contract/codes.h, in no whole-read render. */
 const TOOL_TABLE = 'CONTRACT_CODES';
 /** The data file the tool reads raw for its own table (toolFiles). */
 const TOOL_TABLE_FILE = 'codes.json';
@@ -292,7 +312,7 @@ export function renderTarget(target, argv) {
     throw new Usage('the json and lv2 renders are the whole read, named @openmixer/omx-contract: --package renders c and ts');
   }
   // The reader's own table is no declaration: the installed `contract` domain holds it (docs/contract-dir.md, "The refusal codes"),
-  // and no whole-read render carries it, as the render of data/ never reads it (its one render is omx_contract_codes.h).
+  // and no whole-read render carries it, as the render of data/ never reads it (its one render is omx-contract/codes.h).
   // The domain's other items render on both paths.
   resolved.delete(TOOL_TABLE);
   if (target === 'c') return renderC(resolved);
@@ -327,8 +347,14 @@ async function cmdRenderShapes(argv) {
   return finishRender(target, out, await renderShapes(target, ROOT, opt(argv, '--shapes-dir')), argv, true);
 }
 
-/** Write the files under --out, or with --check hold the directory to them byte for byte. */
+/**
+ * Write the files under --out, or with --check hold the directory to them byte for byte.
+ * PRE: `files` is an array of `{ path, text }`, both strings; anything else is a TypeError thrown.
+ * POST: returns 1 when --check finds a file missing, differing or extra, else 0; after a write, each file reads back
+ * byte for byte as its text (an assertion error otherwise).
+ */
 function finishRender(target, out, files, argv, shapes) {
+  if (!Array.isArray(files) || !files.every((f) => typeof f?.path === 'string' && typeof f.text === 'string')) throw new TypeError('finishRender: files are { path, text } strings');
   const shapesDir = opt(argv, '--shapes-dir');
   const dir = resolve(out);
   if (argv.includes('--check')) {
@@ -342,7 +368,7 @@ function finishRender(target, out, files, argv, shapes) {
     const scope = '';
     const named = new Set(files.map((f) => f.path));
     // include/ also holds the hand-written C of the package (not rendered), which the npm tarball and the -devel packages ship beside the renders
-    if (target === 'c') { named.add('omx_json_write.h'); named.add('omx_domain.h'); named.add('omx_check.h'); }
+    if (target === 'c') for (const h of ['json_write', 'domain', 'check']) named.add(`${BASE_MODULE}/${h}.h`);
     // the json, lv2 and py renders are committed side by side (share/omx-contract/): each knows the others' files
     if (['json', 'lv2', 'py'].includes(target) || (shapes && target === 'py')) {
       for (const t of ['json', 'lv2']) for (const f of renderTarget(t, argv)) named.add(f.path);
@@ -369,6 +395,7 @@ function finishRender(target, out, files, argv, shapes) {
     mkdirSync(dirname(join(dir, f.path)), { recursive: true });
     writeFileSync(join(dir, f.path), f.text);
   }
+  assert.ok(files.every((f) => readFileSync(join(dir, f.path), 'utf8') === f.text), 'finishRender: every file written reads back as its text');
   console.log(`omx-contract render --target ${target}${shapes ? ' --shapes' : ''}: wrote ${files.length} files under ${out}`);
   return 0;
 }
@@ -874,6 +901,9 @@ export const NAMING_TABLE = join(ROOT, 'naming/modules.json');
  * `check-names <repo dir>`: every name of the tree off the naming standard (docs/naming.md), one line per problem
  * (`<file>: <rule>: <message>`), then the count per rule. The module is `--module`, else the table row whose repo is
  * the tree's origin (or its directory) name. `--installed <includedir>` holds a staged include root to the same rule.
+ * PRE: `argv` names one tree, a directory, and a readable table (`--table`, else NAMING_TABLE); anything else is a Usage thrown.
+ * POST: returns 1 when any name is off the rule or the tree is no module of the table, else 0; the per-rule count it
+ * prints sums to the problems listed (an assertion error otherwise).
  */
 function cmdCheckNames(argv) {
   const args = [];
@@ -902,6 +932,7 @@ function cmdCheckNames(argv) {
   const counts = new Map();
   for (const p of problems) counts.set(p.rule, (counts.get(p.rule) ?? 0) + 1);
   const tally = [...counts].map(([r, n]) => `${r} ${n}`).join(', ');
+  assert.equal([...counts.values()].reduce((a, n) => a + n, 0), problems.length, 'check-names: the count per rule sums to the problems');
   if (problems.length) { console.error(`omx-contract check-names: ${m.module}: ${problems.length} names off the rule (${tally})`); return 1; }
   console.log(`omx-contract check-names: ${m.module}: every header, pkg-config file and contract directory follows the naming standard`);
   return 0;
@@ -912,7 +943,12 @@ function cmdCheckNames(argv) {
  * reads, applied to the tree in one pass (`git mv` and in-place edits); idempotent. `--check` writes nothing, lists
  * each rename it would make (`<file>: <kind>: <old> -> <new>`) and exits 1 when any is left. A rewrite that would change
  * a token's syntax class (an identifier in code made a non-identifier, a regex-escaped form, an emptied path segment) is
- * never made: it is listed as `hand`, in both modes, and does not count as a rename left.
+ * never made: it is listed as `hand`, in both modes, and does not count as a rename left. An old name that still matches
+ * as a token (a regex-escaped spelling too) in tools/ or tests/ after the rename is an `old-name`: refused (exit 1) in both
+ * modes unless its file is under the table's `keep` (omx-contract#12).
+ * PRE: `argv` names one tree, a directory, and a readable table (`--table`, else NAMING_TABLE); anything else is a Usage thrown.
+ * POST: returns 2 when the table has problems (nothing migrated), 1 when `--check` leaves a rename or a conflict stands,
+ * else 0; the per-kind count it prints sums to the renames (an assertion error otherwise).
  */
 function cmdMigrateNames(argv) {
   const args = [];
@@ -949,7 +985,8 @@ function cmdMigrateNames(argv) {
   const counts = new Map();
   for (const c of changes) counts.set(c.kind, (counts.get(c.kind) ?? 0) + 1);
   const tally = [...counts].map(([k, n]) => `${k} ${n}`).join(', ');
-  const conflicts = changes.filter((c) => c.kind === 'conflict');
+  assert.equal([...counts.values()].reduce((a, n) => a + n, 0), changes.length, 'migrate-names: the count per kind sums to the renames');
+  const conflicts = changes.filter((c) => c.kind === 'conflict' || c.kind === 'old-name');
   if (check) {
     for (const c of changes) console.error(`${c.file}: ${c.kind}: ${c.detail}`);
     if (changes.length) { console.error(`omx-contract migrate-names --check: ${m.module}: ${changes.length} renames left (${tally})`); return 1; }
@@ -959,6 +996,47 @@ function cmdMigrateNames(argv) {
   for (const c of conflicts) console.error(`${c.file}: ${c.kind}: ${c.detail}`);
   console.log(`omx-contract migrate-names: ${m.module}: ${changes.length - conflicts.length} renames made${tally ? ` (${tally})` : ''}`);
   return conflicts.length ? 1 : 0;
+}
+
+/** The extensions restated-words reads: code (TS, JS, Vue, Python, C) and data (JSON). */
+const RESTATED_EXTS = /\.(ts|mts|cts|js|mjs|cjs|vue|py|c|h|json)$/;
+
+/**
+ * `restated-words <repo dir> --item <NAME>... [--contract-dir <dir>]`: every place the tree writes a domain's word
+ * list again (docs/restated-words.md), one `<file>:<line>: <rule>: <message>` line each; exit 1 when any. The words are
+ * read from the domain documents of `--contract-dir` (an installed contract directory, every `<d>/<d>.json` and nested
+ * domain in it), else this command's own contract.d. The files are the tree's tracked files (`git ls-files`) of the
+ * code and data extensions, less node_modules, vendor/ and tests (`*.test.*`, `*.spec.*`, and test/, tests/,
+ * __tests__/ and __fixtures__/ trees): a test holds a word list as its oracle and spells a word wrong to see it refused.
+ * PRE: `argv` is the command's arguments: one tree, a directory, and at least one `--item <NAME>`; anything else is a
+ * Usage thrown, and an item no domain document read holds throws, naming it.
+ * POST: returns 1 when any restatement was found, each printed as one `<file>:<line>: <rule>: <message>` line, else 0.
+ */
+function cmdRestatedWords(argv) {
+  const args = [];
+  const names = [];
+  for (let i = 1; i < argv.length; i++) {
+    if (argv[i] === '--item') names.push(argv[++i]);
+    else if (argv[i] === '--contract-dir') i++;
+    else args.push(argv[i]);
+  }
+  if (args.length !== 1) throw new Usage('restated-words takes one tree: <repo dir>');
+  if (!names.length || names.some((n) => !n)) throw new Usage('restated-words: name the items to guard, --item <NAME> each');
+  const root = resolve(args[0]);
+  if (!existsSync(root) || !statSync(root).isDirectory()) throw new Usage(`restated-words: ${args[0]} is not a directory`);
+  const dir = resolve(opt(argv, '--contract-dir') ?? fileURLToPath(new URL('../contract.d', import.meta.url)));
+  const docs = execFileSync('find', [dir, '-name', '*.json', '-not', '-name', 'MANIFEST.json', '-not', '-name', 'owned.json'], { encoding: 'utf8' }).split('\n').filter(Boolean).sort()
+    .map((f) => { try { return JSON.parse(readFileSync(f, 'utf8')); } catch { return null; } })
+    .filter((d) => d && typeof d.$id === 'string' && d.components);
+  const items = wordItems(docs, names);
+  const files = execFileSync('git', ['-C', root, 'ls-files', '-z'], { encoding: 'utf8', maxBuffer: 1 << 28 }).split('\0')
+    .filter((f) => RESTATED_EXTS.test(f) && !/(^|\/)(node_modules|vendor|test|tests|__tests__|__fixtures__)\//.test(f) && !/\.(test|spec)\.[a-z]+$/.test(f) && existsSync(join(root, f)));
+  const found = restatedFindingsOf(files.map((f) => join(root, f)), items, (f) => f.slice(root.length + 1));
+  assert.ok(found.every((p) => typeof p.file === 'string' && Number.isInteger(p.line) && p.line >= 1), 'restated-words: every finding names its file and line');
+  for (const p of found) console.error(`${p.file}:${p.line}: ${p.rule}: ${p.message}`);
+  if (found.length) { console.error(`omx-contract restated-words: ${found.length} restatements of ${names.join(', ')} in ${files.length} files`); return 1; }
+  console.log(`omx-contract restated-words: ${files.length} files write no word of ${names.join(', ')} again`);
+  return 0;
 }
 
 const USAGE = `usage: omx-contract validate [<input>] [--catalogs <dir>]
@@ -971,10 +1049,16 @@ const USAGE = `usage: omx-contract validate [<input>] [--catalogs <dir>]
        omx-contract units --check <path>...
        omx-contract check-names <repo dir> [--module <m>] [--installed <includedir>] [--table <modules.json>]
        omx-contract migrate-names [--check] <repo dir> [--module <m>] [--table <modules.json>]
+       omx-contract restated-words <repo dir> --item <NAME>... [--contract-dir <dir>]
   <input>: --data <dir> | --contract-dir <dir> | --installed, a contract directory with [--needs <package>@'>= x.y.z']... [--json]`;
 
+/**
+ * The command: `argv[0]` names the subcommand, the rest are its arguments.
+ * PRE: `argv` is an array of strings (a missing or unknown command is a usage error, exit 2, never a throw).
+ * POST: returns the exit status, 0 done, 1 a finding or a refusal (printed), 2 a usage error (printed with USAGE).
+ */
 export function main(argv) {
-  const cmds = { validate: cmdValidate, domain: cmdDomain, fmt: cmdFmt, render: cmdRender, semver: cmdSemver, links: cmdLinks, translate: cmdTranslate, units: cmdUnits, 'check-names': cmdCheckNames, 'migrate-names': cmdMigrateNames };
+  const cmds = { validate: cmdValidate, domain: cmdDomain, fmt: cmdFmt, render: cmdRender, semver: cmdSemver, links: cmdLinks, translate: cmdTranslate, units: cmdUnits, 'check-names': cmdCheckNames, 'migrate-names': cmdMigrateNames, 'restated-words': cmdRestatedWords };
   const fail = (e) => {
     if (e instanceof Usage) { console.error(`omx-contract: ${e.message}\n${USAGE}`); return 2; }
     if (e instanceof ContractRefusal) {
@@ -989,6 +1073,7 @@ export function main(argv) {
     const cmd = cmds[argv[0]];
     if (!cmd) throw new Usage(argv[0] ? `unknown command ${argv[0]}` : 'no command');
     const r = cmd(argv);
+    assert.ok(r instanceof Promise || r === 0 || r === 1 || r === 2, `omx-contract ${argv[0]}: the exit status ${r} is not 0, 1 or 2`);
     // translate answers later (a model call); every other command answers now, as before
     return r instanceof Promise ? r.catch(fail) : r;
   } catch (e) {

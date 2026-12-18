@@ -12,7 +12,8 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const INCLUDE = join(ROOT, 'include');
-const headers = readdirSync(INCLUDE).filter((f) => f.endsWith('.h')).sort();
+// every header sits under include/omx-contract/ (docs/naming.md, rule 1) and is included by that path
+const headers = readdirSync(join(INCLUDE, 'omx-contract')).filter((f) => f.endsWith('.h')).map((f) => `omx-contract/${f}`).sort();
 
 const compile = (names) => {
   const src = names.map((h) => `#include <${h}>\n`).join('');

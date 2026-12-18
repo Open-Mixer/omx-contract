@@ -80,7 +80,7 @@ stop: name it.
 Words, names, titles, lists and ranges are read once at start-up, never in a real-time path:
 
 ```c
-#include <omx_domain.h>
+#include <omx-contract/domain.h>
 
 omx_domain *d = omx_domain_open_or_exit("<domain>", "<floor>"); /* a daemon: refusal exits 78 */
 /* or: omx_domain_open("<domain>", "<floor>", &d, &err), refusing by err.code and err.message */

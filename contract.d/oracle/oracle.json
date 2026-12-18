@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openmixer.org/contract/oracle",
+  "x-omx-contract": "0.23",
+  "info": {
+    "title": "The oracle vocabulary: the signals a measured proof plays through what it proves",
+    "version": "0.1.0",
+    "x-owner": "omx-contract",
+    "x-stability": "experimental"
+  },
+  "components": {
+    "schemas": {
+      "ORACLE_TONE": {
+        "description": "The sine a hosted-plugin oracle proof plays through a plugin and measures at its output. Hertz.",
+        "x-since": "0.1.0",
+        "x-why": "The console wrote it as a literal; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).",
+        "x-kind": "sheet",
+        "x-file": "oracle.json",
+        "x-value": {
+          "hz": 1000
+        },
+        "x-docs": {
+          "hz": "The frequency of the proof tone, in hertz."
+        }
+      }
+    }
+  }
+}

@@ -62,7 +62,7 @@ not the one its path gives.
   catalog), and `args`, the ordered placeholder
   names it may use, each `{name}` in the sentence. The validator refuses a placeholder outside `args` (`code-text-arg`,
   `word-text-arg`); adding a sentence is MINOR, rewording it PATCH, removing it or changing `args` MAJOR. The renders
-  carry it where they carry the code or word: `omx_vocabulary.h`, `<stem>_vocabulary.h` and an owner header's codes
+  carry it where they carry the code or word: `omx-contract/vocabulary.h`, `<stem>_vocabulary.h` and an owner header's codes
   section as `<MACRO>_TEXT_EN`, `<MACRO>_ARGS_COUNT` and `<MACRO>_ARGS_INIT`, `omx-contract.json` and the ts render as
   the entry's `text` and `args`, and `omx-vocabulary.schema.json` as `x-omx-texts`, keyed by the code or word. The schema
   declares the sentence once, `$defs/sentence` and `$defs/sentenceArgs`. Schema 3.12.0.
@@ -149,7 +149,7 @@ plugin-db's for LV2 (`tools/lv2_inventory.py`, `tests/lv2_coverage_test.py`; V27
 ## The renders
 
 The whole read renders the vocabulary generically, by kind, for the items of every file that carries no `render`
-word of its own (docs/render.md): `omx_vocabulary.h`, a string define per code (`OMX_` and the code in
+word of its own (docs/render.md): `omx-contract/vocabulary.h`, a string define per code (`OMX_` and the code in
 upper snake case) and per word (`OMX_<ITEM>_<NAME>`) with each words item's `_COUNT` and `_INIT`;
 `omx-vocabulary.schema.json`, a JSON Schema fragment with one `$defs.<ITEM>.enum` per codes and words item, for a
 schema that references the words instead of repeating them; and the ts module's `<ITEM>_WORDS`, each words item's

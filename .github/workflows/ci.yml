@@ -154,7 +154,7 @@ jobs:
           node bin/omx-contract.mjs fmt --check --contract-dir "$vdir"
           node bin/omx-contract.mjs render --target c --package verbs-fixture --contract-dir "$vdir" --out test/golden/verbs/c --check
           node bin/omx-contract.mjs render --target c --contract-dir "$vdir" --out "$RUNNER_TEMP/verbs-c"
-          cmp "$RUNNER_TEMP/verbs-c/omx_host_verbs.h" test/golden/verbs/omx_host_verbs.h
+          cmp "$RUNNER_TEMP/verbs-c/omx-contract/host_verbs.h" test/golden/verbs/omx-contract/host_verbs.h
       - id: handback-installed-cli
         name: The installed omx-contract command, with its vendored dependencies only, reads the installed directory
         run: |
@@ -397,3 +397,12 @@ jobs:
           set -eu
           apt-get install -y --no-install-recommends gcc libc6-dev binutils pkgconf ./debs/libomx-contract-domain0_*_"$(dpkg --print-architecture)".deb ./debs/libomx-contract-domain-dev_*_"$(dpkg --print-architecture)".deb
           sh tools/c-loader-check.sh
+
+  # every site that writes the version, listed once in version-sites.txt (the list ops devel-bump.py raises)
+  version-sites:
+    name: the version agrees everywhere it is written
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Open-Mixer/.github/.github/actions/version-sites@openmixer-v1

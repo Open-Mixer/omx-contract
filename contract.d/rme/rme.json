@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openmixer.org/contract/rme",
+  "x-omx-contract": "0.23",
+  "info": {
+    "title": "The RME vocabulary: the values of an RME card's mixer controls as its kernel driver states them",
+    "version": "0.1.0",
+    "x-owner": "omx-contract",
+    "x-stability": "experimental"
+  },
+  "components": {
+    "schemas": {
+      "RME_TOTALMIX": {
+        "description": "The linear scale of a TotalMix crosspoint and Main-Out control as the kernel driver reads it: 0 is -inf, `unity` is 0 dB and `max` is the ceiling, +6 dB (a doubling of unity); raw = round(unity * 10^(dB/20)), clamped to max. Raw control values.",
+        "x-since": "0.1.0",
+        "x-why": "The console wrote these as literals; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04). The domain's owner is metadata: it moves to the RME control package with no path or reference changing.",
+        "x-kind": "sheet",
+        "x-file": "rme.json",
+        "x-value": {
+          "unity": 32768,
+          "max": 65536
+        },
+        "x-docs": {
+          "unity": "The raw value of 0 dB.",
+          "max": "The raw ceiling, +6 dB: a gain above it is clamped to it."
+        }
+      }
+    }
+  }
+}

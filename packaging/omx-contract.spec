@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 Name: omx-contract
-Version: 0.28.0
+Version: 0.29.3
 Release: %{?omx_build}%{!?omx_build:1}%{?dist}
 # the command carries ajv and its dependencies (vendor/): MIT, and BSD-3-Clause for fast-uri
 License: GPL-3.0-or-later AND MIT AND BSD-3-Clause
@@ -180,7 +180,7 @@ Provides: %{name}-static = %{version}-%{release}
 
 %description devel
 Everything you need to build against omx-contract: the C render of
-omx-contract under include (the limits header), omx-contract.pc
+omx-contract under include/omx-contract/ (the numbers header), omx-contract.pc
 (version, datadir, contractdir) and install-contract-dir.sh, which an owner's
 build installs its definitions with. The data it builds against is
 omx-contract-data, which it requires. A consumer names it with no version: it
@@ -214,8 +214,8 @@ Requires: pkgconfig(jansson)
 Requires: /usr/bin/pkg-config
 
 %description -n libomx-contract-domain-devel
-Everything to build a program on libomx-contract-domain: omx_domain.h,
-omx_contract_codes.h (the CONTRACT_CODES values the functions
+Everything to build a program on libomx-contract-domain: omx-contract/domain.h,
+omx-contract/codes.h (the CONTRACT_CODES values the functions
 return), omx-contract-domain.pc, the list of the library's exports
 (share/omx-contract/abi/libomx-contract-domain.abi) and the omx-domain
 command, which opens a domain and prints a word or a range. A consumer requires
@@ -292,9 +292,10 @@ the library at a floor, the lowest release whose functions it calls.
 %files devel
 %license LICENSE
 %doc README.md
-%{_includedir}/omx_*.h
-%exclude %{_includedir}/omx_domain.h
-%exclude %{_includedir}/omx_contract_codes.h
+%dir %{_includedir}/omx-contract
+%{_includedir}/omx-contract/*.h
+%exclude %{_includedir}/omx-contract/domain.h
+%exclude %{_includedir}/omx-contract/codes.h
 %{_datadir}/omx-contract/install-contract-dir.sh
 %{_datadir}/omx-contract/recipes/
 %{_datadir}/pkgconfig/omx-contract.pc
@@ -308,13 +309,36 @@ the library at a floor, the lowest release whose functions it calls.
 %license LICENSE
 %{_libdir}/libomx-contract-domain.so
 %{_libdir}/pkgconfig/omx-contract-domain.pc
-%{_includedir}/omx_domain.h
-%{_includedir}/omx_contract_codes.h
+%dir %{_includedir}/omx-contract
+%{_includedir}/omx-contract/domain.h
+%{_includedir}/omx-contract/codes.h
 %{_datadir}/omx-contract/abi/
 %{_bindir}/omx-domain
 %{_mandir}/man1/omx-domain.1*
 
 %changelog
+* Fri Dec 18 2026 Pau Aliagas <linuxnow@gmail.com> - 0.29.3-1
+- Release of the wave merged on devel.
+
+* Tue Dec 15 2026 Pau Aliagas <linuxnow@gmail.com> - 0.29.2-1
+- a release raise no longer moves the schema's version, which states the
+  release that last changed the vocabulary (omx-contract#346)
+
+* Tue Dec 15 2026 Pau Aliagas <linuxnow@gmail.com> - 0.29.1-1
+- the contract ratchet keys a C name no header declares (every program's
+  main, a non-static function) by file and name, so each is judged against
+  its own body (omx-contract#16); the py and ts arms already did
+
+* Mon Dec 14 2026 Pau Aliagas <linuxnow@gmail.com> - 0.29.0-1
+- the headers install under include/omx-contract/ like every module's
+  (docs/naming.md rule 1, no exception): <omx-contract/numbers.h> (was
+  omx_contract.h), codes.h, domain.h, check.h, vocabulary.h, json_write.h,
+  resource_hints.h and travel_shape.h, each guarded by its path; an
+  incompatible change
+- migrate-names moves a consumer from the root names and the omxcontract/
+  spellings straight to the new paths; check-names refuses a header at the
+  include root and the table's base key
+
 * Mon Dec 14 2026 Pau Aliagas <linuxnow@gmail.com> - 0.28.0-1
 - the naming standard (docs/naming.md): the headers install into the include
   root, out of omxcontract/; the loader's library is libomx-contract-domain
@@ -323,6 +347,11 @@ the library at a floor, the lowest release whose functions it calls.
 - the renderers write an owner's headers under <owner>/ without its words,
   each guarded by its path; the renderHeader guard word is gone from the
   schema, an incompatible change
+- the meter domain: contract.d/meter/meter.json holds METER_KINDS and
+  METER_MEASUREMENTS, the one meter word list; measurements gain rms, vu
+  and ppm; the schema's descriptorMeter enums render from it
+- omx-contract restated-words: a domain's word list written again in a
+  consumer tree is refused by file and line
 
 * Mon Dec 07 2026 Pau Aliagas <linuxnow@gmail.com> - 0.27.0-1
 - the law domain: contract.d/law/law.json holds LAW_KINDS, the closed law

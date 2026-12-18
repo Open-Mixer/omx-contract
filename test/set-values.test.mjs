@@ -40,10 +40,10 @@ const cc = (process.env.CC ?? 'cc').split(' ');
 test('c: the lookup returns an id\'s value, or 0 for an id that carries none', { skip: spawnSync(cc[0], [...cc.slice(1), '--version']).status !== 0 && 'no cc' }, () => {
   const h = renderC(planted())[0].text;
   const dir = scratchDir('omx-set-values-');
-  mkdirSync(join(dir, 'omxcontract'));
-  writeFileSync(join(dir, 'omx_contract.h'), h);
+  mkdirSync(join(dir, 'omx-contract'));
+  writeFileSync(join(dir, 'omx-contract/numbers.h'), h);
   writeFileSync(join(dir, 'main.c'), [
-    '#include <omx_contract.h>',
+    '#include <omx-contract/numbers.h>',
     'int main(void) {',
     '  float v = -1.0f;',
     '  if (omx_swell_kinds_value(OMX_SWELL_KINDS_SOFT, &v) != 0 || v != -1.0f) return 1;',

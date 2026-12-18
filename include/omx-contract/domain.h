@@ -18,8 +18,8 @@
  * Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
  */
 
-#ifndef OMX_DOMAIN_H
-#define OMX_DOMAIN_H
+#ifndef OMX_CONTRACT_DOMAIN_H
+#define OMX_CONTRACT_DOMAIN_H
 
 /** @file
  * @brief The C loader of a contract domain: data is read at run time by functions (docs/runtime-data.md).
@@ -39,12 +39,12 @@
  * or false) in a unit (`x-unit`). A word whose `x-text` names `{placeholders}` lists them as `x-args`, each once; a
  * document whose `x-args` disagree is refused. A translation is the catalog entry keyed `<ITEM>.<word>`.
  *
- * Every function returns 0, or the value of a code of CONTRACT_CODES (`OMX_CONTRACT_CODE_*`, omx_contract_codes.h) that
+ * Every function returns 0, or the value of a code of CONTRACT_CODES (`OMX_CONTRACT_CODE_*`, omx-contract/codes.h) that
  * a program compares; omx_domain_code() gives the string of a value, for a message. A refused call returns no default value: its outputs are left as
  * they were.
  */
 
-#include <omx_contract_codes.h>
+#include <omx-contract/codes.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -254,4 +254,4 @@ const char *omx_domain_text(const omx_domain *d, const char *key, const char *la
 }
 #endif
 
-#endif /* OMX_DOMAIN_H */
+#endif /* OMX_CONTRACT_DOMAIN_H */

@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openmixer.org/contract/engine",
+  "x-omx-contract": "0.23",
+  "info": {
+    "title": "The engine vocabulary: the limits and cadences of the console's native audio engine",
+    "version": "0.1.0",
+    "x-owner": "omx-contract",
+    "x-stability": "experimental"
+  },
+  "components": {
+    "schemas": {
+      "ENGINE_ALSA_CTL": {
+        "description": "What the engine's ALSA control door accepts: the highest card index it opens (the kernel numbers at most 256 cards, SNDRV_CARDS with the extended range). A card index.",
+        "x-since": "0.1.0",
+        "x-why": "The console's engine wrote these as literals; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).",
+        "x-kind": "sheet",
+        "x-file": "engine.json",
+        "x-value": {
+          "cardMax": 255
+        },
+        "x-docs": {
+          "cardMax": "The highest card index the door opens; a higher one is refused."
+        }
+      },
+      "ENGINE_HOSTING": {
+        "description": "The engine's plugin-hosting table sizes: how many LV2 features a host hands an adapter, how many racked instances a status detail names (the rest are counted), and how many meters one racked plugin's row carries. Counts; each sizes a C array.",
+        "x-since": "0.1.0",
+        "x-why": "The console's engine wrote these as literals; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).",
+        "x-kind": "sheet",
+        "x-file": "engine.json",
+        "x-value": {
+          "featuresMax": 32,
+          "rackedNamedMax": 32,
+          "clapMetersMax": 16
+        },
+        "x-docs": {
+          "featuresMax": "The LV2 features one configure hands the adapter; a longer list is refused.",
+          "rackedNamedMax": "The racked instances a status detail names; the rest are counted, not named.",
+          "clapMetersMax": "The meters one racked plugin's row carries."
+        }
+      },
+      "ENGINE_MAIN_METER": {
+        "description": "The MAIN meter's publishing cadence: how many readings a second of audio publishes. Hertz.",
+        "x-since": "0.1.0",
+        "x-why": "The console's engine wrote these as literals; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).",
+        "x-kind": "sheet",
+        "x-file": "engine.json",
+        "x-value": {
+          "publishHz": 10
+        },
+        "x-docs": {
+          "publishHz": "Readings published per second of audio."
+        }
+      },
+      "ENGINE_WAV_READ": {
+        "description": "What the engine's WAV and RF64 reader accepts in a file's format chunk: the channel count and the sample rate travels. Channels and hertz.",
+        "x-since": "0.1.0",
+        "x-why": "The console's engine wrote these as literals; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).",
+        "x-kind": "sheet",
+        "x-file": "engine.json",
+        "x-value": {
+          "channelsMin": 1,
+          "channelsMax": 64,
+          "rateMin": 1,
+          "rateMax": 768000
+        },
+        "x-docs": {
+          "channelsMin": "The fewest channels a file the reader opens holds.",
+          "channelsMax": "The most channels a file the reader opens holds.",
+          "rateMin": "The lowest sample rate a file the reader opens states.",
+          "rateMax": "The highest sample rate a file the reader opens states."
+        }
+      }
+    }
+  }
+}

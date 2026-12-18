@@ -109,7 +109,7 @@ test('refused by name: a from naming an item of xa that is no words item (the sc
   const r = render(contractDir({ xa: xa(), xb: doc }));
   assert.notEqual(r.status, 0);
   assert.match(r.stderr, /contract\.ref\.unresolved/);
-  assert.match(r.stderr, /XA_SIZE.*scalar.*no words item/);
+  assert.match(r.stderr, /XA_SIZE.*scalar.*no words/);
 });
 
 test('refused by name: a from naming an item xa does not have', () => {

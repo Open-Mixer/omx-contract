@@ -1,6 +1,8 @@
 # The naming standard
 
-Status: RULED by the owner 2026-11-28 ("I want a standard way to be decided; omx-contract is the base of all").
+Status: RULED by the owner 2026-11-28 ("I want a standard way to be decided; omx-contract is the base of all"), refined
+2026-12-12; rule 1's one exception removed 2026-12-14 ("the rule without exceptions": omx-contract's headers sit under
+`include/omx-contract/` like every module's, below).
 The table is `naming/modules.json`; `omx-contract check-names <repo dir>` holds a tree to it, and
 `omx-contract migrate-names [--check] <repo dir>` applies its renames (below, "Migrating").
 
@@ -9,7 +11,7 @@ package. The names it installs follow from that one name, so a consumer never ha
 
 | Module | Repository | Include directory | pkg-config | Contract directories |
 |---|---|---|---|---|
-| omx-contract (the base) | omx-contract | none: the include root | omx-contract, omx-contract-domain | omx-contract, contract, param |
+| omx-contract (the base) | omx-contract | omx-contract/ | omx-contract, omx-contract-domain | omx-contract, contract, param |
 | omx-dsp | omx-dsp | omx-dsp/ | omx-dsp, omx-dsp-contracts, omx-dsp-tsan | omx-dsp |
 | omx-clap | omx-clap | omx-clap/ | omx-clap, omx-clap-lv2 | omx-clap, clap, hosting, omx-clap-scale, omx-param-contract, scan |
 | omx-panel | omx-panel | omx-panel/ | omx-panel-render, omx-panel-ui, omx-panel-window, omx-panel-db | panel, gestures |
@@ -27,20 +29,21 @@ package. The names it installs follow from that one name, so a consumer never ha
 
 ## The rules
 
-1. **Headers.** The base, omx-contract, installs its headers straight into the include root: `<omx_contract.h>`,
-   `<omx_domain.h>`, `<omx_vocabulary.h>`, `<omx_contract_codes.h>`. Only the base installs unprefixed. Every other
-   module installs its headers only under `include/<module>/`, a directory no other package installs into, and every
-   `#include` spells that directory: `<omx-dsp/biquad.h>`, never `"biquad.h"` from another tree. In the source tree
+1. **Headers.** Every module installs its headers only under `include/<module>/`, a directory no other package
+   installs into, and every `#include` spells that directory: `<omx-dsp/biquad.h>`, never `"biquad.h"` from another
+   tree. There is no exception: the base, omx-contract, installs `<omx-contract/numbers.h>`, `<omx-contract/domain.h>`,
+   `<omx-contract/vocabulary.h>`, `<omx-contract/codes.h>` like any module (owner 2026-12-14), so one name is its
+   include directory, its pkg-config name and its package. No module installs into the include root. In the source tree
    the installed headers sit the same way, under an `include/<module>/` (a subproject may hold its own,
    `store/include/omx-panel/`).
 2. **No repeated word.** No word of a header's include path appears twice. The directory already says whose the file
    is, so the file name says only what it holds: omx-dsp's PRE/POST laws are `<omx-dsp/laws.h>`, never
    `<omx-dsp/omx_dsp_laws.h>` or `<omx-dsp/omx_contract.h>`. A plural and its singular are one word
    (`<omx-plugins/plugin_param.h>` repeats), and a word spelling two of the path's words run together repeats them
-   (`<omx-dsp/omxdsp.h>`). For the base's root names the rule is the same within the one file name
-   (`omx_contract_codes.h` is fine).
+   (`<omx-dsp/omxdsp.h>`). The base is held the same way: `<omx-contract/codes.h>`, never
+   `<omx-contract/omx_contract_codes.h>`.
 3. **Include guards.** The guard is the include path, uppercased, every character that is not a letter or a digit an
-   underscore: `<omx_contract.h>` is `OMX_CONTRACT_H`, `<omx-dsp/laws.h>` is `OMX_DSP_LAWS_H`,
+   underscore: `<omx-contract/numbers.h>` is `OMX_CONTRACT_NUMBERS_H`, `<omx-dsp/laws.h>` is `OMX_DSP_LAWS_H`,
    `<plugin-hostd-protocol/verbs.h>` is `PLUGIN_HOSTD_PROTOCOL_VERBS_H`. A generated header gets it from
    omx-contract's renderers, which derive it from the path they write; no data file names a guard. `#pragma once` is
    not a guard of this standard. Two modules can no longer collide on a guard: before the standard omx-dsp's
@@ -142,10 +145,10 @@ on GitHub (the owner's rename); every reference inside the trees already says th
 
 The renames are data too, in the same table: each module's `migrate` row names its header moves (`from` -> `to`,
 the include path `is` and any older spelling `was` a consumer used), its pc files (`was` -> `is`), a directory renamed
-whole (`dirs`; `omxcontract` becomes the include root, its whole-directory `%files` line the glob `omx_*.h`), other
+whole (`dirs`; `omxcontract` becomes `omx-contract`, never the include root, which `migrate-names` refuses), other
 files, and words (a repository, an npm package, a command; a `stem` renames the names it starts too:
 `omx-panel-store-devel`, `libomx-panel-store0`). The renamed packages are the `renames` above. `keep` names the files
-no migration edits: history and the standard's own record of the old names. `migrate-names` derives the rest from the
+no migration edits: history, the standard's own record of the old names, and a file whose job is to spell one (omx-dsp's rt-gate ABI table and its sabotage name the C ABI `omxdsp`, its `omxdsp_` symbols, which no rename touches; omx-panel's typed-floor sabotage spells `omx-panel-store`). After the rename, `migrate-names` refuses (`old-name`, exit 1, in both modes) while an old include guard, pkg-config name, library or directory still matches as a token, a regex-escaped spelling (`OMXDSP\_FASTMATH\_H`) included, in `tools/`, `test/` or `tests/`: a sed or grep pattern is not a rewrite it can make. A file under `keep` is the listed intended reference (omx-contract#12). `migrate-names` derives the rest from the
 rules: every installed header's guard from its path (rule 3), Cflags at the include root (rule 1), the upgrade path of
 each renamed package (rule 6), a whole old directory in a packaging line as the headers it held, and the source package
 name in debian/changelog's entries.
@@ -181,9 +184,7 @@ it renames what it spells of the others.
 
 A rewrite never changes a token's syntax class. In code (C, JavaScript, TypeScript, Python) a bare identifier is never
 made a name that is not one (an object key `omxdsp` stays: the string `'omxdsp'` beside it is renamed); a regex-escaped
-form (`omxcontract\/`) is never edited; and a directory renamed to the include root is dropped only where a path is left
-(`include/omxcontract/x.h`, `-I$(INCLUDEDIR)/omxcontract`), never where it stands alone (`(omxcontract/, ...)`). Each
-is listed as `hand`, by `--check` and by a run alike, and is no rename left. A quoted include the tree holds no file of
+form (`omxcontract\/`) is never edited. Each is listed as `hand`, by `--check` and by a run alike, and is no rename left. A quoted include the tree holds no file of
 is found on the include path, so it is renamed as an angle include is; a whole include directory in a packaging line
 stays whole when every header it held stays under it; a path segment (`../libdiginet`) is never a pkg-config name, and
 a shell list named for pc files (`for pc in ...`) is one. A subpackage renamed to the spec's Name (`omx-clap-libs` ->
@@ -218,6 +219,40 @@ omx-contract, generated guards in omx-plugins, reworded prose) and names the han
 | plugin-qualify | 188 | 18 | 34 | 87 | 7 | 0 | 42 | 21 |
 | plugin-hostd-full | 11 | 0 | 0 | 9 | 0 | 0 | 2 | 4 |
 | openmixer | 1077 | 0 | 593 | 307 | 173 | 0 | 4 | 105 |
+
+## The rule without exceptions (owner 2026-12-14, omx-contract 0.29.0)
+
+Until 0.28.0 rule 1 had one exception: the base installed its headers straight into the include root. The owner
+removed it: omx-contract's headers sit under `include/omx-contract/`, in the source tree and installed, and every
+`#include` spells that directory. Rule 2 drops the words the directory already says:
+
+| 0.28.0 (and `omxcontract/` before the standard) | 0.29.0 |
+|---|---|
+| `<omx_contract.h>` | `<omx-contract/numbers.h>` |
+| `<omx_contract_codes.h>` | `<omx-contract/codes.h>` |
+| `<omx_domain.h>` | `<omx-contract/domain.h>` |
+| `<omx_check.h>` | `<omx-contract/check.h>` |
+| `<omx_vocabulary.h>` | `<omx-contract/vocabulary.h>` |
+| `<omx_json_write.h>` | `<omx-contract/json_write.h>` |
+| `<omx_resource_hints.h>` | `<omx-contract/resource_hints.h>` |
+| `<omx_travel_shape.h>` | `<omx-contract/travel_shape.h>` |
+| `<omx_host_verbs.h>` (a whole read's verbs render) | `<omx-contract/host_verbs.h>` |
+
+`omx_contract.h` was never an umbrella (it includes none of the others): it holds the numbers of the contract, every
+declared limit, scalar, list and set and the declared rates, so it is named for what it holds, as omx-dsp's
+`omx_contract.h` became `<omx-dsp/laws.h>` and libmackie's `mackie.h` `<mackie/protocol.h>`. `numbers` rather than
+`limits`: a consumer that still passes `-I<includedir>/omx-contract` would find a `limits.h` there before the C
+library's `<limits.h>`. Each guard is the path (rule 3), `OMX_CONTRACT_NUMBERS_H` and so on, written by the renderers
+for the generated headers.
+
+The table's `base` key is gone with the exception, and `check-names` refuses it (`naming.table`): no module installs
+into the include root, so no key can buy that. omx-contract stays the base of the modules in the other sense, the one
+every other builds on (it lands first in a wave, below); that needs no key. `migrate-names` refuses a header row that
+installs at the root and a `dirs` row whose new name is the root. The omx-contract `migrate` rows move a consumer
+straight from both old forms, the root names 0.28.0 shipped and the `omxcontract/` spellings, to the new paths
+(`omx-contract migrate-names <consumer tree>`); the old `omxcontract/` directory becomes `omx-contract/` as a whole.
+The packaging follows: the -devel `%files` glob is `%{_includedir}/omx-contract/*.h` (with the directory), the Debian
+`.install` lines `usr/include/omx-contract/<file>.h`, and the pc files keep `Cflags: -I${includedir}`.
 
 ## Landing (one devel wave, inside out)
 

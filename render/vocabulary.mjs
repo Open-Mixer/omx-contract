@@ -3,7 +3,7 @@
 /**
  * The vocabulary's generic renders (docs/data-layout.md), by kind and never by item: every `codes` and `words` item
  * whose file carries no `render` word of its own (an owner's file renders its items itself, docs/render.md).
- * `omx_vocabulary.h` for C, `omx-vocabulary.schema.json` (a JSON Schema fragment, one `$defs` enum per
+ * `omx-contract/vocabulary.h` for C, `omx-vocabulary.schema.json` (a JSON Schema fragment, one `$defs` enum per
  * item) for a schema that references the words, and `<ITEM>_WORDS` in the ts module. `render --package` spells one
  * package's vocabulary the same way, by kind (docs/render.md).
  */
@@ -30,7 +30,7 @@ export const respMacro = (code) => `${codeMacro(code)}_RESP`;
 /**
  * The X-macro names a released sheet header defines, which a words item never takes: omx_param_units.h's
  * OMX_PARAM_UNITS(X) (3.20.2). A fixed list, not read from the renders present, because the sheet and its header move
- * to another package and `omx_vocabulary.h` installs beside that header all the same (omx-contract#151).
+ * to another package and `omx-contract/vocabulary.h` installs beside that header all the same (omx-contract#151).
  */
 const RELEASED_SHEET_TABLES = new Set(['OMX_PARAM_UNITS']);
 
@@ -42,9 +42,16 @@ export const wordsOf = (r) => Object.values(r.value).map((w) => w.word);
 
 /**
  * The stem of a package's vocabulary files (docs/render.md): `omx` for omx-contract, whose vocabulary is the
- * contract's own (omx_vocabulary.h), and the package's name for any other, so two packages' headers include together.
+ * contract's own (<omx-contract/vocabulary.h>), and the package's name for any other, so two packages' headers include together.
+ * PRE: `pkg` is a package name (a non-empty string); anything else is a TypeError thrown.
+ * POST: a non-empty string, `omx` or `pkg` itself.
  */
-export const vocabularyStem = (pkg) => (pkg === 'omx-contract' ? 'omx' : pkg);
+export const vocabularyStem = (pkg) => {
+  if (typeof pkg !== 'string' || !pkg) throw new TypeError(`vocabularyStem: ${JSON.stringify(pkg)} is no package name`);
+  const stem = pkg === 'omx-contract' ? 'omx' : pkg;
+  if (!stem) throw new Error('vocabularyStem: the stem is a non-empty string');
+  return stem;
+};
 
 /**
  * The C header of the vocabulary, or undefined when there is none: of the whole read, or with `pkg` of that package's
@@ -84,7 +91,7 @@ export function renderVocabularyHeader(resolved, pkg) {
     }
     return lines.join('\n');
   });
-  return `// SPDX-License-Identifier: GPL-3.0-or-later
+  const text = `// SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 #ifndef ${guard}
 #define ${guard}
@@ -104,14 +111,21 @@ ${blocks.join('\n\n')}
 
 #endif /* ${guard} */
 `;
+  if (!text.includes(`#ifndef ${guard}\n#define ${guard}\n`)) throw new Error(`renderVocabularyHeader: the header is not guarded by ${guard}`);
+  return text;
 }
 
 /**
- * The include path of a vocabulary header (docs/naming.md): the base's `omx_vocabulary.h`, a package's `<package>/vocabulary.h`.
+ * The include path of a vocabulary header (docs/naming.md): a package's `<package>/vocabulary.h`, omx-contract's
+ * `omx-contract/vocabulary.h` (its stem, omx, is a word omx-contract/ already says).
  * PRE: none.
  * POST: an include path check-names accepts for the package.
  */
-export const vocabularyHeader = (pkg) => headerPath(pkg ?? BASE_MODULE, [vocabularyStem(pkg ?? BASE_MODULE), 'vocabulary']);
+export const vocabularyHeader = (pkg) => {
+  const path = headerPath(pkg ?? BASE_MODULE, [vocabularyStem(pkg ?? BASE_MODULE), 'vocabulary']);
+  if (!path.endsWith('.h')) throw new Error(`vocabularyHeader: ${path} is not a header path`);
+  return path;
+};
 
 /**
  * The c file of one package's vocabulary (`render --package`), `[{ path, text }]`, empty when it has none.
@@ -120,7 +134,9 @@ export const vocabularyHeader = (pkg) => headerPath(pkg ?? BASE_MODULE, [vocabul
  */
 export function packageVocabularyC(resolved, pkg) {
   const text = renderVocabularyHeader(resolved, pkg);
-  return text === undefined ? [] : [{ path: vocabularyHeader(pkg), text }];
+  const files = text === undefined ? [] : [{ path: vocabularyHeader(pkg), text }];
+  if (files.length > 1 || files.some((f) => f.path !== vocabularyHeader(pkg))) throw new Error('packageVocabularyC: at most one file, at vocabularyHeader(pkg)');
+  return files;
 }
 
 /** The JSON Schema fragment of the vocabulary, or undefined when there is none; its $id names the schema's major, never a package's. */

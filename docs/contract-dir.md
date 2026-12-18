@@ -121,8 +121,8 @@ OpenAPI 3.1 document is (which is JSON Schema 2020-12, the format of our shapes,
     impl, a differing from), and `render --target md` prints them. A malformed `x-source` is refused by the schema
     and by the read (`contract.file.invalid`, naming the item). The runtime readers (the C loader, `openDomainAt`) do
     not read it: an item carrying one opens as before (test/fixtures/conformance, `item-source`).
-  - Not covered: a sheet or a scalar is not in the installed read (it is rebuilt by `render --with-domain` and read at
-    run time), so its `x-source` reaches `links` through `--with-domain` only. A per-word source has no domain form,
+  - A range, and a sheet or a scalar with an `x-file`, are in every read as their data form (docs/render.md), so their
+    `x-source` reaches `links` as a classic item's does; one with no `x-file` reaches it through `--with-domain` only. A per-word source has no domain form,
     as it has no classic one.
   - The move, as proved on omx-clap's HOSTING_*_CODES (19 items, omx-clap#136 at 0ab8db1, fedora:45): the items
     leave data/ and the domain is their source; each item keeps its `x-file` and the codes header's block of the old
@@ -189,12 +189,13 @@ OpenAPI 3.1 document is (which is JSON Schema 2020-12, the format of our shapes,
     `x-source` and `x-file`, `x-unit` (a string, `""` for none) and `x-value` (a number, or true or false); every
     reader refuses another `x-value` and a missing `x-unit` by item. A scalar whose data value is a reference or a
     derivation has no domain form yet. The runtime readers serve it (`omx_domain_scalar()` in C, `Domain.scalar()` in
-    TypeScript, [runtime-data.md](runtime-data.md)); with an `x-file`, `render --with-domain` also rebuilds it.
+    TypeScript, [runtime-data.md](runtime-data.md)); every render carries it (docs/render.md), and with an `x-file`,
+    `render --with-domain` also rebuilds it into its owner's package.
   - An item with no `x-file` is read at run time only: `render --with-domain` does not rebuild it and does not refuse
     it, so one domain may hold items rebuilt into data files and items that only the loaders read.
   - What the runtime readers (the C loader and `openDomainAt`, held to each other by test/fixtures/conformance) serve:
-    words items (any `x-kind` of a words item, a terms item, its words the term keys, and a map item, its words the source keys), range items and scalar items. A sheet is not served: it is rebuilt at
-    build time and read nowhere else. Both readers refuse a word whose `x-args` disagree with its `x-text`, as the
+    words items (any `x-kind` of a words item, a terms item, its words the term keys, and a map item, its words the source keys), range items and scalar items. A sheet is not served by them: every render
+    carries one with an `x-file` instead (docs/render.md). Both readers refuse a word whose `x-args` disagree with its `x-text`, as the
     build does.
 - A domain's translations travel with it: `<contractdir>/<domain>/catalogs/<lang>.json`, the classic catalog of the owner
   (docs/data-layout.md, "Catalogs") whose `owner` is the domain's `info.x-owner`. `validate` reads them with the domain, a
@@ -484,7 +485,7 @@ and installing it; omx-contract changes for none of it.
 this way (track_info, remote_pages, param_info, chain) with the refusals they answer.
 
 A verb has one owner: one word declared twice, by one package or two, is refused. The renders carry every verb of the
-read: the C render writes `omx_host_verbs.h` (and `render --package` the package's own,
+read: the C render writes `omx-contract/host_verbs.h` (and `render --package` the package's own,
 `<package>/host_verbs.h`, docs/render.md) with `OMX_VERB_<VERB>` (the word), `OMX_VERB_<VERB>_FMT` (the format),
 `OMX_VERB_<VERB>_REPLY`, `OMX_VERB_<VERB>_CODES_INIT` (the refusals' `resp`, in order) and the table
 `<stem>_host_verbs()`, with `<stem>_host_verb_find()` and `<stem>_host_verb_level()`, which a host reads at run time; the ts
@@ -570,8 +571,8 @@ Each refusal is a code of `CONTRACT_CODES` (the `contract` domain, `contract.d/c
 `--json`; the command exits 1. Exit 2 is usage or environment, never a pass. The domain is
 the reader's own table and is read raw by the tool (`src/lib/codes.mts`: the reader cannot need itself to read its
 codes). A word's `x-name` is its key, its `const` the code and its place from 0 the code's value minus one
-(`omx_contract_codes.h`, rendered from it). It is installed in the directory as any domain is, and no whole-read render
-(`omx_vocabulary.h`, the json, ts, py and lv2 renders) carries it, from the installed tree or from `data/`: it is no declaration.
+(`omx-contract/codes.h`, rendered from it). It is installed in the directory as any domain is, and no whole-read render
+(`omx-contract/vocabulary.h`, the json, ts, py and lv2 renders) carries it, from the installed tree or from `data/`: it is no declaration.
 
 | Code | When |
 |---|---|

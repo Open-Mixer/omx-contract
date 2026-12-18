@@ -4,7 +4,7 @@
 #
 # c-loader-check.sh — the installed C loader packages (libomx-contract-domain and its development package; deb libomx-contract-domain0 and
 # libomx-contract-domain-dev), checked from outside the checkout with nothing but what they installed: omx-contract-domain.pc resolves,
-# a program written against omx_domain.h and omx_contract_codes.h builds and links with it, the installed library exports
+# a program written against omx-contract/domain.h and omx-contract/codes.h builds and links with it, the installed library exports
 # exactly the ABI list the development package ships, and a missing domain is refused with the code and exit status 78.
 # Needs a C compiler and pkg-config. Exit 0 all hold, 1 a failure, 2 a missing tool.
 set -eu
@@ -17,7 +17,7 @@ pkg-config --exists omx-contract-domain || { echo "c-loader-check: omx-contract-
 abi=$(pkg-config --variable=abifile omx-contract-domain)
 [ -f "$abi" ] || { echo "c-loader-check: no ABI list at $abi" >&2; exit 1; }
 cat > consumer.c <<'C'
-#include <omx_domain.h>
+#include <omx-contract/domain.h>
 #include <stdio.h>
 int main(void) {
   omx_domain *d = NULL;

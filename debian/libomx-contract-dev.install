@@ -1,10 +1,10 @@
-# the headers that need no compiler; omx_domain.h and omx_contract_codes.h are libomx-contract-domain-dev's
-usr/include/omx_check.h
-usr/include/omx_contract.h
-usr/include/omx_json_write.h
-usr/include/omx_resource_hints.h
-usr/include/omx_travel_shape.h
-usr/include/omx_vocabulary.h
+# the headers that need no compiler; omx-contract/domain.h and omx-contract/codes.h are libomx-contract-domain-dev's
+usr/include/omx-contract/check.h
+usr/include/omx-contract/numbers.h
+usr/include/omx-contract/json_write.h
+usr/include/omx-contract/resource_hints.h
+usr/include/omx-contract/travel_shape.h
+usr/include/omx-contract/vocabulary.h
 usr/share/omx-contract/install-contract-dir.sh
 usr/share/omx-contract/recipes
 usr/share/pkgconfig/omx-contract.pc

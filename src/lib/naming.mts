@@ -3,8 +3,8 @@
 /**
  * The naming standard (docs/naming.md; owner ruling 2026-11-28): one module per package, named like the package.
  *
- *   1. headers: the base, omx-contract, installs its headers straight into the include root (<omx_contract.h>); every
- *      other module installs them only under include/<module>/, and includes spell that directory;
+ *   1. headers: every module, omx-contract too (owner ruling 2026-12-14, "the rule without exceptions"), installs them
+ *      only under include/<module>/, and includes spell that directory (<omx-contract/numbers.h>, <omx-dsp/laws.h>);
  *   2. no repeated word: no word of a header's include path appears twice (<omx-dsp/omx_dsp_laws.h> is refused,
  *      <omx-dsp/laws.h> is the name), a plural and its singular being one word and a word spelling two of the
  *      module's words run together (omxdsp) being those words;
@@ -30,7 +30,6 @@ import { basename, join, relative, sep } from 'node:path';
 export interface NamingModule {
   module: string;
   repo: string;
-  base?: boolean;
   /** a shared C library: its packages keep the distribution's library naming (lib<module>..., <module>-<what>) */
   library?: boolean;
   pc: string[];
@@ -52,10 +51,10 @@ export interface NamingMigrate {
   /** a pkg-config file `from` -> `to`, its name `was` -> `is` wherever pkg-config is asked for it */
   pc?: { from?: string; to?: string; was: string; is: string }[];
   /**
-   * an include or data directory `was` -> `is` ('' for the include root) as a path segment, everywhere; a directory
-   * that becomes the include root, named whole at a line's end (a %files line), becomes `glob`, the files it held
+   * an include or data directory `was` -> `is` as a path segment, everywhere; never the include root, where no module
+   * installs (rule 1)
    */
-  dirs?: { was: string; is: string; glob?: string }[];
+  dirs?: { was: string; is: string }[];
   /** any other file `from` -> `to` in the module's tree */
   files?: { from: string; to: string }[];
   /**
@@ -104,7 +103,11 @@ export interface NamingRename {
  * PRE: none.
  * POST: rpm Obsoletes and Provides (Obsoletes alone when `provides` is false), deb Replaces and Breaks.
  */
-export const upgradeFields = (r: NamingRename): string[] => (r.kind === 'rpm' ? (r.provides === false ? ['Obsoletes'] : ['Obsoletes', 'Provides']) : ['Replaces', 'Breaks']);
+export const upgradeFields = (r: NamingRename): string[] => {
+  const fields = r.kind === 'rpm' ? (r.provides === false ? ['Obsoletes'] : ['Obsoletes', 'Provides']) : ['Replaces', 'Breaks'];
+  if (!fields.includes(r.kind === 'rpm' ? 'Obsoletes' : 'Replaces')) throw new Error(`upgradeFields: ${r.new}: the upgrade path names no ${r.kind === 'rpm' ? 'Obsoletes' : 'Replaces'}`);
+  return fields;
+};
 
 export interface NamingTable {
   modules: NamingModule[];
@@ -159,31 +162,42 @@ export function repeatedWord(includePath: string): string | undefined {
   return undefined;
 }
 
-/** The base module: the one that installs its headers straight into the include root. */
+/**
+ * omx-contract, the module of this package: the owner of a read that names no package. Its headers sit under
+ * include/omx-contract/ like every module's (rule 1 has no exception); the name is no special case of any rule.
+ */
 export const BASE_MODULE = 'omx-contract';
 
 /**
- * The include path of a header module `module` installs, named by `words`, the words of what it holds: the base's at the
- * root, its words as given (`omx_vocabulary.h`); any other's `<module>/<file>.h`, every word the path already says left
- * out (plugin-hostd and [plugin, hostd, vocabulary] give `plugin-hostd/vocabulary.h`).
+ * The include path of a header module `module` installs, named by `words`, the words of what it holds:
+ * `<module>/<file>.h`, every word the path already says left out (plugin-hostd and [plugin, hostd, vocabulary] give
+ * `plugin-hostd/vocabulary.h`, omx-contract and [omx, contract, codes] give `omx-contract/codes.h`).
+ * PRE: `module` is a module name (non-empty, no slash); refused with a throw otherwise.
+ * POST: the answer starts with `<module>/`, ends in `.h`, and repeats no word of its path (rule 2).
  * @throws naming the module: words that say nothing the module's name does not.
  */
 export function headerPath(module: string, words: string[]): string {
+  if (!module || module.includes('/')) throw new Error(`headerPath: ${JSON.stringify(module)} is no module name`);
   const flat = words.flatMap((w) => w.split(/[^A-Za-z0-9]+/)).filter(Boolean).map((w) => w.toLowerCase());
-  if (module === BASE_MODULE) return `${flat.join('_')}.h`;
   const kept: string[] = [];
   for (const w of flat) if (repeatedWord(`${module}/${[...kept, w].join('_')}.h`) === undefined) kept.push(w);
   if (!kept.length) throw new Error(`${module}: a header named ${words.join('_')} says nothing ${module}/ does not: name what it holds`);
-  return `${module}/${kept.join('_')}.h`;
+  const path = `${module}/${kept.join('_')}.h`;
+  if (!path.startsWith(`${module}/`) || repeatedWord(path) !== undefined) throw new Error(`headerPath: ${path} is off rules 1-2`);
+  return path;
 }
 
 /**
- * An owner's declared header path held to the standard: under `<module>/` (the base: at the root), no word repeated.
+ * An owner's declared header path held to the standard: under `<module>/` (omx-contract's, for a read that names no
+ * package), no word repeated.
+ * PRE: `header` is a string; anything else is a TypeError thrown.
+ * POST: returns only when `header` starts with `<module>/` and repeats no word (rules 1-2).
  * @throws naming the header and the rule.
  */
 export function assertHeaderPath(module: string | undefined, header: string): void {
-  const base = module === undefined || module === BASE_MODULE;
-  if (base ? header.includes('/') : !header.startsWith(`${module}/`)) throw new Error(`the header ${header}: ${base ? 'the base installs its headers straight into the include root' : `${module} installs its headers only under ${module}/`} (docs/naming.md)`);
+  if (typeof header !== 'string') throw new TypeError('assertHeaderPath: the header is a path');
+  const mod = module ?? BASE_MODULE;
+  if (!header.startsWith(`${mod}/`)) throw new Error(`the header ${header}: ${mod} installs its headers only under ${mod}/ (docs/naming.md)`);
   const w = repeatedWord(header);
   if (w !== undefined) throw new Error(`the header ${header} repeats the word ${w}: a name says only what the file holds (docs/naming.md)`);
 }
@@ -198,9 +212,9 @@ export function tableProblems(table: NamingTable, file = 'naming/modules.json'):
   const out: NamingProblem[] = [];
   const modules = new Map<string, NamingModule>();
   const dirs = new Map<string, string>();
-  const bases = table.modules.filter((m) => m.base);
-  if (bases.length !== 1) out.push({ file, rule: 'naming.table', message: `${bases.length} base modules: exactly one module installs into the include root` });
   for (const m of table.modules) {
+    // rule 1 has no exception (owner 2026-12-14): the key that once let the base install at the include root is refused
+    if (Object.hasOwn(m, 'base')) out.push({ file, rule: 'naming.table', message: `${m.module}: the key base: no module installs into the include root, every module's headers sit under include/<module>/` });
     if (modules.has(m.module)) out.push({ file, rule: 'naming.table', message: `the module ${m.module} is listed twice` });
     modules.set(m.module, m);
     // a repository carries the module name; a shared C library's may keep its lib<module> name (rule 7)
@@ -211,6 +225,7 @@ export function tableProblems(table: NamingTable, file = 'naming/modules.json'):
       else dirs.set(d, m.module);
     }
   }
+  if (!out.every((x) => x.rule === 'naming.table' && x.file === file)) throw new Error('tableProblems: every problem is a naming.table problem of the table file');
   return out;
 }
 
@@ -246,19 +261,23 @@ export function treeFiles(root: string): string[] {
  * POST: the answer is a row of `table.modules`, or undefined; nothing is written.
  */
 export function moduleOfTree(root: string, table: NamingTable, name?: string): NamingModule | undefined {
-  if (name !== undefined) return table.modules.find((m) => m.module === name);
-  const names: string[] = [];
-  try {
-    const url = execFileSync('git', ['-C', root, 'remote', 'get-url', 'origin'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
-    names.push(basename(url).replace(/\.git$/, ''));
-  } catch { /* no origin: the directory's name */ }
-  names.push(basename(root));
-  for (const n of names) {
-    // a repository the review renamed is still its module under the old name, until the forge renames it
-    const m = table.modules.find((x) => x.repo === n) ?? table.modules.find((x) => x.migrate?.repo?.was === n);
-    if (m) return m;
+  let found: NamingModule | undefined;
+  if (name !== undefined) found = table.modules.find((m) => m.module === name);
+  else {
+    const names: string[] = [];
+    try {
+      const url = execFileSync('git', ['-C', root, 'remote', 'get-url', 'origin'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+      names.push(basename(url).replace(/\.git$/, ''));
+    } catch { /* no origin: the directory's name */ }
+    names.push(basename(root));
+    for (const n of names) {
+      // a repository the review renamed is still its module under the old name, until the forge renames it
+      found = table.modules.find((x) => x.repo === n) ?? table.modules.find((x) => x.migrate?.repo?.was === n);
+      if (found) break;
+    }
   }
-  return undefined;
+  if (found !== undefined && !table.modules.includes(found)) throw new Error('moduleOfTree: the answer is a row of the table');
+  return found;
 }
 
 /** The guard a header defines (`#ifndef G` then `#define G`), `#pragma once`, or undefined. */
@@ -276,10 +295,29 @@ export function includePathOf(rel: string): string | undefined {
   return at < 0 ? undefined : parts.slice(at + 1).join('/');
 }
 
-/** Where a module's include path must start: '' for the base (no directory), `<module>/` for any other. */
-export const placeOk = (m: NamingModule, inc: string): boolean => (m.base ? !inc.includes('/') : inc.startsWith(`${m.module}/`) && inc.length > m.module.length + 1);
+/**
+ * Where every module's include path must start, omx-contract's too: `<module>/`, and a file under it (rule 1).
+ * PRE: `m.module` is a module name (non-empty); refused with a throw otherwise.
+ * POST: true exactly when `inc` names a file under `<module>/`; nothing is written.
+ */
+export const placeOk = (m: NamingModule, inc: string): boolean => {
+  if (!m?.module) throw new Error('placeOk: a module has a name');
+  const ok = inc.startsWith(`${m.module}/`) && inc.length > m.module.length + 1;
+  if (ok && inc.slice(m.module.length + 1) === '') throw new Error(`placeOk: <${inc}> names no file under ${m.module}/`);
+  return ok;
+};
 
-const placeRule = (m: NamingModule): string => (m.base ? 'the base installs its headers straight into the include root, no directory' : `${m.module} installs its headers only under include/${m.module}/`);
+/**
+ * The words of rule 1 for module `m`, as a refusal names them.
+ * PRE: `m.module` is a module name (non-empty); refused with a throw otherwise.
+ * POST: a sentence naming `include/<module>/`.
+ */
+const placeRule = (m: NamingModule): string => {
+  if (!m?.module) throw new Error('placeRule: a module has a name');
+  const rule = `${m.module} installs its headers only under include/${m.module}/`;
+  if (!rule.includes(`include/${m.module}/`)) throw new Error('placeRule: the rule names the module directory');
+  return rule;
+};
 
 /**
  * Rule 9: the file name of an include path when it joins words with a hyphen, or undefined. The module's directory is
@@ -289,7 +327,9 @@ const placeRule = (m: NamingModule): string => (m.base ? 'the base installs its 
  */
 export function hyphenatedFile(inc: string): string | undefined {
   const file = inc.split('/').pop() ?? '';
-  return file.includes('-') ? file : undefined;
+  const hyphenated = file.includes('-') ? file : undefined;
+  if (hyphenated !== undefined && hyphenated !== inc.slice(inc.length - hyphenated.length)) throw new Error(`hyphenatedFile: ${hyphenated} is not the last segment of ${inc}`);
+  return hyphenated;
 }
 
 /**
@@ -311,6 +351,7 @@ export function headerProblems(m: NamingModule, file: string, inc: string, text:
   const want = guardOf(inc);
   const got = headerGuard(text);
   if (got !== want) out.push({ file, rule: 'naming.header.guard', message: `<${inc}> is guarded by ${got ?? 'nothing'}, not ${want}, its path` });
+  if (!out.every((x) => x.file === file)) throw new Error(`headerProblems: every problem names ${file}`);
   return out;
 }
 
@@ -373,7 +414,7 @@ export function checkNames(root: string, table: NamingTable, m: NamingModule): N
       const inc = deb ? /(?:^|\s)\/?usr\/include\/(\S*)/.exec(line) : /%\{_includedir\}\/(\S*)/.exec(line);
       if (inc) {
         const p = inc[1].replace(/\/$/, '');
-        const ok = m.base ? p !== '' && !p.includes('/') : p === m.module || p.startsWith(`${m.module}/`);
+        const ok = p === m.module || p.startsWith(`${m.module}/`);
         if (!ok) out.push({ file: where, rule: 'naming.header.place', message: `installs ${deb ? 'usr/include' : '%{_includedir}'}/${inc[1]}: ${placeRule(m)}` });
       }
       for (const pc of line.matchAll(/pkgconfig\/([A-Za-z0-9_.+-]+)\.pc\b/g)) out.push(...pcProblems(m, where, pc[1]));
@@ -383,6 +424,7 @@ export function checkNames(root: string, table: NamingTable, m: NamingModule): N
   }
   out.push(...renameProblems(root, table, m, files));
   out.push(...libraryPackageProblems(root, m, files));
+  if (!out.every((x) => x.file !== '' && x.rule.startsWith('naming.'))) throw new Error('checkNames: every problem names its file and its rule');
   return out;
 }
 
@@ -432,6 +474,7 @@ export function renameProblems(root: string, table: NamingTable, m: NamingModule
     for (const field of fields) if (!fieldNames(where.st!, field, r.old)) out.push({ file: where.f, rule: 'naming.package-rename', message: `${r.new} (was ${r.old}) declares no ${field}: ${r.old}: a renamed package carries its upgrade path for one release` });
     if (r.provides === false && fieldNames(where.st!, 'Provides', r.old)) out.push({ file: where.f, rule: 'naming.package-rename', message: `${r.new} (was ${r.old}) declares Provides: ${r.old}: a renamed tool provides no old name` });
   }
+  if (!out.every((x) => x.rule === 'naming.package-rename')) throw new Error('renameProblems: every problem is a naming.package-rename problem');
   return out;
 }
 

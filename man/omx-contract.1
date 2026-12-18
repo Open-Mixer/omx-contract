@@ -7,6 +7,13 @@ omx-contract \- validate, format and render the OpenMixer declarations
 .B omx-contract validate
 .RI [ input ]
 .br
+.B omx-contract restated-words
+.I repo-dir
+.BI \-\-item " NAME"
+.RB ...
+.RB [ \-\-contract\-dir
+.IR dir ]
+.br
 .B omx-contract check-names
 .I repo-dir
 .RB [ \-\-module
@@ -179,10 +186,23 @@ Which keys and words are unit-valued is read from the schema. An owner runs it
 over its own data in its own CI (docs/unit-gate.md). A path that
 is absent, a file that is no JSON, or files that state no unit exit 2.
 .TP
+.B restated-words
+Refuse a domain's word list written again in a source tree (docs/restated-words.md).
+Each
+.B \-\-item
+names a words item, read from the domain documents of
+.B \-\-contract\-dir
+(an installed contract directory), else of this command's own contract.d. Over
+the tree's tracked code and data files (TS, JS, Vue, Python, C, JSON; less
+node_modules, vendor and tests) it finds a restated list (one bracketed group
+whose own list elements or keys hold two or more words of an item, each as the
+word or its title) and a respelt word (a hyphenated word written with
+underscores, as a string or a bare key). One line per finding, then the count; exit 1 when any.
+.TP
 .B check-names
 Hold a source tree to the naming standard (docs/naming.md), its modules read
-from naming/modules.json: the base installs its headers straight into the
-include root and every other module only under include/<module>/; no word of a
+from naming/modules.json: every module, omx-contract too, installs its headers
+only under include/<module>/; no word of a
 header's include path repeats; the include guard is the include path,
 uppercased, every other character an underscore; pkg-config files are
 <module>.pc or <module>\-<part>.pc and registered; every contract directory a

@@ -37,7 +37,7 @@ did with a verdict), installed as `contract.d/omx-clap/hosting/`. omx-contract d
 `data/hosting/` until 2.20.0; 3.0.0 moved the 16 files to omx-clap-core byte for byte and holds no hosting code. Each
 code's name is the operator-facing key a consumer reads it by, unique across the files. omx-clap-core renders them
 with `omx-contract render --target c|ts --package omx-clap` (docs/render.md), as `omx_clap_vocabulary.h`
-and its ts module, with the C names omx-contract's `omx_vocabulary.h` gave them.
+and its ts module, with the C names omx-contract's `omx-contract/vocabulary.h` gave them.
 
 ## The render
 
@@ -47,4 +47,4 @@ one `CLAP_HOST_<FIELD>` define per core number (an integer as an unsigned litera
 `///<` comment; `hosted_stage_limits.h`, every number as `OMX_HOSTED_STAGE_<FIELD>`, the worker fields included; and a
 TypeScript module of both items. omx-clap-core renders them with `omx-contract render --target c|ts --package
 omx-clap` and commits them, byte for byte, so it builds on its own and its source is public; the render of a whole
-read writes `clap_host_limits.h` as `clap_host_limits.h` beside `omx_contract.h`.
+read writes `clap_host_limits.h` as `clap_host_limits.h` beside `omx-contract/numbers.h`.

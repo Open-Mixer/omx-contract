@@ -97,7 +97,7 @@ test('the C vocabulary header, the vocabulary schema and an owner header carry t
     d['data/zz-words.json'] = { $schema: '../schema/omx-contract.schema.json', ZZ_CODES: { kind: 'codes', doc: 'd', codes: { gone: { code: 'hosting.zz.gone', text: { en: 'Gone: {what}' }, args: ['what'] }, bare: { code: 'hosting.zz.bare' } } } };
   });
   const r = resolvedOf(t);
-  const h = renderC(r).find((f) => f.path === 'omx_vocabulary.h').text;
+  const h = renderC(r).find((f) => f.path === 'omx-contract/vocabulary.h').text;
   assert.match(h, /^#define OMX_HOSTING_ZZ_GONE_TEXT_EN "Gone: \{what\}"$/m);
   assert.doesNotMatch(h, /_TEXT_CA/, 'no translation in a header');
   assert.match(h, /^#define OMX_HOSTING_ZZ_GONE_ARGS_INIT \{ "what" \}$/m);

@@ -9,7 +9,7 @@ abifile=@DATADIR@/omx-contract/abi/libomx-contract-domain.abi
 contractdir=@CONTRACTDIR@
 
 Name: omx-contract-domain
-Description: The C loader of an OpenMixer contract domain (omx_domain.h); start-up only, never in an audio thread
+Description: The C loader of an OpenMixer contract domain (omx-contract/domain.h); start-up only, never in an audio thread
 Version: @VERSION@
 Requires.private: jansson
 Cflags: -I${includedir}

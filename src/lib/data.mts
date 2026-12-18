@@ -13,10 +13,14 @@ import type { Json, JsonObject } from './json.mjs';
  * omx-contract's own domains whose items join the read of a data directory: `<dir>/../contract.d/<name>/<name>.json`,
  * read as the classic file of its items at `<name>/<name>.json`, the place a read of the installed contract directory
  * gives it, so the renders of data/ and of the installed tree agree. `param` holds the standard parameter words
- * (PARAM_SCALES, PARAM_UNITS, PARAM_UNIT_DIMENSIONS; sorting pass V21, V23a+b); `law` the law vocabulary (LAW_KINDS).
+ * (PARAM_SCALES, PARAM_UNITS, PARAM_UNIT_DIMENSIONS; sorting pass V21, V23a+b); `law` the law vocabulary (LAW_KINDS);
+ * `meter` the meter words (METER_KINDS, METER_MEASUREMENTS); `tempo` the console BPM clock (TEMPO_CLOCK); `rme` an RME card's TotalMix scale (RME_TOTALMIX); `graph` the graph
+ * profile window (GRAPH_PROFILE); `oracle` the proof tone (ORACLE_TONE); `engine` the native engine's
+ * limits and cadences (ENGINE_*); `console` the console server's cadences, request limits and measurement constants
+ * (CONSOLE_*).
  * A data directory with no such domain beside it reads as before.
  */
-export const TREE_DOMAINS = ['param', 'law'];
+export const TREE_DOMAINS = ['param', 'law', 'meter', 'tempo', 'rme', 'graph', 'oracle', 'engine', 'console'];
 
 /** The files of the TREE_DOMAINS beside `dir`, `{ rel, text, doc, domain: true }`, each `doc` the classic file of its items. */
 export function treeDomainFiles(dir: string | null): Json[] {

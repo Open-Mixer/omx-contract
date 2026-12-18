@@ -2,23 +2,30 @@
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /**
  * The carriers of the resource hints (docs/resource-hints.md), rendered from the one words item that declares an
- * `extension`: the CLAP draft as a C header (`omx_resource_hints.h`, the `c` target) and the LV2
+ * `extension`: the CLAP draft as a C header (`omx-contract/resource_hints.h`, the `c` target) and the LV2
  * properties as Turtle (`omx-resource-hints.ttl`, the `lv2` target). Neither restates a hint: the order, the units,
  * the types and the prose are read from the item.
  */
 import { sourceOf } from '../lib/data.mjs';
 import { constOf, hintItems, memberOf, unitOf } from '../lib/hints.mjs';
 import { cStringLiteral, doxyLine } from './c/c-literals.mjs';
+import { BASE_MODULE, guardOf, headerPath } from '../lib/naming.mjs';
 
 const oneLine = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
 const ttlString = (s) => `"${oneLine(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
 
-/** The header's guard and file name. */
-export const HINTS_HEADER = 'omx_resource_hints.h';
+/** The header's include path, `omx-contract/resource_hints.h`, and its guard, from the path (rule 3). */
+export const HINTS_HEADER = headerPath(BASE_MODULE, ['resource', 'hints']);
+const HINTS_GUARD = guardOf(HINTS_HEADER);
 export const HINTS_TURTLE = 'omx-resource-hints.ttl';
 
-/** The C header of the CLAP draft, or undefined when no item declares an extension. */
+/**
+ * The C header of the CLAP draft, `<omx-contract/resource_hints.h>`, or undefined when no item declares an extension.
+ * PRE: `resolved` is a resolved read (resolveData); anything else is a TypeError thrown.
+ * POST: undefined, or the header's text guarded by its path (HINTS_GUARD); `resolved` is not changed.
+ */
 export function renderHintsHeader(resolved) {
+  if (resolved === null || typeof resolved !== 'object') throw new TypeError('renderHintsHeader: resolved is a resolved read');
   const [item] = hintItems(resolved);
   if (!item) return undefined;
   const hints = Object.entries(item.value);
@@ -26,10 +33,10 @@ export function renderHintsHeader(resolved) {
   const factoryId = item.extension.clapFactory;
   const bits = hints.map(([k, w], i) => `#define OMX_RESOURCE_HINT_${constOf(k)} (1u << ${i}) ///< ${doxyLine(w.doc)} (${w.figureUnit})`);
   const members = hints.map(([k, w]) => `    ${unitOf(k, w).c} ${memberOf(w.word)}; ///< ${doxyLine(w.doc)} (${w.figureUnit})`);
-  return `// SPDX-License-Identifier: GPL-3.0-or-later
+  const text = `// SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
-#ifndef OMX_RESOURCE_HINTS_H
-#define OMX_RESOURCE_HINTS_H
+#ifndef ${HINTS_GUARD}
+#define ${HINTS_GUARD}
 /*
  * GENERATED: DO NOT EDIT BY HAND.
  * Produced by \`omx-contract render --target c\` from ${item.name} (${sourceOf(item)}, docs/resource-hints.md):
@@ -93,8 +100,10 @@ typedef struct omx_clap_resource_hints_factory
 }
 #endif
 
-#endif /* OMX_RESOURCE_HINTS_H */
+#endif /* ${HINTS_GUARD} */
 `;
+  if (!text.includes(`#ifndef ${HINTS_GUARD}\n#define ${HINTS_GUARD}\n`)) throw new Error(`renderHintsHeader: the header is not guarded by ${HINTS_GUARD}`);
+  return text;
 }
 
 /** The Turtle file of the LV2 properties, or undefined when no item declares an extension. */

@@ -5,6 +5,7 @@
  * JSON Schema 2020-12 document with an `info` block and `components.schemas`. readDomain() checks the document and
  * returns it as the classic file the rest of the tool reads (items, validation), and the items it marks for C.
  */
+import assert from 'node:assert/strict';
 import { refuse } from './codes.mjs';
 import { FORMAT } from './format.mjs';
 import type { JsonObject } from './json.mjs';
@@ -133,6 +134,21 @@ const verbOf = (e: JsonObject): JsonObject => ({ verb: e.const, ...Object.fromEn
  * every read carries it, so `links` reads a domain's links), `doc` and `why`, each only where the item has it.
  */
 const itemHead = (s: JsonObject): JsonObject => ({ ...(s['x-since'] === undefined ? {} : { since: s['x-since'] }), ...(s['x-source'] === undefined ? {} : { source: s['x-source'] }), doc: s.description, ...(s['x-why'] === undefined ? {} : { why: s['x-why'] }) });
+
+/**
+ * A range item's data form: a `travels` table, one field per property, `minimum`, `maximum` and `default` its `min`,
+ * `max` and `default`, `x-unit` its `unit` (`none` when it states none) and `x-scale` its `scale`.
+ * PRE: `s` passed readRange. POST: one field per property, in the document's order.
+ */
+function rangeData(s: JsonObject): JsonObject {
+  assert.ok(typeof s.properties === 'object' && s.properties !== null && !Array.isArray(s.properties), 'rangeData: a range item passed readRange, its properties an object');
+  const fields = Object.fromEntries(Object.entries(s.properties as Record<string, JsonObject>).map(([name, p]) => [name, {
+    min: p.minimum, max: p.maximum, unit: p['x-unit'] || 'none',
+    ...(p.default === undefined ? {} : { default: p.default }), ...(p['x-scale'] === undefined ? {} : { scale: p['x-scale'] }),
+  }]));
+  assert.deepEqual(Object.keys(fields), Object.keys(s.properties as JsonObject), 'rangeData: one field per property, in the document\'s order');
+  return { kind: 'travels', ...itemHead(s), fields };
+}
 
 /**
  * A terms item (3.21.0, docs/contract-dir.md "Domains"): a format's terms as one specification or header states them,
@@ -274,6 +290,9 @@ export function formatProblem(format: unknown, major: number, at: string): void 
  * A released tree passed its own release's rules; the spelling rules of ids this tree adds later (a unit id is
  * camelCase, 2026-11-23) are not held against it, or a rename the tree makes on purpose would refuse the comparison
  * that classifies it. Every other rule holds. A tree being built or installed is never read this way.
+ * PRE: `doc` is the parsed document of the domain `name`.
+ * POST: the result's `doc` holds every words, terms and map item, every range item as a `travels` table, and every sheet
+ * and scalar item that carries an `x-file`, each as its data form (docs/render.md); a shape it does not read is refused by item.
  */
 export function readDomain(name: string, doc: JsonObject, schemaUrl: string, schemaMajor: number, { released = false }: { released?: boolean } = {}): { doc: JsonObject; manifest: JsonObject; codes: DomainCodes; names: string[] } {
   const at = domainPath(name);
@@ -302,14 +321,17 @@ export function readDomain(name: string, doc: JsonObject, schemaUrl: string, sch
     if (!ITEM.test(item)) refuse('fileInvalid', at, `${w}: the name of a schema is the item's, upper snake case`);
     if (typeof s !== 'object' || s === null || Array.isArray(s)) refuse('fileInvalid', at, `${w}: not an object`);
     if ('$ref' in s) refuse('fileInvalid', at, `${w}: a $ref is not read yet; a domain's words are its own`);
-    if ('properties' in s && !('oneOf' in s)) { readRange(item, s, at); names.push(item); continue; } // a range item: read at run time, rendered nowhere
-    if (s['x-kind'] === 'sheet') { // a data sheet, rebuilt by render --with-domain (docs/render.md): no words, read nowhere else
+    // a range, and a sheet or a scalar with an x-file, are in the default read as their data form (docs/render.md): every
+    // render carries them; a sheet or a scalar with no x-file is read at run time only, as before
+    if ('properties' in s && !('oneOf' in s)) { readRange(item, s, at); out[item] = rangeData(s); names.push(item); continue; }
+    if (s['x-kind'] === 'sheet') {
       only(s, ['description', 'x-since', 'x-why', 'x-kind', 'x-file', 'x-source', 'x-value', 'x-docs'], at, w);
       if (typeof s['x-value'] !== 'object' || s['x-value'] === null || Array.isArray(s['x-value'])) refuse('fileInvalid', at, `${w}.x-value is not the sheet's value`);
+      if (s['x-file'] !== undefined) out[item] = { kind: 'sheet', ...itemHead(s), value: s['x-value'], ...(s['x-docs'] === undefined ? {} : { docs: s['x-docs'] }) };
       names.push(item);
       continue;
     }
-    if (s['x-kind'] === 'scalar') { readScalar(item, s, at); names.push(item); continue; } // one value, rebuilt by render --with-domain, read nowhere else
+    if (s['x-kind'] === 'scalar') { readScalar(item, s, at); if (s['x-file'] !== undefined) out[item] = { kind: 'scalar', ...itemHead(s), unit: s['x-unit'] || 'none', value: s['x-value'] }; names.push(item); continue; }
     if (s['x-kind'] === 'terms') { out[item] = readTerms(item, s, at); names.push(item); continue; } // a format's terms, served as words
     if (s['x-kind'] === 'map') { out[item] = readMap(item, s, at); names.push(item); continue; } // a format's mapping table, served as words
     only(s, ['description', 'x-since', 'x-why', 'x-groups', 'x-dimensions', 'x-units', 'x-bases', 'x-extension', 'x-default', 'x-c-codes', 'x-c-xmacro', 'x-kind', 'x-file', 'x-source', 'oneOf'], at, w);
@@ -408,6 +430,9 @@ export function readDomain(name: string, doc: JsonObject, schemaUrl: string, sch
     }
     out[item] = { kind: 'words', ...head, ...(s['x-groups'] === undefined ? {} : { groups: s['x-groups'] }), ...(s['x-dimensions'] === undefined ? {} : { dimensions: s['x-dimensions'] }), ...hintsOf(s), words };
   }
+  // POST: every range item is in the read as its travels table, and every name read is an item of the document
+  assert.ok(Object.entries(schemas).every(([item, s]) => !('properties' in s && !('oneOf' in s)) || (out[item] as JsonObject | undefined)?.kind === 'travels')
+    && names.every((n) => Object.hasOwn(schemas, n)), `readDomain: ${name}: a range item is not read as its travels table`);
   return { doc: out, codes, names, manifest: { package: name, owner: info['x-owner'], version: info.version, schemaMajor, title: info.title } };
 }
 

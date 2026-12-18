@@ -2,58 +2,28 @@
 # Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 name: release
 
-# Two paths, one build. A manual run with staged on BUILDS: omx-contract, omx-contract-data, omx-contract-devel,
-# python3-omx-contract and a language pack per language of share/omx-contract/languages.json (RPM), and omx-contract,
-# omx-contract-data, libomx-contract-dev, python3-omx-contract and the packs (DEB), through Open-Mixer/.github's
-# build-rpm.yml and build-deb.yml, signed, into the staging channel (staging/rpm and staging/deb of the channel
-# repository), where the next layer of the release chain builds against them. The full matrix by default (matrix:
-# full, every release and architecture: owner ruling 2026-11-26, every package in every cell; a quick default staged
-# fc45 x86_64 and trixie arm64 alone and the next layer's amd64 and aarch64 builds found nothing), the only staged tree
-# a tag can promote (promote-staged refuses one that lacks a release or architecture); matrix: quick is asked for by name. A full staged run needs the shared
-# release-matrix to allow it (Open-Mixer/.github, the pairing change).
-# omx-contract is the first layer of a wave, so its staged run passes staging-bootstrap: the staging channel may not
-# exist yet when its build starts. staged-deps is still declared and handed on; the shared workflows ignore it.
+# A version tag v<package.json version> BUILDS and PUBLISHES, and nothing else starts this workflow (owner ruling
+# 2026-12-14, ops#120 P2: GitHub = push the branch and tag it; devel is built on our own hosts). On a tag whose commit is
+# on main it proves the data (tests, the semver class against the previous tag), builds omx-contract, omx-contract-data,
+# omx-contract-devel, python3-omx-contract and a language pack per language of share/omx-contract/languages.json (RPM),
+# and omx-contract, omx-contract-data, libomx-contract-dev, python3-omx-contract and the packs (DEB), the FULL matrix
+# (every release and architecture: owner ruling 2026-11-26), through Open-Mixer/.github's build-rpm.yml and
+# build-deb.yml, signs them, publishes them to the channel and attaches them, and the `npm pack` tarball, to the GitHub
+# release. There is no staging channel and no promotion. npm follows the release, never the bare tag: publish.yml is
+# dispatched at the tag by the npm-publish playbook and publishes only when the tag's release run built its RPMs and DEBs.
 #
-# A version tag v<package.json version> PROMOTES and never builds: on the commit the staged build recorded, and that
-# commit on main (fast-forward main to it first), it proves the data (tests, the semver class against the previous
-# tag), then Open-Mixer/.github promote-staged.yml copies the identical signed files that commit left under staging/
-# to the channel root, rpm and deb, re-signs the repository metadata, checks the channel serves the same bytes and
-# that they install, and creates the GitHub release; the `npm pack` tarball is attached to it. What the layers above
-# were built against is what ships. npm follows the promotion, never the bare tag: publish.yml runs when this
-# workflow completes for a v* tag and publishes only when its promote jobs all succeeded, so a refused promotion
-# leaves npm's latest where it was.
-#
-# A manual run with version (and commit) set is a dry run of the promotion: it finds and checks the staged build and
-# publishes nothing.
+# A manual run is a dry run: it builds and publishes nothing (the shared workflows publish on a tag alone).
 
 on:
   push:
     tags: ['v*']
-    # a merge to devel builds the real package and publishes it to staging (Open-Mixer/.github#289)
-    branches: [devel]
   workflow_dispatch:
     inputs:
-      staged:
-        description: 'Build and publish to the staging channel for the next layer (the matrix below); publishes nothing to the real channel'
-        type: boolean
-        default: false
       matrix:
-        description: 'full (every release and architecture, the default: owner ruling 2026-11-26, and the only tree a tag can promote) or quick (fc45 x86_64, trixie arm64 alone, asked for by name)'
+        description: 'full (every release and architecture, the default: owner ruling 2026-11-26) or quick (fc45 x86_64, trixie arm64 alone, asked for by name); a dry run publishes nothing'
         type: choice
         options: [quick, full]
         default: full
-      version:
-        description: 'A dry run of the promotion: the staged version to find (no v). Set, nothing is built'
-        type: string
-        default: ''
-      commit:
-        description: 'A dry run of the promotion: the commit of the staged build, short or full'
-        type: string
-        default: ''
-      staged-deps:
-        description: 'Ignored by the shared workflows, kept for this wave only'
-        type: string
-        default: ''
 
 # A called workflow cannot exceed its caller's token. build-rpm.yml and build-deb.yml run a report-failure job that
 # asks for `issues: write` and `actions: read`; without both here GitHub refuses to start the run at all.
@@ -88,7 +58,7 @@ jobs:
         run: |
           want="v$(node -p 'require("./package.json").version')"
           [ "$TAG" = "$want" ] || { echo "::error::tag $TAG is not $want (package.json)"; exit 1; }
-      # a tag promotes the staged build of a commit on main: devel -> testing -> main by fast-forward, then the tag
+      # a tag is on main: the branch is fast-forwarded to the commit first, then the tag is pushed
       - name: The tag is on main
         if: github.ref_type == 'tag'
         run: |
@@ -104,54 +74,29 @@ jobs:
           if [ -n "$prev" ]; then node bin/omx-contract.mjs semver "$prev"; else echo "first release of v${version%%.*}: no previous tag of its major"; fi
 
   rpm:
-    # the build path: a dispatch or a merge to devel (staged by the shared workflow), never a tag (a tag promotes what this staged)
-    if: (github.event_name == 'workflow_dispatch' && inputs.version == '') || (github.event_name == 'push' && github.ref == 'refs/heads/devel')
     needs: check
     uses: Open-Mixer/.github/.github/workflows/build-rpm.yml@openmixer-v1
     with:
-      staged: ${{ inputs.staged == true }}
-      matrix: ${{ inputs.matrix }}
-      # the first layer of a wave: its staged build runs before anything is in the staging channel
-      staging-bootstrap: ${{ inputs.staged == true }}
-      staged-deps: ${{ inputs.staged-deps || '' }}
+      matrix: ${{ inputs.matrix || 'full' }}
       package-name: omx-contract
       binary-names: libomx-contract-domain libomx-contract-domain-devel omx-contract omx-contract-data omx-contract-devel omx-contract-langpack-ca omx-contract-langpack-es omx-contract-langpack-fr omx-contract-langpack-de omx-contract-langpack-it omx-contract-langpack-pt python3-omx-contract
-      publish: false
+      publish: ${{ github.ref_type == 'tag' }}
       needs-mod-host: false
       channel-deps: false
     secrets: inherit
 
   # beside the RPMs: the two publish jobs share one concurrency group, so their pushes never race
   deb:
-    # the build path: a dispatch or a merge to devel (staged by the shared workflow), never a tag (a tag promotes what this staged)
-    if: (github.event_name == 'workflow_dispatch' && inputs.version == '') || (github.event_name == 'push' && github.ref == 'refs/heads/devel')
     needs: check
     uses: Open-Mixer/.github/.github/workflows/build-deb.yml@openmixer-v1
     with:
-      staged: ${{ inputs.staged == true }}
-      matrix: ${{ inputs.matrix }}
-      # the first layer of a wave: its staged build runs before anything is in the staging channel
-      staging-bootstrap: ${{ inputs.staged == true }}
-      staged-deps: ${{ inputs.staged-deps || '' }}
+      matrix: ${{ inputs.matrix || 'full' }}
       package-name: omx-contract
       binary-names: libomx-contract-dev libomx-contract-domain-dev libomx-contract-domain0 omx-contract omx-contract-data omx-contract-l10n-ca omx-contract-l10n-es omx-contract-l10n-fr omx-contract-l10n-de omx-contract-l10n-it omx-contract-l10n-pt python3-omx-contract
-      publish: false
+      publish: ${{ github.ref_type == 'tag' }}
       dependencies: ''
       requires: ''
       channel-deps: false
-    secrets: inherit
-
-  # The tag path: the staged build becomes the release, byte for byte (no rebuild, no re-sign). The names are the
-  # packages both kinds build, which every release and architecture must hold; every file of the commit goes along.
-  promote:
-    if: github.ref_type == 'tag' || (github.event_name == 'workflow_dispatch' && inputs.version != '')
-    needs: check
-    uses: Open-Mixer/.github/.github/workflows/promote-staged.yml@openmixer-v1
-    with:
-      package-name: omx-contract
-      binary-names: omx-contract omx-contract-data python3-omx-contract
-      version: ${{ inputs.version }}
-      commit: ${{ inputs.commit }}
     secrets: inherit
 
   pack:
@@ -179,8 +124,8 @@ jobs:
 
   attach:
     name: Attach the npm tarball to the GitHub release
-    needs: [pack, promote]
-    if: ${{ !cancelled() && github.ref_type == 'tag' && needs.pack.result == 'success' && needs.promote.result == 'success' }}
+    needs: [pack, rpm, deb]
+    if: ${{ !cancelled() && github.ref_type == 'tag' && needs.pack.result == 'success' && needs.rpm.result == 'success' && needs.deb.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write

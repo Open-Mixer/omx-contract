@@ -30,10 +30,10 @@ test('an integer travel renders its ceiling as an integer literal', () => {
 const cc = (process.env.CC ?? 'cc').split(' ');
 test('the integer ceiling sizes a C array', { skip: spawnSync(cc[0], [...cc.slice(1), '--version']).status !== 0 && 'no cc' }, () => {
   const dir = scratchDir('omx-tap-sheet-');
-  mkdirSync(join(dir, 'omxcontract'));
-  writeFileSync(join(dir, 'omx_contract.h'), header());
+  mkdirSync(join(dir, 'omx-contract'));
+  writeFileSync(join(dir, 'omx-contract/numbers.h'), header());
   writeFileSync(join(dir, 'main.c'), [
-    '#include <omx_contract.h>',
+    '#include <omx-contract/numbers.h>',
     'static float taps[OMX_ECHO_TAPS_RANGE_MAX];',
     'int main(void) { return (int)(sizeof taps / sizeof taps[0]) == 3 ? 0 : 1; }',
   ].join('\n'));

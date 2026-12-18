@@ -8,9 +8,9 @@ name: Publish to npm
 # Never rename this file: the trust is bound to its name.
 # A tag alone never publishes (owner ruling 2026-12-02): the organisation's npm-publish playbook is the one path
 # to npm. It dispatches this workflow AT THE RELEASE TAG with dry-run=false, waits for the run and verifies npm. npm
-# follows the promotion, never the bare tag (owner ruling 2026-11-24): a real publish runs only at a v* tag ref, and
-# only after it has found the tag's release run and read every job of its promote call as success; a refused
-# promotion (a tag not on main, an incomplete staged tree) publishes nothing. A dispatch is a dry run unless asked
+# follows the release, never the bare tag (owner ruling 2026-11-24): a real publish runs only at a v* tag ref, and
+# only after it has found the tag's release run and read its RPM and DEB jobs as success; a refused release (a tag
+# not on main, a failed build) publishes nothing. A dispatch is a dry run unless asked
 # otherwise, and a dry run may run at any ref. Only the public repository publishes.
 
 on:
@@ -26,7 +26,7 @@ permissions:
 
 jobs:
   publish:
-    # a dispatch: a dry run by default; a real publish only at a v* tag whose release run promoted it (the steps below)
+    # a dispatch: a dry run by default; a real publish only at a v* tag whose release run built it (the steps below)
     if: >-
       github.repository == 'Open-Mixer/omx-contract' && github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
@@ -45,26 +45,23 @@ jobs:
         if: ${{ !inputs.dry-run }}
         run: |
           [ "$GITHUB_REF_TYPE" = tag ] && [[ "$TAG" == v* ]] || { echo "::error::a real publish runs at a v* tag ref, not $GITHUB_REF_TYPE $TAG: dispatch the release tag (the npm-publish playbook), or ask for a dry run"; exit 1; }
-      # read before anything is checked out: the tag's release run, then the promotion itself, job by job
-      - name: The release run promoted the tag
+      # read before anything is checked out: the tag's release run, then its RPM and DEB jobs, one by one
+      - name: The release run built the tag
         if: ${{ !inputs.dry-run }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           RUN=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?event=push&branch=$TAG&per_page=100" --jq "[.workflow_runs[] | select(.path == \".github/workflows/release.yml\" and .head_sha == \"$SHA\" and .conclusion == \"success\")] | sort_by(.created_at) | last | .id // empty")
-          [ -n "$RUN" ] || { echo "::error::no successful release run of the tag push $TAG at $SHA: nothing was promoted, npm is not published"; exit 1; }
+          [ -n "$RUN" ] || { echo "::error::no successful release run of the tag push $TAG at $SHA: nothing was released, npm is not published"; exit 1; }
           gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/jobs" --jq '.jobs[] | [.name, (.conclusion // "none")] | @tsv' > jobs.tsv
           cat jobs.tsv
-          promote=$(grep -c '^promote / ' jobs.tsv || true)
-          [ "$promote" -gt 0 ] || { echo "::error::release run $RUN of $TAG has no promote job: nothing was promoted, npm is not published"; exit 1; }
-          # only a dry-run-only job of the promotion ("..., nothing is published": the unsigned trees) may be skipped on a
-          # tag; every other promote job must succeed, a skipped install check or release gate included
-          bad=$(grep '^promote / ' jobs.tsv | awk -F'\t' '$2 != "success" && !($2 == "skipped" && $1 ~ /, nothing is published$/)' || true)
-          [ -z "$bad" ] || { echo "::error::the promotion of $TAG did not succeed, npm is not published:"; echo "$bad"; exit 1; }
-          # the jobs that put the release in the channel each succeeded: none of them skipped
-          for job in 'Promote the RPMs' 'Promote the DEBs' 'The channel serves the same bytes' 'GitHub release'; do
-            grep -qxF "promote / $job"$'\t'success jobs.tsv || { echo "::error::the promotion of $TAG has no successful '$job', npm is not published"; exit 1; }
+          # the release run built and published both kinds: every rpm / and deb / job of it ended success or skipped (a
+          # cell the matrix did not ask for), and each kind has a publish job that succeeded
+          bad=$(grep -E '^(rpm|deb) / ' jobs.tsv | awk -F'\t' '$2 != "success" && $2 != "skipped"' || true)
+          [ -z "$bad" ] || { echo "::error::the release of $TAG did not build everything, npm is not published:"; echo "$bad"; exit 1; }
+          for kind in rpm deb; do
+            grep -E "^$kind / Sign and publish" jobs.tsv | awk -F'\t' '$2 == "success"' | grep -q . || { echo "::error::the release run $RUN of $TAG has no successful $kind publish job: nothing was released, npm is not published"; exit 1; }
           done
       - uses: actions/checkout@v4
         with:
@@ -96,8 +93,8 @@ jobs:
           [ "$TAG" = "v$v" ] || { echo "::error::tag $TAG is not v$v"; exit 1; }
       # --tag latest, always: the 0.M.m line replaces the published 3.x line (#224), and npm 11 refuses to apply the
       # latest tag implicitly to a version lower than the one it names ("Cannot implicitly apply the latest tag because
-      # previously published version 3.21.0 is higher than the new version 0.23.4"), so a promotion without it fails
-      # after the channel already serves the release. The promotion is the newest release, whatever npm held before.
+      # previously published version 3.21.0 is higher than the new version 0.23.4"), so a release without it fails
+      # after the channel already serves the release. The release is the newest one, whatever npm held before.
       - name: Publish @openmixer/omx-contract
         env:
           DRY: ${{ inputs.dry-run && '--dry-run' || '' }}

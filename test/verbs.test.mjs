@@ -112,9 +112,9 @@ test('rendered from the installed directory: the C header, the package header (c
   const root = installed();
   const resolved = resolveData(loadContractDir({ dir: root }));
   const c = renderC(resolved);
-  const whole = c.find((f) => f.path === 'omx_host_verbs.h');
-  assert.ok(whole, 'the whole read renders omx_host_verbs.h');
-  assert.equal(whole.text, readFileSync(join(GOLDEN, 'omx_host_verbs.h'), 'utf8'));
+  const whole = c.find((f) => f.path === 'omx-contract/host_verbs.h');
+  assert.ok(whole, 'the whole read renders omx-contract/host_verbs.h');
+  assert.equal(whole.text, readFileSync(join(GOLDEN, 'omx-contract/host_verbs.h'), 'utf8'));
   for (const [macro, value] of [['OMX_VERB_TRACK_INFO', '"track_info"'], ['OMX_VERB_TRACK_INFO_FMT', '"track_info %i %s %s ..."'],
     ['OMX_VERB_PARAM_INFO_FMT', '"param_info %i %s"'], ['OMX_VERB_CHAIN_CODES_INIT', '{ -518, -519, -520, -521, -902 }']]) {
     assert.match(whole.text, new RegExp(`^#define ${macro} ${value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'm'), macro);
@@ -143,7 +143,7 @@ test('the committed headers compile together, and the run-time table answers wha
   // make check compiles them too, with no node, where the suite runs with no cc (.github/workflows/ci.yml)
   if (spawnSync('cc', ['--version']).status !== 0) { t.skip('no cc'); return; }
   const src = join(SCRATCH, `t-${n++}.c`);
-  writeFileSync(src, `#include "omx_host_verbs.h"
+  writeFileSync(src, `#include "omx-contract/host_verbs.h"
 #include "c/verbs-fixture/host.h"
 #include <stdio.h>
 int main(void) {

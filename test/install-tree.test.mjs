@@ -43,7 +43,7 @@ test('the .pc names the recipe directory: recipesdir is <datadir>/omx-contract/r
 });
 
 test('the staged install carries what a consumer\'s contract tools take: the installer, the headers, the recipe reader', () => {
-  for (const p of ['usr/share/omx-contract/install-contract-dir.sh', 'usr/include/omx_vocabulary.h', 'usr/lib/omx-contract/bin/omx-contract.mjs',
+  for (const p of ['usr/share/omx-contract/install-contract-dir.sh', 'usr/include/omx-contract/vocabulary.h', 'usr/lib/omx-contract/bin/omx-contract.mjs',
     'usr/lib/omx-contract/lib/data.mjs', 'usr/lib/omx-contract/tools/kernel-recipe.mjs', 'usr/lib/omx-contract/schema/omx-contract.schema.json', 'usr/lib/omx-contract/package.json']) {
     assert.ok(existsSync(at(p)), `${p} is not installed`);
   }

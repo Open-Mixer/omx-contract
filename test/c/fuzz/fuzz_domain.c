@@ -5,7 +5,7 @@
    Byte 0 of an input chooses what the rest is: 'C' -> the rest is the catalog catalogs/ca.json of the demo fixture;
    anything else -> the rest is the domain document itself. Bit 0 of byte 0 also chooses whether a version floor is asked. */
 #define _GNU_SOURCE
-#include <omx_domain.h>
+#include <omx-contract/domain.h>
 
 #include <stdint.h>
 #include <stdio.h>

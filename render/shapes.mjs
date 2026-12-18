@@ -6,7 +6,7 @@
  *
  *   ts  shapes/<name>.d.ts                       json-schema-to-typescript, pinned exactly in package.json
  *   py  omx_contract_<name>_shape.py             datamodel-code-generator (TypedDicts), pinned in tools/shapes-requirements.txt
- *   c   omx_<name>_shape.h           this file: the keys, the words and the required set as X-macros, no struct
+ *   c   omx-contract/<name>_shape.h              this file: the keys, the words and the required set as X-macros, no struct
  *
  * The two generators run in the owner's CI and their output is committed; a consumer reads the committed file and runs
  * no generator. Each generator is held to its pin at run time: another version, or none, is refused by name, since its
@@ -18,6 +18,7 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { cStringLiteral } from './c/c-literals.mjs';
+import { BASE_MODULE, guardOf, headerPath } from '../lib/naming.mjs';
 
 const SCHEMA_2020 = 'https://json-schema.org/draft/2020-12/schema';
 const SPDX = ['SPDX-License-Identifier: GPL-3.0-or-later', 'Copyright (C) 2026 Pau Aliagas'];
@@ -222,15 +223,18 @@ const refuseProblems = (shapes) => {
 };
 
 /**
- * The path a target writes for one shape, relative to --out: the C header at the include root, as the base installs it.
+ * The path a target writes for one shape, relative to --out: the C header under omx-contract/, as the package installs it.
  * PRE: `target` is ts, py or c (any other is an Error thrown).
  * POST: the shape's path for the target.
  */
 export function shapePath(target, name) {
-  if (target === 'ts') return `shapes/${name}.d.ts`;
-  if (target === 'py') return `omx_contract_${name}_shape.py`;
-  if (target === 'c') return `omx_${name}_shape.h`;
-  throw new Error(`the shapes render has no target ${target} (ts, py, c)`);
+  let path;
+  if (target === 'ts') path = `shapes/${name}.d.ts`;
+  else if (target === 'py') path = `omx_contract_${name}_shape.py`;
+  else if (target === 'c') path = headerPath(BASE_MODULE, [name, 'shape']);
+  else throw new Error(`the shapes render has no target ${target} (ts, py, c)`);
+  if (!path.includes(name)) throw new Error(`shapePath: ${path} does not name the shape ${name}`);
+  return path;
 }
 
 /** The paths a target writes for a tree's shapes: what the plain render of that target must know beside its own files. */
@@ -243,9 +247,15 @@ const inComment = (text) => String(text).replace(/\*\//g, '*\\/').replace(/[@\\]
 const doxy = (text) => `/** ${inComment(text)} */`;
 const macroStem = (s) => upper(s).replace(/[^A-Z0-9_]/g, '_');
 
-/** The `c` render of one shape: the schema's installed path and id, and per object its keys, required keys and each enum's words, as X-macros. */
+/**
+ * The `c` render of one shape: the schema's installed path and id, and per object its keys, required keys and each enum's words, as X-macros.
+ * PRE: `name` is the shape's name and `schema` its schema object; anything else is a TypeError thrown.
+ * POST: the text of `<omx-contract/<name>_shape.h>` (shapePath), guarded by that path.
+ */
 function renderShapeC({ name, rel, schema }) {
-  const guard = `OMX_${macroStem(name)}_SHAPE_H`;
+  if (typeof name !== 'string' || !name || schema === null || typeof schema !== 'object') throw new TypeError('renderShapeC: a shape has a name and a schema');
+  const path = shapePath('c', name);
+  const guard = guardOf(path);
   const P = `OMX_SHAPE_${macroStem(schema.title)}`;
   const lines = [
     `/* ${SPDX[0]} */`,
@@ -254,7 +264,7 @@ function renderShapeC({ name, rel, schema }) {
     `#ifndef ${guard}`,
     `#define ${guard}`,
     '',
-    `/** @file omx_${name}_shape.h`,
+    `/** @file ${path.split('/').pop()}`,
     ` *  @brief The shape ${schema.title} (${rel}): ${inComment(schema.description)}`,
     ` *  A C reader parses the document by key; these macros name every key, every word and the required set, so no name is`,
     ` *  typed twice. The schema itself is installed under the data directory for a reader that validates. */`,
@@ -284,7 +294,9 @@ function renderShapeC({ name, rel, schema }) {
     }
   }
   lines.push('', `#endif /* ${guard} */`, '');
-  return lines.join('\n');
+  const text = lines.join('\n');
+  if (!text.includes(`#ifndef ${guard}\n#define ${guard}\n`)) throw new Error(`renderShapeC: ${path} is not guarded by ${guard}`);
+  return text;
 }
 
 /** The `c` target: one header per shape. */

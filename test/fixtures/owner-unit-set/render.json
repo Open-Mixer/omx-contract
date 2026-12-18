@@ -10,7 +10,7 @@
         ],
         "brief": "The definitions of the package acme.",
         "includes": [
-          "omx_contract.h"
+          "omx-contract/numbers.h"
         ],
         "scope": "package",
         "limits": {}

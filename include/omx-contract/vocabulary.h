@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
-#ifndef OMX_VOCABULARY_H
-#define OMX_VOCABULARY_H
+#ifndef OMX_CONTRACT_VOCABULARY_H
+#define OMX_CONTRACT_VOCABULARY_H
 /*
  * GENERATED: DO NOT EDIT BY HAND.
  * Produced by `omx-contract render --target c` from Open-Mixer/omx-contract's data/: the vocabulary
@@ -13,6 +13,77 @@
 /** @file
  * @brief The vocabulary of omx-contract: every code and every word as a string define, with its sentence
  * where it carries one. */
+
+/* CONSOLE_DISPLAY_MODES (contract.d/console/console.json) */
+#define OMX_CONSOLE_DISPLAY_MODES_CHANNELS "channels" ///< The input channels.
+/** The source sentence (English) of OMX_CONSOLE_DISPLAY_MODES_CHANNELS. */
+#define OMX_CONSOLE_DISPLAY_MODES_CHANNELS_TEXT_EN "The input channels."
+#define OMX_CONSOLE_DISPLAY_MODES_SENDS "sends" ///< The sends of the selected channel or bus, on the faders.
+/** The source sentence (English) of OMX_CONSOLE_DISPLAY_MODES_SENDS. */
+#define OMX_CONSOLE_DISPLAY_MODES_SENDS_TEXT_EN "The sends of the selected channel or bus, on the faders."
+#define OMX_CONSOLE_DISPLAY_MODES_FX "fx" ///< The effects returns.
+/** The source sentence (English) of OMX_CONSOLE_DISPLAY_MODES_FX. */
+#define OMX_CONSOLE_DISPLAY_MODES_FX_TEXT_EN "The effects returns."
+#define OMX_CONSOLE_DISPLAY_MODES_AUX "aux" ///< The aux buses.
+/** The source sentence (English) of OMX_CONSOLE_DISPLAY_MODES_AUX. */
+#define OMX_CONSOLE_DISPLAY_MODES_AUX_TEXT_EN "The aux buses."
+#define OMX_CONSOLE_DISPLAY_MODES_DCA "dca" ///< The DCA groups.
+/** The source sentence (English) of OMX_CONSOLE_DISPLAY_MODES_DCA. */
+#define OMX_CONSOLE_DISPLAY_MODES_DCA_TEXT_EN "The DCA groups."
+#define OMX_CONSOLE_DISPLAY_MODES_MTX "mtx" ///< The matrix outputs.
+/** The source sentence (English) of OMX_CONSOLE_DISPLAY_MODES_MTX. */
+#define OMX_CONSOLE_DISPLAY_MODES_MTX_TEXT_EN "The matrix outputs."
+#define OMX_CONSOLE_DISPLAY_MODES_BUS "bus" ///< The mix buses.
+/** The source sentence (English) of OMX_CONSOLE_DISPLAY_MODES_BUS. */
+#define OMX_CONSOLE_DISPLAY_MODES_BUS_TEXT_EN "The mix buses."
+#define OMX_CONSOLE_DISPLAY_MODES_USER "user" ///< An operator's own layer.
+/** The source sentence (English) of OMX_CONSOLE_DISPLAY_MODES_USER. */
+#define OMX_CONSOLE_DISPLAY_MODES_USER_TEXT_EN "An operator's own layer."
+#define OMX_CONSOLE_DISPLAY_MODES_SPILL "spill" ///< The members of the selected group, spilled onto the faders.
+/** The source sentence (English) of OMX_CONSOLE_DISPLAY_MODES_SPILL. */
+#define OMX_CONSOLE_DISPLAY_MODES_SPILL_TEXT_EN "The members of the selected group, spilled onto the faders."
+/** The number of words of CONSOLE_DISPLAY_MODES. */
+#define OMX_CONSOLE_DISPLAY_MODES_COUNT 9u
+/** The words of CONSOLE_DISPLAY_MODES in their declared order, as a C initializer list. */
+#define OMX_CONSOLE_DISPLAY_MODES_INIT { "channels", "sends", "fx", "aux", "dca", "mtx", "bus", "user", "spill" }
+/** Expands `X(code, "word", NAME)` once per word of CONSOLE_DISPLAY_MODES, in order, the code being its place in the order. What the console's fader bay shows: the browsable sets (channels, aux, DCA, matrix, bus, user layers) and the contextual modes (sends on fader, FX, spill). */
+#define OMX_CONSOLE_DISPLAY_MODES(X) \
+    X(0u, "channels", CHANNELS) X(1u, "sends", SENDS) X(2u, "fx", FX) X(3u, "aux", AUX) \
+    X(4u, "dca", DCA) X(5u, "mtx", MTX) X(6u, "bus", BUS) X(7u, "user", USER) \
+    X(8u, "spill", SPILL)
+
+/* CONSOLE_EQ_FILL_MODES (contract.d/console/console.json) */
+#define OMX_CONSOLE_EQ_FILL_MODES_SUMMED "summed" ///< One summed shape.
+/** The source sentence (English) of OMX_CONSOLE_EQ_FILL_MODES_SUMMED. */
+#define OMX_CONSOLE_EQ_FILL_MODES_SUMMED_TEXT_EN "One summed shape."
+#define OMX_CONSOLE_EQ_FILL_MODES_BANDS "bands" ///< One shape per band.
+/** The source sentence (English) of OMX_CONSOLE_EQ_FILL_MODES_BANDS. */
+#define OMX_CONSOLE_EQ_FILL_MODES_BANDS_TEXT_EN "One shape per band."
+#define OMX_CONSOLE_EQ_FILL_MODES_OFF "off" ///< No fill.
+/** The source sentence (English) of OMX_CONSOLE_EQ_FILL_MODES_OFF. */
+#define OMX_CONSOLE_EQ_FILL_MODES_OFF_TEXT_EN "No fill."
+/** The number of words of CONSOLE_EQ_FILL_MODES. */
+#define OMX_CONSOLE_EQ_FILL_MODES_COUNT 3u
+/** The words of CONSOLE_EQ_FILL_MODES in their declared order, as a C initializer list. */
+#define OMX_CONSOLE_EQ_FILL_MODES_INIT { "summed", "bands", "off" }
+/** Expands `X(code, "word", NAME)` once per word of CONSOLE_EQ_FILL_MODES, in order, the code being its place in the order. How the console's EQ response area is filled. */
+#define OMX_CONSOLE_EQ_FILL_MODES(X) \
+    X(0u, "summed", SUMMED) X(1u, "bands", BANDS) X(2u, "off", OFF)
+
+/* CONSOLE_EQ_FILTER_GESTURE_FIELDS (contract.d/console/console.json) */
+#define OMX_CONSOLE_EQ_FILTER_GESTURE_FIELDS_FREQ_HZ "freqHz" ///< The filter's cutoff.
+/** The source sentence (English) of OMX_CONSOLE_EQ_FILTER_GESTURE_FIELDS_FREQ_HZ. */
+#define OMX_CONSOLE_EQ_FILTER_GESTURE_FIELDS_FREQ_HZ_TEXT_EN "The filter's cutoff."
+#define OMX_CONSOLE_EQ_FILTER_GESTURE_FIELDS_ON "on" ///< The filter's switch.
+/** The source sentence (English) of OMX_CONSOLE_EQ_FILTER_GESTURE_FIELDS_ON. */
+#define OMX_CONSOLE_EQ_FILTER_GESTURE_FIELDS_ON_TEXT_EN "The filter's switch."
+/** The number of words of CONSOLE_EQ_FILTER_GESTURE_FIELDS. */
+#define OMX_CONSOLE_EQ_FILTER_GESTURE_FIELDS_COUNT 2u
+/** The words of CONSOLE_EQ_FILTER_GESTURE_FIELDS in their declared order, as a C initializer list. */
+#define OMX_CONSOLE_EQ_FILTER_GESTURE_FIELDS_INIT { "freqHz", "on" }
+/** Expands `X(code, "word", NAME)` once per word of CONSOLE_EQ_FILTER_GESTURE_FIELDS, in order, the code being its place in the order. The fields a pass filter's gesture claims: its cutoff and its switch, one claim, so a step that arms a parked filter is guarded like the cutoff. */
+#define OMX_CONSOLE_EQ_FILTER_GESTURE_FIELDS(X) \
+    X(0u, "freqHz", FREQ_HZ) X(1u, "on", ON)
 
 /* RESOURCE_KINDS (data/resource-profile.json) */
 #define OMX_RESOURCE_KINDS_CPU "cpu" ///< The cost per sample at a rate and quantum, its percentile and its tail (plugin-qualification#115).
@@ -195,6 +266,62 @@
     X(0u, "no-gain-added", NO_GAIN_ADDED) X(1u, "output-le-input-plus", OUTPUT_LE_INPUT_PLUS) X(2u, "unity-at-default", UNITY_AT_DEFAULT) X(3u, "delayed-copy", DELAYED_COPY) \
     X(4u, "bypass-identity", BYPASS_IDENTITY) X(5u, "tail-decays", TAIL_DECAYS) X(6u, "constant-power-pan", CONSTANT_POWER_PAN) X(7u, "linear-sum", LINEAR_SUM) \
     X(8u, "finite", FINITE) X(9u, "no-denormal-state", NO_DENORMAL_STATE)
+
+/* METER_KINDS (contract.d/meter/meter.json) */
+#define OMX_METER_KINDS_LEVEL "level" ///< A signal level: its measurement one of the level words of METER_MEASUREMENTS, in dBFS, dBTP, LUFS or LU.
+/** The source sentence (English) of OMX_METER_KINDS_LEVEL. */
+#define OMX_METER_KINDS_LEVEL_TEXT_EN "A signal level."
+#define OMX_METER_KINDS_GAIN_REDUCTION "gain-reduction" ///< The gain a dynamics stage takes off, in dB, at or below 0.
+/** The source sentence (English) of OMX_METER_KINDS_GAIN_REDUCTION. */
+#define OMX_METER_KINDS_GAIN_REDUCTION_TEXT_EN "The gain a dynamics stage takes off."
+/** The number of words of METER_KINDS. */
+#define OMX_METER_KINDS_COUNT 2u
+/** The words of METER_KINDS in their declared order, as a C initializer list. */
+#define OMX_METER_KINDS_INIT { "level", "gain-reduction" }
+/** Expands `X(code, "word", NAME)` once per word of METER_KINDS, in order, the code being its place in the order. What a meter is, the ONE list (operator ruling 2026-12-04): a level or a gain reduction. A plugin descriptor's meter kind, the panel description's, a kernel's and the console's are these words; omx-dsp's ids are their titles. The schema's $defs.descriptorMeter kind enum is these words in this order (tools/unit-enum.mjs). */
+#define OMX_METER_KINDS(X) \
+    X(0u, "level", LEVEL) X(1u, "gain-reduction", GAIN_REDUCTION)
+
+/* METER_MEASUREMENTS (contract.d/meter/meter.json) */
+#define OMX_METER_MEASUREMENTS_PEAK "peak" ///< The largest sample magnitude since the last read (the sample peak, not the true peak), in dBFS; clear-on-read, the reader holds and decays it.
+/** The source sentence (English) of OMX_METER_MEASUREMENTS_PEAK. */
+#define OMX_METER_MEASUREMENTS_PEAK_TEXT_EN "The sample peak."
+#define OMX_METER_MEASUREMENTS_TRUE_PEAK "true-peak" ///< The true peak, the inter-sample peak of ITU-R BS.1770, in dBTP.
+/** The source sentence (English) of OMX_METER_MEASUREMENTS_TRUE_PEAK. */
+#define OMX_METER_MEASUREMENTS_TRUE_PEAK_TEXT_EN "The true peak."
+#define OMX_METER_MEASUREMENTS_LUFS_M "lufs-m" ///< The momentary loudness of ITU-R BS.1770 (EBU R128, 400 ms), in LUFS.
+/** The source sentence (English) of OMX_METER_MEASUREMENTS_LUFS_M. */
+#define OMX_METER_MEASUREMENTS_LUFS_M_TEXT_EN "The momentary loudness."
+#define OMX_METER_MEASUREMENTS_LUFS_S "lufs-s" ///< The short-term loudness of ITU-R BS.1770 (EBU R128, 3 s), in LUFS.
+/** The source sentence (English) of OMX_METER_MEASUREMENTS_LUFS_S. */
+#define OMX_METER_MEASUREMENTS_LUFS_S_TEXT_EN "The short-term loudness."
+#define OMX_METER_MEASUREMENTS_LUFS_I "lufs-i" ///< The integrated loudness of ITU-R BS.1770 (EBU R128, gated), in LUFS.
+/** The source sentence (English) of OMX_METER_MEASUREMENTS_LUFS_I. */
+#define OMX_METER_MEASUREMENTS_LUFS_I_TEXT_EN "The integrated loudness."
+#define OMX_METER_MEASUREMENTS_LRA "lra" ///< The loudness range of EBU Tech 3342, in LU.
+/** The source sentence (English) of OMX_METER_MEASUREMENTS_LRA. */
+#define OMX_METER_MEASUREMENTS_LRA_TEXT_EN "The loudness range."
+#define OMX_METER_MEASUREMENTS_GAIN_REDUCTION "gain-reduction" ///< A gain reduction's own measurement: the gain taken off, in dB.
+/** The source sentence (English) of OMX_METER_MEASUREMENTS_GAIN_REDUCTION. */
+#define OMX_METER_MEASUREMENTS_GAIN_REDUCTION_TEXT_EN "The gain taken off."
+#define OMX_METER_MEASUREMENTS_RMS "rms" ///< The root of the mean square over a window stated beside the word, in dBFS. An rms with the VU's 300 ms integration is vu and says vu.
+/** The source sentence (English) of OMX_METER_MEASUREMENTS_RMS. */
+#define OMX_METER_MEASUREMENTS_RMS_TEXT_EN "The root mean square level."
+#define OMX_METER_MEASUREMENTS_VU "vu" ///< IEC 60268-17: the 300 ms integration of the rectified signal, 99 % of a step in 300 ms, applied before the value is published, in dBFS.
+/** The source sentence (English) of OMX_METER_MEASUREMENTS_VU. */
+#define OMX_METER_MEASUREMENTS_VU_TEXT_EN "The VU level."
+#define OMX_METER_MEASUREMENTS_PPM "ppm" ///< IEC 60268-10 quasi-peak (type I: 5 ms integration, 20 dB fall in 1.5 s; type II: 10 ms, 24 dB in 2.8 s), applied before the value is published, in dBFS.
+/** The source sentence (English) of OMX_METER_MEASUREMENTS_PPM. */
+#define OMX_METER_MEASUREMENTS_PPM_TEXT_EN "The quasi-peak programme level."
+/** The number of words of METER_MEASUREMENTS. */
+#define OMX_METER_MEASUREMENTS_COUNT 10u
+/** The words of METER_MEASUREMENTS in their declared order, as a C initializer list. */
+#define OMX_METER_MEASUREMENTS_INIT { "peak", "true-peak", "lufs-m", "lufs-s", "lufs-i", "lra", "gain-reduction", "rms", "vu", "ppm" }
+/** Expands `X(code, "word", NAME)` once per word of METER_MEASUREMENTS, in order, the code being its place in the order. What a meter measures, the ONE list (operator ruling 2026-12-04), each word under its kind (x-group, a word of METER_KINDS): a level's sample peak, true peak, momentary, short-term and integrated loudness, loudness range, root mean square, VU and quasi-peak programme level, and a gain reduction's own. The word is stated, never inferred from a unit: dBFS is the unit of a peak and of an RMS alike. The first six codes are omx-dsp's measurement order and are never moved; a new word is appended. The schema's $defs.descriptorMeter measurement enum is these words in this order (tools/unit-enum.mjs). */
+#define OMX_METER_MEASUREMENTS(X) \
+    X(0u, "peak", PEAK) X(1u, "true-peak", TRUE_PEAK) X(2u, "lufs-m", LUFS_M) X(3u, "lufs-s", LUFS_S) \
+    X(4u, "lufs-i", LUFS_I) X(5u, "lra", LRA) X(6u, "gain-reduction", GAIN_REDUCTION) X(7u, "rms", RMS) \
+    X(8u, "vu", VU) X(9u, "ppm", PPM)
 
 /* PARAM_UNITS (contract.d/param/param.json) */
 #define OMX_PARAM_UNITS_DB "dB" ///< Decibels, a gain or a level relative to unity.
@@ -758,4 +885,4 @@
     X(4u, "lowpass", LOWPASS) X(5u, "notch", NOTCH) X(6u, "bandpass", BANDPASS) X(7u, "allpass1", ALLPASS1) \
     X(8u, "allpass2", ALLPASS2)
 
-#endif /* OMX_VOCABULARY_H */
+#endif /* OMX_CONTRACT_VOCABULARY_H */

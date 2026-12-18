@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /**
  * The verbs' C render (docs/contract-dir.md), by kind and never by item: every verb of every `verbs` item, as
- * `omx_host_verbs.h` for a whole read and `<stem>_host_verbs.h` for one package (`render --package`, the
+ * `omx-contract/host_verbs.h` for a whole read and `<package>/host_verbs.h` for one package (`render --package`, the
  * stem render/vocabulary.mjs names). A verb is `OMX_VERB_<VERB>`, its word, and `OMX_VERB_<VERB>_FMT`, its format;
  * what each host owes it is a table a host reads at run time. The ts and json renders carry the items as they carry
  * any other.
@@ -17,9 +17,6 @@ const oneLine = (s) => String(s ?? '').replace(/\*\//g, '* /').replace(/\s+/g, '
 
 /** What a host owes a verb, in the order of the C enum: a host a verb leaves out owes it nothing. */
 export const LEVELS = ['unsupported', 'optional', 'required'];
-
-/** The header of a whole read. */
-export const VERBS_HEADER = 'omx_host_verbs.h';
 
 /** A verb's C name: OMX_VERB_ and the word in upper snake case (track_info is OMX_VERB_TRACK_INFO). */
 export const verbMacro = (word) => `OMX_VERB_${constCase(word)}`;
@@ -77,7 +74,7 @@ export function renderVerbsHeader(resolved, pkg) {
     const M = verbMacro(verb.verb);
     return `    { ${M}, ${M}_FMT, ${M}_REPLY, { ${hosts.map((h) => level(verb.implementedBy[h])).join(', ')} } },`;
   });
-  return `// SPDX-License-Identifier: GPL-3.0-or-later
+  const text = `// SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 #ifndef ${guard}
 #define ${guard}
@@ -142,15 +139,24 @@ static inline enum omx_host_verb_level ${stem}_host_verb_level(const char *verb,
 
 #endif /* ${guard} */
 `;
+  if (!text.includes(`#ifndef ${guard}\n#define ${guard}\n`)) throw new Error(`renderVerbsHeader: the header is not guarded by ${guard}`);
+  return text;
 }
 
 /**
- * The include path of a verbs header (docs/naming.md): the base's `omx_host_verbs.h`, a package's `<package>/host_verbs.h`,
+ * The include path of a verbs header (docs/naming.md): a package's `<package>/host_verbs.h` (omx-contract's `omx-contract/host_verbs.h`),
  * the words its name already says left out (verbs-fixture's is `verbs-fixture/host.h`).
  * PRE: none.
  * POST: an include path check-names accepts for the package.
  */
-export const verbsHeader = (pkg) => headerPath(pkg ?? BASE_MODULE, [vocabularyStem(pkg ?? BASE_MODULE), 'host', 'verbs']);
+export const verbsHeader = (pkg) => {
+  const path = headerPath(pkg ?? BASE_MODULE, [vocabularyStem(pkg ?? BASE_MODULE), 'host', 'verbs']);
+  if (!path.endsWith('.h')) throw new Error(`verbsHeader: ${path} is not a header path`);
+  return path;
+};
+
+/** The header of a whole read: omx-contract's, `omx-contract/host_verbs.h`. */
+export const VERBS_HEADER = verbsHeader(undefined);
 
 /**
  * The c file of one package's verbs (`render --package`), `[{ path, text }]`, empty when it declares none.
@@ -159,5 +165,7 @@ export const verbsHeader = (pkg) => headerPath(pkg ?? BASE_MODULE, [vocabularySt
  */
 export function packageVerbsC(resolved, pkg) {
   const text = renderVerbsHeader(resolved, pkg);
-  return text === undefined ? [] : [{ path: verbsHeader(pkg), text }];
+  const files = text === undefined ? [] : [{ path: verbsHeader(pkg), text }];
+  if (files.length > 1 || files.some((f) => f.path !== verbsHeader(pkg))) throw new Error('packageVerbsC: at most one file, at verbsHeader(pkg)');
+  return files;
 }

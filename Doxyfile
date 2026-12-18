@@ -12,7 +12,7 @@
 PROJECT_NAME           = omx-contract
 PROJECT_BRIEF          = "The declarations of OpenMixer, as data, rendered to C"
 OUTPUT_DIRECTORY       = build/doxygen
-INPUT                  = include
+INPUT                  = include/omx-contract
 FILE_PATTERNS          = *.h
 RECURSIVE              = NO
 FULL_PATH_NAMES        = NO

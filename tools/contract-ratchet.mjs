@@ -16,39 +16,48 @@
 // origin/devel (origin/main where no devel exists). The diff includes the working tree and files not yet added. Only what the diff TOUCHES is
 // judged; existing code is never a debt list and gets its contract when it is next changed.
 //
-// ts: every EXPORTED function the diff touches (`export function`, or `export const` bound to an arrow function or a
-//     function expression) in a source file (.ts .mts .cts .js .mjs .cjs under a --src path, default `src` and `app`;
-//     tests, `*.fake.*`, `__fixtures__/` and `.d.ts` excluded) must carry:
+// EVERY function the diff touches is judged, internal ones too (owner ruling 2026-12-11, omx-contract#324): a function
+// declared inside another function's body is part of that function. Tests, fixtures, bench, examples and generated
+// files (GENERATED, @generated or "do not edit" in their first 15 lines) stay out. Each must carry a docstring with PRE
+// and POST lines, and the body checks both: PRE: none and POST: none need no check. A check named for one condition
+// serves that one (OMXC_PRE, REQUIRE: the PRE; OMXC_POST, ENSURE: the POST); a neutral one (assert, throw, raise,
+// ASSERT, INVARIANT) serves one condition, so a PRE and a POST need two.
+//
+// ts: in a source file (.ts .mts .cts .js .mjs .cjs under a --src path, default `src` and `app`; tests, `*.fake.*`,
+//     `__fixtures__/` and `.d.ts` excluded): every module-level function declaration and const bound to an arrow or a
+//     function expression, exported or not, and every method, constructor, accessor and arrow property of a
+//     module-level class (named `Class.member`).
 //       docstring    a TSDoc/JSDoc block (`/** ... */`);
-//       PRE          a `PRE:` line (`Precondition:` is the same word). `PRE: none` says there is none;
-//       checked PRE  any other PRE is checked in the body: a `throw`, an `assert`, a refusal built or returned (a call
-//                    whose name ends in `Refusal` or begins with `refuse`), or a zod `.parse(`;
-//       POST         a `POST:` line (or `Postcondition:`);
-//       test         a test file of the package (`*.test.*`, `*.spec.*`, or a file under `test/` or `tests/`) naming it.
+//       PRE, POST    a `PRE:` and a `POST:` line (`Precondition:`, `Postcondition:` are the same words);
+//       checked      a PRE check: a refusal built or returned (a call whose name ends in `Refusal` or begins with
+//                    `refuse`) or a zod `.parse(`; a POST check: a call whose name begins with `ensure`; neutral: a
+//                    `throw` or an `assert`;
+//       test         an EXPORTED function only: a test file of the package (`*.test.*`, `*.spec.*`, or a file under
+//                    `test/` or `tests/`) naming it.
 //     TypeScript is resolved from the judged repository first, then from beside this file; neither is NOT MEASURED.
-// c:  every EXPORTED function the diff touches (a non-static definition in a .c file whose name a header of the
-//     repository declares, or a non-static prototype in a header) in a source file (.c .h under a --src path, default
-//     the whole tree; test/, tests/, fuzz/, bench/, examples/ excluded) must carry:
-//       docstring    a doc comment (`/** */`, `/*! */` or `///` lines) on its header declaration or its definition;
-//       PRE, POST    a `PRE:` and a `POST:` line in it (the long forms are the same words);
-//       checked PRE  any PRE but `PRE: none` is checked in the definition's body by an assertion: `assert(`, or a macro
-//                    or function whose name has a PRE, POST, ASSERT, REQUIRE or INVARIANT word (omx-contract's
-//                    OMXC_PRE / OMXC_RT_PRE of <omx_check.h>, omx-dsp's OMX_PRE, ...), or one matching
-//                    --check. A real-time function checks with OMXC_RT_PRE, compiled out of a release (NDEBUG) build, so
-//                    the audio thread does no extra work there.
+// c:  in a source file (.c .h under a --src path, default the whole tree; test/, tests/, fuzz/, bench/, examples/
+//     excluded): every definition, static or not, and every prototype in a header.
+//       docstring    a doc comment (`/** */`, `/*! */` or `///` lines) on a declaration or the definition;
+//       PRE, POST    a `PRE:` and a `POST:` line in it (the long forms and doxygen's @pre/@post are the same words);
+//       checked      in the definition's body, by an assertion: `assert(`, or a macro or function whose name has a PRE,
+//                    POST, ASSERT, REQUIRE, ENSURE or INVARIANT word, or one matching --check.
+//       real-time    a file carrying the comment `omx-contract: real-time` alone on a line is on the audio path: its bodies check only
+//                    through OMXC_RT_PRE / OMXC_RT_POST of <omx-contract/check.h> (nothing in a release, NDEBUG,
+//                    build) or omx-dsp's OMX_PRE / OMX_POST / OMX_INVARIANT (compiled by OMX_CONTRACTS). Any other
+//                    check there is a finding (`real-time check (<name>)`) and serves no condition.
 //     A prototype with no definition in the repository (an inline elsewhere, a callback type) is judged on its docs only.
-// py: every PUBLIC module-level function the diff touches (a `def` whose name has no leading `_`) in a .py file under
-//     a --src path (default the whole tree; test/, tests/, `test_*.py` and `*_test.py` excluded) carries a docstring
-//     with PRE and POST lines, and any PRE but `PRE: none` is checked in its body by an `assert` or a `raise`. Read by
-//     python3's own ast (python3 -I), so no parser of ours guesses at Python.
+// py: in a .py file under a --src path (default the whole tree; test/, tests/, `test_*.py` and `*_test.py` excluded):
+//     every module-level `def`, private ones too, and every method of a module-level class (`Class.method`);
+//     `@overload` stubs are signatures, not functions. A docstring with PRE and POST lines, each checked by an `assert`
+//     or a `raise`. Read by python3's own ast (python3 -I), so no parser of ours guesses at Python.
 //
 // PRE:  run inside a git work tree; the base resolves (a base that does not is exit 2, NOT MEASURED, never a pass).
-// POST: exit 0 with `contract-ratchet: <mode> <dir>: <n> exported function(s) touched, all carry their contract`;
+// POST: exit 0 with `contract-ratchet: <mode> <dir>: <n> function(s) touched, all carry their contract`;
 //       exit 1 with one `CONTRACT <file>:<line> <name>: missing <what>[, <what>]` line per function that lacks a part;
-//       exit 2 NOT MEASURED; exit 64 usage. --self-test: exit 0 when both judges flag every positive fixture and pass
-//       every negative one, the end-to-end runs see a change in a scratch repository, AND a copy of this file with its
-//       detector words sabotaged FAILS the same self-test (rule R-006: a guard is decoration until it has been
-//       sabotaged); exit 1 otherwise.
+//       exit 2 NOT MEASURED; exit 64 usage. --self-test: exit 0 when the judges flag every positive fixture and pass
+//       every negative one, the end-to-end runs see a change in a scratch repository, AND each sabotaged copy of this
+//       file (the detector words, the internal scope, the checked POST, the real-time mark) FAILS the same self-test
+//       (rule R-006: a guard is decoration until it has been sabotaged); exit 1 otherwise.
 import { execFileSync } from 'node:child_process';
 import { existsSync, lstatSync, readFileSync, statSync, writeFileSync, mkdtempSync, mkdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -62,11 +71,23 @@ import { isMain } from '../lib/entry.mjs';
  * and `@post`/`\post` (omx-dsp's headers) are the same words as `PRE:` and `POST:`; group 1 of PRE_WORD is the condition's text.
  */
 export const PRE_WORD = /(?:^|[\s*(.;/!])(?:(?:PRE|Preconditions?)\s*:|[@\\]pre\b\s*:?)\s*(.*)$/m;
-export const POST_WORD = /(?:^|[\s*(.;/!])(?:(?:POST|Postconditions?)\s*:|[@\\]post\b)/m;
-/** A TS/JS call that checks a precondition: `fooRefusal(...)`, `refuse(...)`, `refuseX(...)`, `schema.parse(...)`, `assert(...)`. */
-const CHECK_CALL = /(Refusal|^refuse\w*|\.parse|^assert(\.\w+)?|\.assert\w*)$/;
-/** A C assertion: `assert(`, or a name carrying a PRE, POST, ASSERT, REQUIRE or INVARIANT word. */
-export const C_CHECK = /\b(assert|[A-Za-z0-9_]*(?:^|_)(?:PRE|POST|ASSERT|REQUIRE|INVARIANT)(?:_[A-Za-z0-9_]*)?)\s*\(/;
+export const POST_WORD = /(?:^|[\s*(.;/!])(?:(?:POST|Postconditions?)\s*:|[@\\]post\b\s*:?)\s*(.*)$/m;
+/** The conditions a body must check when its docstring states them (owner ruling 2026-12-11: PRE and POST). */
+export const CHECKED_CONDITIONS = ['PRE', 'POST'];
+/** Internal functions (static C, non-exported TS, methods, private py) are judged too (owner ruling 2026-12-11). */
+export const INTERNAL_JUDGED = true;
+/** The comment that puts a C file on the real-time (audio) path, alone on its line: `/* omx-contract: real-time *\/` or `// omx-contract: real-time`; a mention in prose marks nothing. */
+export const RT_MARK = /^[ \t]*(?:\/\*[ \t]*omx-contract:[ \t]*real-time[ \t]*\*\/|\/\/[ \t]*omx-contract:[ \t]*real-time)[ \t]*$/m;
+/** The checks a real-time file may make: compiled out of a release build (OMXC_RT_*: NDEBUG; omx-dsp's OMX_*: OMX_CONTRACTS). */
+const RT_FORM = /^(?:OMXC_RT_(?:PRE|POST)|OMX_(?:PRE|POST|INVARIANT)(?:_[A-Z0-9_]+)?)$/;
+/** A TS/JS call that checks a precondition (`fooRefusal(...)`, `refuse(...)`, `schema.parse(...)`), a postcondition (`ensure...(...)`), or either (`assert(...)`). */
+const TS_PRE_CALL = /(Refusal|^refuse\w*|\.parse)$/;
+const TS_POST_CALL = /(^ensure\w*|\.ensure\w*)$/;
+const TS_ANY_CALL = /(^assert(\.\w+)?|\.assert\w*)$/;
+/** A C assertion: `assert(`, or a name carrying a PRE, POST, ASSERT, REQUIRE, ENSURE or INVARIANT word. */
+export const C_CHECK = /\b(assert|[A-Za-z0-9_]*(?:^|_)(?:PRE|POST|ASSERT|REQUIRE|ENSURE|INVARIANT)(?:_[A-Za-z0-9_]*)?)\s*\(/;
+/** A generated file says so in its first lines; it is rendered, never hand-touched, so it is never judged. */
+const GENERATED = /\bGENERATED\b|@generated\b|\b[Dd][Oo] [Nn][Oo][Tt] [Ee][Dd][Ii][Tt]\b/;
 const TEST_FILE = /(^|\/)(tests?)\/|\.(test|spec)\.[cm]?[jt]s$/;
 const PY_EXCLUDED = /(^|\/)(tests?)\/|(^|\/)test_[^/]*\.py$|_test\.py$/;
 const C_EXCLUDED = /(^|\/)(tests?|fuzz|bench|benchmarks?|examples?)\//;
@@ -123,20 +144,90 @@ export function isCSource(rel, srcs = ['.']) {
   return under && /\.[ch]$/.test(rel) && !C_EXCLUDED.test(`/${rel}`) && !/(^|\/)(build|node_modules|vendor)\//.test(rel);
 }
 
+/**
+ * Is `text` a generated file (rendered by a tool, never edited by hand)?
+ * PRE: `text` is a string (anything else is refused by a throw).
+ * POST: true when one of its first 15 lines says GENERATED, @generated or "do not edit".
+ * @param {string} text
+ * @returns {boolean}
+ */
+export function isGenerated(text) {
+  if (typeof text !== 'string') throw new TypeError('isGenerated: text is a string');
+  const generated = GENERATED.test(text.split('\n', 15).join('\n'));
+  if (typeof generated !== 'boolean') throw new TypeError('isGenerated: the answer is a boolean');
+  return generated;
+}
+
+/**
+ * The checks one body makes, by the condition each serves.
+ * @typedef {{ pre: number, post: number, any: number, plain: string[] }} Checks
+ */
+
+/**
+ * The condition a C check serves, read from the words of its name.
+ * PRE: `name` is a non-empty identifier. POST: 'pre' for a PRE/REQUIRE word alone, 'post' for a POST/ENSURE word
+ * alone, 'any' otherwise (assert, ASSERT, INVARIANT, a --check word).
+ * @param {string} name
+ * @returns {'pre' | 'post' | 'any'}
+ */
+function cRole(name) {
+  if (typeof name !== 'string' || name === '') throw new TypeError('cRole: name is an identifier');
+  const words = name.toUpperCase().split('_');
+  const pre = words.some((w) => w === 'PRE' || w === 'REQUIRE' || w === 'REQUIRES');
+  const post = words.some((w) => w === 'POST' || w === 'ENSURE' || w === 'ENSURES');
+  const role = pre === post ? 'any' : pre ? 'pre' : 'post';
+  if (!['pre', 'post', 'any'].includes(role)) throw new Error('cRole: a role');
+  return role;
+}
+
+/**
+ * The checks of one C body: each assertion `check` finds, by the condition it serves.
+ * PRE: `body` is code with its comments and strings blanked; `check` a pattern whose group 1 (or whole match) names the check.
+ * POST: the counts by role; in a real-time body (`rt`) a check that is not an RT form is listed in `plain` and counts
+ * for nothing.
+ * @param {string} body
+ * @param {RegExp} check
+ * @param {boolean} rt
+ * @returns {Checks}
+ */
+function cChecks(body, check, rt) {
+  if (typeof body !== 'string' || !(check instanceof RegExp)) throw new TypeError('cChecks: a body and a pattern');
+  const k = { pre: 0, post: 0, any: 0, plain: [] };
+  for (const m of body.matchAll(new RegExp(check.source, `${check.flags.replace('g', '')}g`))) {
+    const name = m[1] ?? m[0].replace(/\s*\($/, '');
+    if (rt && !RT_FORM.test(name)) { if (!k.plain.includes(name)) k.plain.push(name); continue; }
+    k[cRole(name)]++;
+  }
+  if (k.pre + k.post + k.any < 0) throw new Error('cChecks: counts are never negative');
+  return k;
+}
+
 // --- ts judge ----------------------------------------------------------------------------------------------------
 
-/** TypeScript from the judged repository, the calling directory, or beside this file, in that order. */
+/**
+ * TypeScript from the judged repository, the calling directory, or beside this file, in that order.
+ * PRE: `top` is the judged repository's directory, a string.
+ * POST: the typescript module (it carries createSourceFile), or null when none of the three resolves one.
+ * @param {string} top
+ * @returns {any}
+ */
 function loadTs(top) {
+  if (typeof top !== 'string') throw new TypeError('loadTs: top is a directory');
   for (const from of [join(top, 'package.json'), join(process.cwd(), 'package.json'), fileURLToPath(import.meta.url)]) {
-    try { return createRequire(from)('typescript'); } catch { /* next */ }
+    let ts;
+    try { ts = createRequire(from)('typescript'); } catch { continue; }
+    if (typeof ts?.createSourceFile !== 'function') throw new Error(`loadTs: the typescript beside ${from} has no createSourceFile`);
+    return ts;
   }
   return null;
 }
 
 /**
- * Judge one TS/JS source text: every exported function whose span (its docstring included) meets a changed line.
+ * Judge one TS/JS source text: every function whose span (its docstring included) meets a changed line: module-level
+ * declarations and const arrows, exported or not, and the members of module-level classes.
  * PRE: `ts` is the typescript module; `changed` holds 1-based line numbers; `testCorpus` is the text of the tests.
- * POST: one finding per touched exported function: `{ name, line, missing: string[] }`, missing empty when it conforms.
+ * POST: one finding per touched function: `{ name, line, missing: string[] }`, missing empty when it conforms; only an
+ * exported one needs a test naming it.
  * @param {any} ts
  * @param {string} fileName
  * @param {string} text
@@ -154,63 +245,95 @@ export function judgeTs(ts, fileName, text, changed, testCorpus) {
     const docs = (ts.getLeadingCommentRanges(text, n.pos) ?? []).filter((r) => text.startsWith('/**', r.pos));
     return docs.length > 0 ? text.slice(docs[docs.length - 1].pos, docs[docs.length - 1].end) : undefined;
   };
-  const checksPre = (body) => {
-    let found = false;
+  const checks = (body) => {
+    const k = { pre: 0, post: 0, any: 0, plain: [] };
     const visit = (n) => {
-      if (found) return;
-      if (ts.isThrowStatement(n)) { found = true; return; }
+      if (ts.isThrowStatement(n)) k.any++;
       if (ts.isCallExpression(n)) {
         const callee = n.expression.getText(sf);
         const name = ts.isPropertyAccessExpression(n.expression) ? `.${n.expression.name.text}` : callee;
-        if (CHECK_CALL.test(name) || CHECK_CALL.test(callee)) { found = true; return; }
+        const is = (re) => re.test(name) || re.test(callee);
+        if (is(TS_PRE_CALL)) k.pre++; else if (is(TS_POST_CALL)) k.post++; else if (is(TS_ANY_CALL)) k.any++;
       }
-      if (ts.isNewExpression(n) && /Refusal/.test(n.expression.getText(sf))) { found = true; return; }
+      if (ts.isNewExpression(n) && /Refusal/.test(n.expression.getText(sf))) k.pre++;
       ts.forEachChild(n, visit);
     };
     if (body) visit(body);
-    return found;
+    return k;
   };
   const findings = [];
-  const judge = (stmt, name, body) => {
-    const doc = docOf(stmt);
-    const from = lineOf(doc === undefined ? stmt.getStart(sf) : stmt.getFullStart() + text.slice(stmt.getFullStart()).indexOf('/**'));
-    const to = lineOf(stmt.getEnd());
+  const judge = (node, name, body, isExported, overloadDoc) => {
+    if (!isExported && !INTERNAL_JUDGED) return;
+    const doc = docOf(node) ?? overloadDoc;
+    const own = docOf(node) !== undefined;
+    const from = lineOf(own ? node.getFullStart() + text.slice(node.getFullStart()).indexOf('/**') : node.getStart(sf));
+    const to = lineOf(node.getEnd());
     let touched = false;
     for (let l = from; l <= to && !touched; l++) touched = changed.has(l);
     if (!touched) return;
-    findings.push({ name, line: lineOf(stmt.getStart(sf)), missing: missingParts(doc, () => checksPre(body), name, testCorpus) });
+    findings.push({ name, line: lineOf(node.getStart(sf)), missing: missingParts(doc, () => checks(body), name, isExported ? testCorpus : null) });
   };
+  const fnInit = (init) => init !== undefined && (ts.isArrowFunction(init) || ts.isFunctionExpression(init));
+  // an overload set carries its docstring on the first signature; the body is the function judged
+  const overloads = new Map();
   for (const stmt of sf.statements) {
-    if (ts.isFunctionDeclaration(stmt) && exported(stmt) && stmt.name) judge(stmt, stmt.name.text, stmt.body);
-    if (ts.isVariableStatement(stmt) && exported(stmt)) {
-      for (const d of stmt.declarationList.declarations) {
-        const init = d.initializer;
-        if (ts.isIdentifier(d.name) && init && (ts.isArrowFunction(init) || ts.isFunctionExpression(init))) judge(stmt, d.name.text, init.body);
+    const ex = exported(stmt);
+    if (ts.isFunctionDeclaration(stmt)) {
+      const name = stmt.name?.text ?? 'default';
+      if (!stmt.body) { if (!overloads.has(name)) overloads.set(name, docOf(stmt)); continue; }
+      judge(stmt, name, stmt.body, ex, overloads.get(name));
+    }
+    if (ts.isVariableStatement(stmt)) {
+      for (const d of stmt.declarationList.declarations) if (ts.isIdentifier(d.name) && fnInit(d.initializer)) judge(stmt, d.name.text, d.initializer.body, ex);
+    }
+    if (ts.isClassDeclaration(stmt)) {
+      const cls = stmt.name?.text ?? 'default';
+      for (const m of stmt.members) {
+        const member = m.name === undefined ? 'constructor' : m.name.getText(sf);
+        if ((ts.isMethodDeclaration(m) || ts.isConstructorDeclaration(m) || ts.isGetAccessorDeclaration(m) || ts.isSetAccessorDeclaration(m)) && m.body) judge(m, `${cls}.${member}`, m.body, false);
+        if (ts.isPropertyDeclaration(m) && fnInit(m.initializer)) judge(m, `${cls}.${member}`, m.initializer.body, false);
       }
     }
   }
+  if (findings.some((f) => !Array.isArray(f.missing) || !Number.isInteger(f.line))) throw new Error('judgeTs: every finding has a line and its missing parts');
   return findings;
 }
 
 /**
- * The parts a docstring and its body lack (the one rule both judges apply).
- * PRE: `checked` is a thunk answering whether the body checks its PRE; `corpus` is null when no test is required.
- * POST: the missing parts in the fixed order docstring, PRE, checked PRE, POST, test; empty when the contract is whole.
+ * The parts a docstring and its body lack (the one rule every judge applies).
+ * PRE: `checks` is a thunk answering the body's checks (a Checks record, or a boolean: true for a body that checks
+ * both, as a prototype judged on its docs alone); `corpus` is null when no test is required.
+ * POST: the missing parts in the fixed order docstring, PRE, checked PRE, POST, checked POST, real-time check (<name>)
+ * per plain check of a real-time body, test; empty when the contract is whole. A condition named for one side serves
+ * that side; a neutral check serves one side, the PRE first.
  * @param {string | undefined} doc
- * @param {() => boolean} checked
+ * @param {() => (Checks | boolean)} checks
  * @param {string} name
  * @param {string | null} corpus
  * @returns {string[]}
  */
-export function missingParts(doc, checked, name, corpus) {
-  if (typeof checked !== 'function') throw new TypeError('missingParts: checked is a thunk');
+export function missingParts(doc, checks, name, corpus) {
+  if (typeof checks !== 'function') throw new TypeError('missingParts: checks is a thunk');
   const missing = [];
+  let got = null;
+  const counts = () => {
+    if (got !== null) return got;
+    const v = checks();
+    got = typeof v === 'boolean' ? { pre: v ? 1 : 0, post: v ? 1 : 0, any: 0, plain: [] } : { ...v, plain: [...(v.plain ?? [])] };
+    return got;
+  };
+  const stated = (word) => (doc === undefined ? null : word.exec(doc));
+  const needs = (m) => m !== null && !/^none\b/i.test(m[1].trim());
+  const served = (side) => { const k = counts(); if (k[side] > 0) { k[side]--; return true; } if (k.any > 0) { k.any--; return true; } return false; };
   if (doc === undefined) missing.push('docstring');
-  const pre = doc === undefined ? null : PRE_WORD.exec(doc);
+  const pre = stated(PRE_WORD); const post = stated(POST_WORD);
   if (doc !== undefined && pre === null) missing.push('PRE');
-  if (pre !== null && !/^none\b/i.test(pre[1].trim()) && !checked()) missing.push('checked PRE');
-  if (doc !== undefined && !POST_WORD.test(doc)) missing.push('POST');
+  if (CHECKED_CONDITIONS.includes('PRE') && needs(pre) && !served('pre')) missing.push('checked PRE');
+  if (doc !== undefined && post === null) missing.push('POST');
+  if (CHECKED_CONDITIONS.includes('POST') && needs(post) && !served('post')) missing.push('checked POST');
+  for (const p of counts().plain) missing.push(`real-time check (${p})`);
   if (corpus !== null && !new RegExp(`\\b${name.replace(/\$/g, '\\$')}\\b`).test(corpus)) missing.push('test');
+  if (new Set(missing).size !== missing.length) throw new Error('missingParts: each part is named once');
   return missing;
 }
 
@@ -329,9 +452,13 @@ function lstatIsLink(p) { try { return lstatSync(p).isSymbolicLink(); } catch { 
 function lineAt(text, offset) { let n = 1; for (let i = 0; i < offset && i < text.length; i++) if (text[i] === '\n') n++; return n; }
 
 /**
- * Judge the C sources of a tree: every exported function a changed line meets.
+ * Judge the C sources of a tree: every function a changed line meets, static ones too.
  * PRE: `files` maps each C source path (relative to the tree) to its text; `changed` maps a path to its changed lines;
- * `check` is the assertion pattern. POST: one finding per touched exported function, `{ file, name, line, missing }`.
+ * `check` is the assertion pattern.
+ * POST: one finding per touched function, `{ file, name, line, missing }`: a definition (static or not), a header
+ * prototype, a static forward declaration; a static function, `main` and a name no header declares are their file's own
+ * (two files may each have a `helper`, every program its `main`); a header-declared name is one function across files.
+ * A body in a file marked real-time (RT_MARK) checks only through the RT forms.
  * @param {Map<string, string>} files
  * @param {Map<string, Set<number>>} changed
  * @param {RegExp} check
@@ -339,15 +466,22 @@ function lineAt(text, offset) { let n = 1; for (let i = 0; i < offset && i < tex
  */
 export function judgeC(files, changed, check = C_CHECK) {
   if (!(files instanceof Map) || !(changed instanceof Map)) throw new TypeError('judgeC: files and changed are maps');
+  const header = (f) => /\.h$/.test(f);
+  // a name belongs to its file unless a header names it: `main`, every static function and every non-static function no
+  // header declares are one translation unit's own (omx-contract#16); a header-declared name is the one function its
+  // header, its definition and its prototypes all speak of
+  const inHeader = new Set();
+  for (const [f, text] of files) if (header(f)) for (const fn of cFunctions(text)) inHeader.add(fn.name);
+  const key = (f, fn) => (fn.static || fn.name === 'main' || !inHeader.has(fn.name) ? `${f}\0${fn.name}` : fn.name);
   const decls = new Map(); const defs = new Map();
   const parsed = new Map();
   for (const [f, text] of files) {
     const fns = cFunctions(text); parsed.set(f, fns);
     for (const fn of fns) {
-      if (fn.static) continue;
       const rec = { file: f, text, fn, doc: cDocAbove(text, fn.start) };
-      if (/\.h$/.test(f) && !fn.def) { if (!decls.has(fn.name)) decls.set(fn.name, []); decls.get(fn.name).push(rec); }
-      if (fn.def) defs.set(fn.name, rec);
+      const k = key(f, fn);
+      if (!fn.def && (header(f) || fn.static)) { if (!decls.has(k)) decls.set(k, []); decls.get(k).push(rec); }
+      if (fn.def) defs.set(k, rec);
     }
   }
   const judged = new Map();
@@ -362,41 +496,52 @@ export function judgeC(files, changed, check = C_CHECK) {
     if (!changed.has(f)) continue;
     const text = files.get(f);
     for (const fn of fns) {
-      if (fn.static) continue;
-      const exportedFn = fn.def ? (decls.has(fn.name) || /\.h$/.test(f)) : /\.h$/.test(f);
-      if (!exportedFn) continue;
+      const k = key(f, fn);
+      // a non-static prototype in a .c file names a function defined elsewhere: its definition is what is judged
+      if (!fn.def && !fn.static && !header(f)) continue;
+      const exportedFn = !fn.static && (fn.def ? (decls.has(k) || header(f)) : header(f));
+      if (!exportedFn && !INTERNAL_JUDGED) continue;
       const doc = cDocAbove(text, fn.start);
-      if (!touches(f, text, fn, doc) || judged.has(fn.name)) continue;
-      const docs = [doc, ...(decls.get(fn.name) ?? []).map((r) => r.doc), defs.get(fn.name)?.doc].filter((d) => d !== undefined);
+      if (!touches(f, text, fn, doc) || judged.has(k)) continue;
+      const def = defs.get(k);
+      const docs = [doc, ...(decls.get(k) ?? []).map((r) => r.doc), def?.doc].filter((d) => d !== undefined);
       const whole = docs.find((d) => PRE_WORD.test(d) && POST_WORD.test(d)) ?? docs.find((d) => PRE_WORD.test(d) || POST_WORD.test(d)) ?? docs[0];
-      const def = defs.get(fn.name);
-      const checked = () => def !== undefined && check.test(blankKeepCalls(def.text.slice(def.fn.bodyStart, def.fn.end)));
-      const missing = missingParts(whole, def === undefined ? () => true : checked, fn.name, null);
-      judged.set(fn.name, { file: f, name: fn.name, line: lineAt(text, fn.nameAt), missing });
+      const checks = () => cChecks(blankC(def.text.slice(def.fn.bodyStart, def.fn.end)), check, RT_MARK.test(def.text));
+      const missing = missingParts(whole, def === undefined ? () => true : checks, fn.name, null);
+      judged.set(k, { file: f, name: fn.name, line: lineAt(text, fn.nameAt), missing });
     }
   }
-  return [...judged.values()];
+  const out = [...judged.values()];
+  if (out.some((x) => !Array.isArray(x.missing))) throw new Error('judgeC: every finding names its missing parts');
+  return out;
 }
-
-/** A body with its comments and strings blanked, so a word in a comment is never read as an assertion. */
-function blankKeepCalls(body) { return blankC(body); }
 
 // --- py judge ----------------------------------------------------------------------------------------------------
 
-/** python3's ast over one file: the public module-level functions, their spans, docstrings and whether the body asserts or raises. */
+/**
+ * python3's ast over each file: every module-level def and every method of a module-level class (nested classes too),
+ * their spans, docstrings, whether each is public (a module-level name with no leading `_`), and how many `assert` and
+ * `raise` statements the body holds. An `@overload` stub is a signature, not a function.
+ */
 const PY_READER = `
 import ast, json, sys
 out = []
+def overload(n):
+    return any((isinstance(d, ast.Name) and d.id == 'overload') or (isinstance(d, ast.Attribute) and d.attr == 'overload') for d in n.decorator_list)
+def scan(path, body, prefix):
+    for n in body:
+        if isinstance(n, ast.ClassDef):
+            scan(path, n.body, prefix + n.name + '.')
+        elif isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and not overload(n):
+            start = min([n.lineno] + [d.lineno for d in n.decorator_list])
+            checks = sum(1 for x in ast.walk(n) if isinstance(x, (ast.Assert, ast.Raise)))
+            out.append({'file': path, 'name': prefix + n.name, 'public': prefix == '' and not n.name.startswith('_'), 'line': n.lineno, 'start': start, 'end': n.end_lineno, 'doc': ast.get_docstring(n), 'checks': checks})
 for path in sys.argv[1:]:
     try:
         tree = ast.parse(open(path, encoding='utf-8').read(), path)
     except SyntaxError as e:
         out.append({'file': path, 'error': str(e)}); continue
-    for n in tree.body:
-        if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and not n.name.startswith('_'):
-            start = min([n.lineno] + [d.lineno for d in n.decorator_list])
-            checked = any(isinstance(x, (ast.Assert, ast.Raise)) for x in ast.walk(n))
-            out.append({'file': path, 'name': n.name, 'line': n.lineno, 'start': start, 'end': n.end_lineno, 'doc': ast.get_docstring(n), 'checked': checked})
+    scan(path, tree.body, '')
 print(json.dumps(out))
 `;
 
@@ -414,11 +559,12 @@ export function isPySource(rel, srcs = ['.']) {
 }
 
 /**
- * Judge the public functions python3's ast found against the changed lines.
+ * Judge the functions python3's ast found against the changed lines.
  * PRE: `fns` is PY_READER's output; `changed` maps a path to its changed lines. A file the reader could not parse is
  * a finding of its own (`missing: ['parse']`), never a silent pass.
- * POST: one finding per touched public function, `{ file, name, line, missing }`.
- * @param {{ file: string, name?: string, line?: number, start?: number, end?: number, doc?: string | null, checked?: boolean, error?: string }[]} fns
+ * POST: one finding per touched function, private ones and methods too, `{ file, name, line, missing }`; each
+ * `assert` or `raise` of a body serves one condition.
+ * @param {{ file: string, name?: string, public?: boolean, line?: number, start?: number, end?: number, doc?: string | null, checks?: number, error?: string }[]} fns
  * @param {Map<string, Set<number>>} changed
  * @returns {{ file: string, name: string, line: number, missing: string[] }[]}
  */
@@ -427,12 +573,14 @@ export function judgePy(fns, changed) {
   const out = [];
   for (const f of fns) {
     if (f.error !== undefined) { out.push({ file: f.file, name: '<module>', line: 1, missing: [`parse (${f.error})`] }); continue; }
+    if (f.public !== true && !INTERNAL_JUDGED) continue;
     const set = changed.get(f.file); if (!set) continue;
     let touched = false;
     for (let l = f.start; l <= f.end && !touched; l++) touched = set.has(l);
     if (!touched) continue;
-    out.push({ file: f.file, name: f.name, line: f.line, missing: missingParts(f.doc ?? undefined, () => f.checked === true, f.name, null) });
+    out.push({ file: f.file, name: f.name, line: f.line, missing: missingParts(f.doc ?? undefined, () => ({ pre: 0, post: 0, any: f.checks ?? 0, plain: [] }), f.name, null) });
   }
+  if (out.length > fns.length) throw new Error('judgePy: at most one finding per function');
   return out;
 }
 
@@ -467,97 +615,116 @@ function walk(dir, keep) {
  */
 export function run(mode, dir, opts = {}) {
   if (!['ts', 'c', 'py'].includes(mode)) throw new TypeError(`run: mode is ts, c or py, not ${mode}`);
-  const pkg = resolve(dir);
-  const git = (...a) => execFileSync('git', a, { cwd: pkg, encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'ignore'] });
-  let top; let base;
-  try { top = git('rev-parse', '--show-toplevel').trim(); } catch { console.log(`NOT MEASURED ${dir}: not inside a git work tree`); return 2; }
-  const ref = opts.base ?? process.env.CONTRACT_BASE;
-  const tryBase = (r) => { try { return git('rev-parse', '--verify', `${r}^{commit}`).trim(); } catch { return null; } };
-  if (ref) base = tryBase(ref);
-  else for (const b of ['origin/devel', 'origin/main']) { if (tryBase(b)) { try { base = git('merge-base', 'HEAD', b).trim(); } catch { base = null; } break; } }
-  if (!base) { console.log(`NOT MEASURED ${dir}: the base ${ref ?? 'merge-base HEAD origin/devel (or origin/main)'} does not resolve (fetch it, or pass --base)`); return 2; }
-  const relPkg = relative(top, pkg).split(sep).join('/');
-  const srcs = opts.srcs && opts.srcs.length > 0 ? opts.srcs : (mode === 'ts' ? ['src', 'app'] : ['.']);
-  // the pathspec is the top's: a pathspec relative to the directory matched nothing, and a diff empty for that reason
-  // reads exactly as a branch that touched nothing (an end-to-end self-test arm found it)
-  const diff = git('diff', '--unified=0', '--no-color', '--no-ext-diff', base, '--', `:(top)${relPkg}`); // `:(top).` matches nothing at the root; `:(top)` is the whole tree
-  const lines = changedLines(diff);
-  // a file not yet added is all new: `git diff` never shows it, and a desk run before `git add` must judge it too
-  // (regular files only: an untracked directory or symlink, a worktree's node_modules link, has no lines)
-  for (const f of git('ls-files', '-z', '--full-name', '--others', '--exclude-standard', '--', `:(top)${relPkg}`).split('\0').filter((x) => x && statSync(join(top, x), { throwIfNoEntry: false })?.isFile() && !lstatIsLink(join(top, x)))) {
-    const n = readFileSync(join(top, f), 'utf8').split('\n').length;
-    lines.set(f, new Set(Array.from({ length: n }, (_, i) => i + 1)));
-  }
-  const rel = (f) => relative(relPkg, f).split(sep).join('/');
-  const name = relPkg || '.';
-  let findings = [];
-  if (mode === 'ts') {
-    const changedSrc = [...lines.keys()].filter((f) => isTsSource(rel(f), srcs));
-    if (changedSrc.length === 0) { console.log(`contract-ratchet: ts ${name}: 0 exported function(s) touched (no changed source file, base ${base.slice(0, 12)})`); return 0; }
-    const ts = loadTs(top);
-    if (!ts) { console.log(`NOT MEASURED ${dir}: typescript could not be resolved from ${top}, the calling directory, or beside ${fileURLToPath(import.meta.url)} (npm ci first)`); return 2; }
-    const corpus = walk(pkg, (r) => TEST_FILE.test(r) && !/\.(json|md|txt|wav|bin)$/.test(r)).map((f) => readFileSync(join(pkg, f), 'utf8')).join('\n');
-    for (const f of changedSrc) for (const x of judgeTs(ts, f, readFileSync(join(top, f), 'utf8'), lines.get(f), corpus)) findings.push({ file: f, ...x });
-  } else if (mode === 'py') {
-    const changedPy = [...lines.keys()].filter((f) => isPySource(rel(f), srcs) && existsSync(join(top, f)));
-    if (changedPy.length > 0) {
-      const fns = readPy(top, changedPy);
-      if (fns === null) { console.log(`NOT MEASURED ${dir}: python3 could not read ${changedPy.length} changed Python file(s)`); return 2; }
-      findings = judgePy(fns, lines);
+  const rc = (() => {
+    const pkg = resolve(dir);
+    const git = (...a) => execFileSync('git', a, { cwd: pkg, encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'ignore'] });
+    let top; let base;
+    try { top = git('rev-parse', '--show-toplevel').trim(); } catch { console.log(`NOT MEASURED ${dir}: not inside a git work tree`); return 2; }
+    const ref = opts.base ?? process.env.CONTRACT_BASE;
+    const tryBase = (r) => { try { return git('rev-parse', '--verify', `${r}^{commit}`).trim(); } catch { return null; } };
+    if (ref) base = tryBase(ref);
+    else for (const b of ['origin/devel', 'origin/main']) { if (tryBase(b)) { try { base = git('merge-base', 'HEAD', b).trim(); } catch { base = null; } break; } }
+    if (!base) { console.log(`NOT MEASURED ${dir}: the base ${ref ?? 'merge-base HEAD origin/devel (or origin/main)'} does not resolve (fetch it, or pass --base)`); return 2; }
+    const relPkg = relative(top, pkg).split(sep).join('/');
+    const srcs = opts.srcs && opts.srcs.length > 0 ? opts.srcs : (mode === 'ts' ? ['src', 'app'] : ['.']);
+    // the pathspec is the top's: a pathspec relative to the directory matched nothing, and a diff empty for that reason
+    // reads exactly as a branch that touched nothing (an end-to-end self-test arm found it)
+    const diff = git('diff', '--unified=0', '--no-color', '--no-ext-diff', base, '--', `:(top)${relPkg}`); // `:(top).` matches nothing at the root; `:(top)` is the whole tree
+    const lines = changedLines(diff);
+    // a file not yet added is all new: `git diff` never shows it, and a desk run before `git add` must judge it too
+    // (regular files only: an untracked directory or symlink, a worktree's node_modules link, has no lines)
+    for (const f of git('ls-files', '-z', '--full-name', '--others', '--exclude-standard', '--', `:(top)${relPkg}`).split('\0').filter((x) => x && statSync(join(top, x), { throwIfNoEntry: false })?.isFile() && !lstatIsLink(join(top, x)))) {
+      const n = readFileSync(join(top, f), 'utf8').split('\n').length;
+      lines.set(f, new Set(Array.from({ length: n }, (_, i) => i + 1)));
     }
-  } else {
-    const all = walk(pkg, (r) => isCSource(r, srcs));
-    const files = new Map(all.map((r) => [join(relPkg, r), readFileSync(join(pkg, r), 'utf8')]));
-    const changedC = new Map([...lines].filter(([f]) => files.has(f)));
-    findings = changedC.size === 0 ? [] : judgeC(files, changedC, opts.check ?? C_CHECK);
-  }
-  const bad = findings.filter((f) => f.missing.length > 0);
-  for (const f of bad) console.log(`CONTRACT ${f.file}:${f.line} ${f.name}: missing ${f.missing.join(', ')}`);
-  if (bad.length > 0) {
-    console.log(`contract-ratchet: ${mode} ${name}: ${bad.length} of ${findings.length} touched exported function(s) lack their contract (base ${base.slice(0, 12)})`);
-    return 1;
-  }
-  console.log(`contract-ratchet: ${mode} ${name}: ${findings.length} exported function(s) touched, all carry their contract (base ${base.slice(0, 12)})`);
-  return 0;
+    const rel = (f) => relative(relPkg, f).split(sep).join('/');
+    const name = relPkg || '.';
+    let findings = [];
+    if (mode === 'ts') {
+      const changedSrc = [...lines.keys()].filter((f) => isTsSource(rel(f), srcs) && !isGenerated(readFileSync(join(top, f), 'utf8')));
+      if (changedSrc.length === 0) { console.log(`contract-ratchet: ts ${name}: 0 function(s) touched (no changed source file, base ${base.slice(0, 12)})`); return 0; }
+      const ts = loadTs(top);
+      if (!ts) { console.log(`NOT MEASURED ${dir}: typescript could not be resolved from ${top}, the calling directory, or beside ${fileURLToPath(import.meta.url)} (npm ci first)`); return 2; }
+      const corpus = walk(pkg, (r) => TEST_FILE.test(r) && !/\.(json|md|txt|wav|bin)$/.test(r)).map((f) => readFileSync(join(pkg, f), 'utf8')).join('\n');
+      for (const f of changedSrc) for (const x of judgeTs(ts, f, readFileSync(join(top, f), 'utf8'), lines.get(f), corpus)) findings.push({ file: f, ...x });
+    } else if (mode === 'py') {
+      const changedPy = [...lines.keys()].filter((f) => isPySource(rel(f), srcs) && existsSync(join(top, f)) && !isGenerated(readFileSync(join(top, f), 'utf8')));
+      if (changedPy.length > 0) {
+        const fns = readPy(top, changedPy);
+        if (fns === null) { console.log(`NOT MEASURED ${dir}: python3 could not read ${changedPy.length} changed Python file(s)`); return 2; }
+        findings = judgePy(fns, lines);
+      }
+    } else {
+      const all = walk(pkg, (r) => isCSource(r, srcs));
+      const files = new Map(all.map((r) => [join(relPkg, r), readFileSync(join(pkg, r), 'utf8')]));
+      // a generated header stays in `files` (its declarations name what the hand-written sources define) but is never judged
+      const changedC = new Map([...lines].filter(([f]) => files.has(f) && !isGenerated(files.get(f))));
+      findings = changedC.size === 0 ? [] : judgeC(files, changedC, opts.check ?? C_CHECK);
+    }
+    const bad = findings.filter((f) => f.missing.length > 0);
+    for (const f of bad) console.log(`CONTRACT ${f.file}:${f.line} ${f.name}: missing ${f.missing.join(', ')}`);
+    if (bad.length > 0) {
+      console.log(`contract-ratchet: ${mode} ${name}: ${bad.length} of ${findings.length} touched function(s) lack their contract (base ${base.slice(0, 12)})`);
+      return 1;
+    }
+    console.log(`contract-ratchet: ${mode} ${name}: ${findings.length} function(s) touched, all carry their contract (base ${base.slice(0, 12)})`);
+    return 0;
+  })();
+  if (![0, 1, 2].includes(rc)) throw new Error(`run: the exit is 0, 1 or 2, not ${rc}`);
+  return rc;
 }
 
 // --- self-test ---------------------------------------------------------------------------------------------------
 
 const TS_FIXTURE = `
-/** Adds. PRE: none. POST: the sum. */
+/** Adds. PRE: none. POST: none. */
 export function good(a: number, b: number): number { return a + b; }
 
 /**
  * Halves.
  * PRE: n is finite.
- * POST: the half.
+ * POST: the half is finite.
  */
-export const checked = (n: number): number => { if (!Number.isFinite(n)) throw new Error('n'); return n / 2; };
+export const checked = (n: number): number => { if (!Number.isFinite(n)) throw new Error('n'); const h = n / 2; assert.ok(Number.isFinite(h)); return h; };
 
 export function bare(x: number): number { return x; }
 
 /** Doubles. */
 export function noConditions(x: number): number { return x * 2; }
 
-/** Clamps. PRE: x is finite. POST: in range. */
+/** Clamps. PRE: x is finite. POST: none. */
 export function preUnchecked(x: number): number { return x; }
 
-/** Refuses by name. PRE: x is positive. POST: x. */
-export function refuses(x: number): number | ChainRefusal { if (x <= 0) return chainLimitRefusal('x'); return x; }
+/** Refuses by name. PRE: x is positive. POST: x is positive. */
+export function refuses(x: number): number | ChainRefusal { if (x <= 0) return chainLimitRefusal('x'); ensurePositive(x); return x; }
 
-/** Asserts. PRE: x is positive. POST: x. */
+/** Asserts. PRE: x is positive. POST: none. */
 export function asserts(x: number): number { assert.ok(x > 0); return x; }
 
-/** Not tested. PRE: none. POST: one. */
+/** Not tested. PRE: none. POST: none. */
 export function untested(): number { return 1; }
+
+/** One assert for two. PRE: x is positive. POST: the result is positive. */
+export function postUnchecked(x: number): number { assert.ok(x > 0); return x; }
+
+function helperBare(): number { return 0; }
+
+/** Internal, whole. PRE: none. POST: the result is zero. */
+const helperChecked = (): number => { const r = 0; if (r !== 0) throw new Error('r'); return r; };
+
+class Box {
+  /** Reads. PRE: none. POST: a number. */
+  get(): number { return 1; }
+}
 
 function internal(): number { return 0; }
 
 /** Untouched and bare elsewhere. */
 export function untouched(): number { return internal(); }
 `;
-const TS_CORPUS = 'good checked bare noConditions preUnchecked refuses asserts untouched';
-const TS_WANT = [['good', ''], ['checked', ''], ['refuses', ''], ['asserts', ''], ['bare', 'docstring'], ['noConditions', 'PRE,POST'], ['preUnchecked', 'checked PRE'], ['untested', 'test']];
+const TS_CORPUS = 'good checked bare noConditions preUnchecked refuses asserts postUnchecked untouched';
+const TS_WANT = [['good', ''], ['checked', ''], ['refuses', ''], ['asserts', ''], ['bare', 'docstring'], ['noConditions', 'PRE,POST'], ['preUnchecked', 'checked PRE'],
+  ['untested', 'test'], ['postUnchecked', 'checked POST'], ['helperBare', 'docstring'], ['helperChecked', ''], ['Box.get', 'checked POST']];
 
 const C_HEADER = `#ifndef X_H
 #define X_H
@@ -566,22 +733,22 @@ extern "C" {
 #endif
 /**
  * Adds.
- * PRE: none. POST: the sum.
+ * PRE: none. POST: none.
  */
 int x_good(int a, int b);
-/** Halves. PRE: n >= 0. POST: the half. */
+/** Halves. PRE: n >= 0. POST: the half is >= 0. */
 int x_checked(int n);
 int x_bare(int n);
 /** Doubles. */
 int x_noconditions(int n);
-/** Clamps. PRE: n >= 0. POST: in range. */
+/** Clamps. PRE: n >= 0. POST: none. */
 int x_unchecked(int n);
-/** Real time. PRE: n >= 0. POST: n. */
+/** Inline, unchecked. PRE: n >= 0. POST: n. */
 static inline int x_inline(int n) { return n; }
-/** Real time. PRE: buf holds n samples. POST: n. */
+/** Real-time form off the real-time path. PRE: buf holds n samples. POST: n >= 0. */
 int x_rt(const float *buf, int n);
 /// Docs by line.
-/// PRE: none. POST: zero.
+/// PRE: none. POST: none.
 int x_lines(void);
 /**
  * Doxygen words, checked.
@@ -591,10 +758,12 @@ int x_lines(void);
 int x_doxy(int n);
 /** Doxygen words, no check. \\pre n >= 0 \\post n */
 int x_doxy_unchecked(int n);
-/** Doxygen words, none. \\pre none \\post one */
+/** Doxygen words, none. \\pre none \\post none */
 int x_doxy_none(void);
 /** Doxygen post only. @post n */
 int x_doxy_nopre(int n);
+/** One assert for two. PRE: n >= 0. POST: n >= 0. */
+int x_one_assert(int n);
 int x_untouched(void);
 #ifdef __cplusplus
 }
@@ -607,26 +776,49 @@ static int helper(int n) { return n; }
 int x_good(int a, int b) { return a + b; }
 int x_checked(int n)
 {
-  assert(n >= 0); /* POST: n / 2 */
-  return n / 2;
+  assert(n >= 0);
+  int h = n / 2;
+  OMXC_POST(h >= 0);
+  return h;
 }
 int x_bare(int n) { return n; }
 int x_noconditions(int n) { return 2 * n; }
 int x_unchecked(int n) { /* assert(n >= 0) only in a comment */ return helper(n); }
-int x_rt(const float *buf, int n) { OMXC_RT_PRE(buf != 0 || n == 0); return n; }
+int x_rt(const float *buf, int n) { OMXC_RT_PRE(buf != 0 || n == 0); OMXC_RT_POST(n >= 0); return n; }
 int x_lines(void) { return 0; }
-int x_doxy(int n) { assert(n >= 0); return n / 2; }
+int x_doxy(int n) { assert(n >= 0); OMXC_POST(n / 2 <= n); return n / 2; }
 int x_doxy_unchecked(int n) { return n; }
 int x_doxy_none(void) { return 1; }
 int x_doxy_nopre(int n) { return n; }
+int x_one_assert(int n) { assert(n >= 0); /* OMXC_POST(n >= 0) only in a comment */ return n; }
 int not_declared(int n) { return n; }
 int x_untouched(void) { return 1; }
 `;
-const C_WANT = [['x_good', ''], ['x_checked', ''], ['x_bare', 'docstring'], ['x_noconditions', 'PRE,POST'], ['x_unchecked', 'checked PRE'], ['x_rt', ''], ['x_lines', ''], ['x_doxy', ''], ['x_doxy_unchecked', 'checked PRE'], ['x_doxy_none', ''], ['x_doxy_nopre', 'PRE']];
+const RT_HEADER = `/** RT forms. PRE: n >= 0. POST: n >= 0. */
+int rt_ok(int n);
+/** omx-dsp's forms. PRE: n >= 0. POST: n >= 0. */
+int rt_dsp(int n);
+/** Plain checks on the real-time path. PRE: n >= 0. POST: n >= 0. */
+int rt_plain(int n);
+`;
+const RT_SOURCE = `/* omx-contract: real-time */
+#include <assert.h>
+#include "rt.h"
+int rt_ok(int n) { OMXC_RT_PRE(n >= 0); OMXC_RT_POST(n >= 0); return n; }
+int rt_dsp(int n) { OMX_PRE(n >= 0); OMX_POST(n >= 0); return n; }
+int rt_plain(int n) { assert(n >= 0); OMXC_POST(n >= 0); return n; }
+`;
+const C_WANT = [['x_good', ''], ['x_checked', ''], ['x_bare', 'docstring'], ['x_noconditions', 'PRE,POST'], ['x_unchecked', 'checked PRE'], ['x_inline', 'checked PRE,checked POST'],
+  ['x_rt', ''], ['x_lines', ''], ['x_doxy', ''], ['x_doxy_unchecked', 'checked PRE,checked POST'], ['x_doxy_none', ''], ['x_doxy_nopre', 'PRE,checked POST'],
+  ['x_one_assert', 'checked POST'], ['helper', 'docstring'], ['not_declared', 'docstring'], ['rt_ok', ''], ['rt_dsp', ''],
+  ['rt_plain', 'checked PRE,checked POST,real-time check (assert),real-time check (OMXC_POST)']];
 
 const PY_FIXTURE = `
+from typing import overload
+
+
 def good(a, b):
-    """Adds. PRE: none. POST: the sum."""
+    """Adds. PRE: none. POST: none."""
     return a + b
 
 
@@ -634,15 +826,17 @@ def checked(n):
     """Halves.
 
     PRE: n >= 0.
-    POST: the half.
+    POST: the half is >= 0.
     """
     if n < 0:
         raise ValueError(n)
-    return n / 2
+    h = n / 2
+    assert h >= 0
+    return h
 
 
 def asserts(n):
-    """Asserts. PRE: n >= 0. POST: n."""
+    """Asserts. PRE: n >= 0. POST: none."""
     assert n >= 0
     return n
 
@@ -661,15 +855,44 @@ def unchecked(n):
     return n
 
 
+def post_unchecked(n):
+    """One raise for two. PRE: n >= 0. POST: n >= 0."""
+    if n < 0:
+        raise ValueError(n)
+    return n
+
+
 def _private(n):
     return n
+
+
+class K:
+    def m(self):
+        """Reads. PRE: none. POST: one."""
+        return 1
+
+
+@overload
+def over(n: int) -> int: ...
 
 
 def untouched():
     """UNTOUCHED and bare elsewhere."""
     return 'untouched'
 `;
-const PY_WANT = [['good', ''], ['checked', ''], ['asserts', ''], ['bare', 'docstring'], ['no_conditions', 'PRE,POST'], ['unchecked', 'checked PRE']];
+const PY_WANT = [['good', ''], ['checked', ''], ['asserts', ''], ['bare', 'docstring'], ['no_conditions', 'PRE,POST'], ['unchecked', 'checked PRE,checked POST'],
+  ['post_unchecked', 'checked POST'], ['_private', 'docstring'], ['K.m', 'checked POST']];
+
+/**
+ * The sabotages of R-006, one per arm: each rewrites detector lines of a copy of this file, and the copy's self-test
+ * must fail. `c` marks an arm only the c fixtures can see (the real-time mark).
+ */
+const SABOTAGES = [
+  { arm: 'the detector words', c: false, edits: [[/^export const PRE_WORD = .*$/m, 'export const PRE_WORD = /(?!)/m;'], [/^export const POST_WORD = .*$/m, 'export const POST_WORD = /(?!)/m;'], [/^export const C_CHECK = .*$/m, 'export const C_CHECK = /(?!)/;']] },
+  { arm: 'the internal scope', c: false, edits: [[/^export const INTERNAL_JUDGED = .*$/m, 'export const INTERNAL_JUDGED = false;']] },
+  { arm: 'the checked POST', c: false, edits: [[/^export const CHECKED_CONDITIONS = .*$/m, "export const CHECKED_CONDITIONS = ['PRE'];"]] },
+  { arm: 'the real-time mark', c: true, edits: [[/^export const RT_MARK = .*$/m, 'export const RT_MARK = /(?!)/;']] },
+];
 
 /** Make a scratch repository: `files` committed as the base, then `next` written on top; returns [dir, base]. */
 function scratchRepo(files, next) {
@@ -689,90 +912,104 @@ function quiet(fn) {
 }
 
 /**
- * The self-test: the judges named over their fixtures, end-to-end runs in scratch repositories, then a sabotaged copy of this
- * file, which must fail the same arms.
- * PRE: none. POST: 0 when every arm holds, 1 with the failing arm named.
+ * The self-test: the judges named over their fixtures, end-to-end runs in scratch repositories, then one sabotaged copy
+ * of this file per arm (the detector words, the internal scope, the checked POST, the real-time mark), each of which
+ * must fail the same arms.
+ * PRE: `modes` is a non-empty list of ts, c, py (anything else is refused by a throw).
+ * POST: 0 when every arm holds and every sabotaged copy fails, 1 with the failing arm named; never anything else.
  * @param {{ judgeTs: typeof judgeTs, judgeC: typeof judgeC, judgePy: typeof judgePy, changedLines: typeof changedLines }} mod the judges under test
- * @param {boolean} sabotaged true when this is the run over the sabotaged copy (it must fail, and not recurse)
+ * @param {boolean} sabotaged true when this is the run over a sabotaged copy (it must fail, and not recurse)
  * @param {string[]} modes the judges to prove (a C repository has no typescript to load): some of ts, c, py
  * @returns {Promise<number>}
  */
 export async function selfTest(mod = { judgeTs, judgeC, judgePy, changedLines }, sabotaged = false, modes = ['ts', 'c', 'py']) {
   if (!Array.isArray(modes) || modes.length === 0 || modes.some((m) => !['ts', 'c', 'py'].includes(m))) throw new TypeError('selfTest: modes are some of ts, c, py');
-  const say = (m) => { if (!sabotaged) console.log(m); };
-  let fail = 0;
-  const ts = modes.includes('ts') ? loadTs(process.cwd()) : null;
-  // ts arms (they need typescript; without it they are NOT MEASURED and the self-test fails, never passes by skipping)
-  if (!modes.includes('ts')) { /* not asked */ } else if (!ts) { say('SELF-TEST FAIL typescript does not resolve, the ts arms cannot run'); fail++; } else {
-    const lines = TS_FIXTURE.split('\n');
-    const touched = new Set(lines.map((_, i) => i + 1).filter((l) => !/untouched|internal|Untouched/.test(lines[l - 1] ?? '')));
-    const got = new Map(mod.judgeTs(ts, 'fixture.ts', TS_FIXTURE, touched, TS_CORPUS).map((f) => [f.name, f.missing.join(',')]));
-    for (const [n, m] of TS_WANT) if (got.get(n) !== m) { fail++; say(`SELF-TEST FAIL ts ${n}: wanted missing [${m}], got [${got.get(n) ?? 'not judged'}]`); }
-    if (got.has('untouched') || got.has('internal')) { fail++; say('SELF-TEST FAIL ts: an untouched or unexported function was judged'); }
-  }
-  // c arms: every line of both files changed except the x_untouched lines
-  if (modes.includes('c')) {
-    const ch = (t) => new Set(t.split('\n').map((_, i) => i + 1).filter((l) => !/x_untouched/.test(t.split('\n')[l - 1])));
-    const cgot = new Map(mod.judgeC(new Map([['x.h', C_HEADER], ['x.c', C_SOURCE]]), new Map([['x.h', ch(C_HEADER)], ['x.c', ch(C_SOURCE)]])).map((f) => [f.name, f.missing.join(',')]));
-    for (const [n, m] of C_WANT) if (cgot.get(n) !== m) { fail++; say(`SELF-TEST FAIL c ${n}: wanted missing [${m}], got [${cgot.get(n) ?? 'not judged'}]`); }
-    for (const n of ['helper', 'not_declared', 'x_untouched', 'x_inline']) if (cgot.has(n)) { fail++; say(`SELF-TEST FAIL c: ${n} (static, undeclared or untouched) was judged`); }
-  }
-  // py arms: python3's ast over the fixture, every line but the untouched function's changed
-  if (modes.includes('py')) {
-    const d = mkdtempSync(join(tmpdir(), 'contract-ratchet-py-'));
+  const rc = await (async () => {
+    const say = (m) => { if (!sabotaged) console.log(m); };
+    let fail = 0;
+    const ts = modes.includes('ts') ? loadTs(process.cwd()) : null;
+    // ts arms (they need typescript; without it they are NOT MEASURED and the self-test fails, never passes by skipping)
+    if (!modes.includes('ts')) { /* not asked */ } else if (!ts) { say('SELF-TEST FAIL typescript does not resolve, the ts arms cannot run'); fail++; } else {
+      const lines = TS_FIXTURE.split('\n');
+      const touched = new Set(lines.map((_, i) => i + 1).filter((l) => !/untouched|internal|Untouched/.test(lines[l - 1] ?? '')));
+      const got = new Map(mod.judgeTs(ts, 'fixture.ts', TS_FIXTURE, touched, TS_CORPUS).map((f) => [f.name, f.missing.join(',')]));
+      for (const [n, m] of TS_WANT) if (got.get(n) !== m) { fail++; say(`SELF-TEST FAIL ts ${n}: wanted missing [${m}], got [${got.get(n) ?? 'not judged'}]`); }
+      if (got.has('untouched') || got.has('internal')) { fail++; say('SELF-TEST FAIL ts: an untouched function was judged'); }
+    }
+    // c arms: every line of the files changed except the x_untouched lines
+    if (modes.includes('c')) {
+      const ch = (t) => new Set(t.split('\n').map((_, i) => i + 1).filter((l) => !/x_untouched/.test(t.split('\n')[l - 1])));
+      const cfiles = new Map([['x.h', C_HEADER], ['x.c', C_SOURCE], ['rt.h', RT_HEADER], ['rt.c', RT_SOURCE]]);
+      const cgot = new Map(mod.judgeC(cfiles, new Map([...cfiles].map(([f, t]) => [f, ch(t)]))).map((f) => [f.name, f.missing.join(',')]));
+      for (const [n, m] of C_WANT) if (cgot.get(n) !== m) { fail++; say(`SELF-TEST FAIL c ${n}: wanted missing [${m}], got [${cgot.get(n) ?? 'not judged'}]`); }
+      if (cgot.has('x_untouched')) { fail++; say('SELF-TEST FAIL c: x_untouched (untouched) was judged'); }
+    }
+    // py arms: python3's ast over the fixture, every line but the untouched function's changed
+    if (modes.includes('py')) {
+      const d = mkdtempSync(join(tmpdir(), 'contract-ratchet-py-'));
+      try {
+        writeFileSync(join(d, 'm.py'), PY_FIXTURE);
+        const fns = readPy(d, ['m.py']);
+        if (fns === null) { fail++; say('SELF-TEST FAIL python3 does not run, the py arms cannot run'); } else {
+          const pl = PY_FIXTURE.split('\n');
+          const touched = new Map([['m.py', new Set(pl.map((_, i) => i + 1).filter((l) => !/untouched|UNTOUCHED/.test(pl[l - 1])))]]);
+          const pgot = new Map(mod.judgePy(fns, touched).map((f) => [f.name, f.missing.join(',')]));
+          for (const [n, m] of PY_WANT) if (pgot.get(n) !== m) { fail++; say(`SELF-TEST FAIL py ${n}: wanted missing [${m}], got [${pgot.get(n) ?? 'not judged'}]`); }
+          for (const n of ['over', 'untouched']) if (pgot.has(n)) { fail++; say(`SELF-TEST FAIL py: ${n} (an overload stub or untouched) was judged`); }
+        }
+      } finally { rmSync(d, { recursive: true, force: true }); }
+    }
+    const cl = mod.changedLines('diff --git a/x b/x\n+++ b/src/x.ts\n@@ -1,0 +3,2 @@\n+a\n+b\n@@ -9 +12,0 @@\n').get('src/x.ts');
+    if (!cl || [...cl].join(',') !== '3,4,12') { fail++; say(`SELF-TEST FAIL changedLines: ${cl ? [...cl] : 'none'}`); }
+    if (sabotaged) return fail > 0 ? 1 : 0;
+    if (fail > 0) return 1;
+    // end to end, ts: an undocumented new export in a package's working tree is flagged
+    if (ts && modes.includes('ts')) {
+      const [repo, b] = scratchRepo({ 'packages/p/src/a.ts': '/** Old. PRE: none. POST: one. */\nexport function old(): number { return 1; }\n', 'packages/p/test/a.test.ts': 'old\n' },
+        { 'packages/p/src/a.ts': '/** Old. PRE: none. POST: one. */\nexport function old(): number { return 1; }\nexport function fresh(): number { return 2; }\n' });
+      try {
+        const [code, said] = quiet(() => run('ts', join(repo, 'packages', 'p'), { base: b }));
+        if (code !== 1 || !said.some((l) => /^CONTRACT packages\/p\/src\/a\.ts:3 fresh: missing docstring, test$/.test(l))) { say(`SELF-TEST FAIL ts end to end (rc ${code}: ${said.join(' | ')})`); return 1; }
+      } finally { rmSync(repo, { recursive: true, force: true }); }
+    }
+    // end to end, c: a new exported function with no conditions and a new static one are flagged; a generated header is not
+    if (modes.includes('c')) {
+      const h = '/** Old. PRE: none. POST: one. */\nint old(void);\n';
+      const [repo, b] = scratchRepo({ 'include/l.h': h, 'src/l.c': '#include "l.h"\nint old(void) { return 1; }\n', 'test/t.c': 'int t(void){return 0;}\n' },
+        { 'include/l.h': `${h}/** Fresh. */\nint fresh(int n);\n`, 'src/l.c': '#include "l.h"\nint old(void) { return 1; }\nstatic int s(void) { return 0; }\nint fresh(int n) { return n + s(); }\n', 'test/t.c': 'int t2(void){return 0;}\n',
+          'include/gen.h': '/* GENERATED: DO NOT EDIT BY HAND. */\nstatic inline int gen(void) { return 0; }\n' });
+      try {
+        const [code, said] = quiet(() => run('c', repo, { base: b }));
+        const lines = said.filter((l) => l.startsWith('CONTRACT'));
+        if (code !== 1 || lines.length !== 2 || !lines.some((l) => /^CONTRACT include\/l\.h:4 fresh: missing PRE, POST$/.test(l)) || !lines.some((l) => /^CONTRACT src\/l\.c:3 s: missing docstring$/.test(l))) {
+          say(`SELF-TEST FAIL c end to end (rc ${code}: ${said.join(' | ')})`); return 1;
+        }
+      } finally { rmSync(repo, { recursive: true, force: true }); }
+    }
+    // R-006: break each arm's detector in its own copy and watch the arms go red
+    const self = fileURLToPath(import.meta.url);
+    // the copies go to a scratch directory (the installed tree is not writable), their one relative import made absolute
+    const dir = mkdtempSync(join(tmpdir(), 'contract-ratchet-sabotage-'));
     try {
-      writeFileSync(join(d, 'm.py'), PY_FIXTURE);
-      const fns = readPy(d, ['m.py']);
-      if (fns === null) { fail++; say('SELF-TEST FAIL python3 does not run, the py arms cannot run'); } else {
-        const pl = PY_FIXTURE.split('\n');
-        const touched = new Map([['m.py', new Set(pl.map((_, i) => i + 1).filter((l) => !/untouched|UNTOUCHED/.test(pl[l - 1])))]]);
-        const pgot = new Map(mod.judgePy(fns, touched).map((f) => [f.name, f.missing.join(',')]));
-        for (const [n, m] of PY_WANT) if (pgot.get(n) !== m) { fail++; say(`SELF-TEST FAIL py ${n}: wanted missing [${m}], got [${pgot.get(n) ?? 'not judged'}]`); }
-        for (const n of ['_private', 'untouched']) if (pgot.has(n)) { fail++; say(`SELF-TEST FAIL py: ${n} (private or untouched) was judged`); }
+      const src = readFileSync(self, 'utf8').replace("from '../lib/entry.mjs'", `from ${JSON.stringify(pathToFileURL(join(dirname(self), '..', 'lib', 'entry.mjs')).href)}`);
+      for (const [i, s] of SABOTAGES.entries()) {
+        if (s.c && !modes.includes('c')) continue;
+        let broken = src;
+        for (const [re, line] of s.edits) {
+          const next = broken.replace(re, line);
+          if (next === broken) { console.log(`SELF-TEST FAIL the sabotage of ${s.arm} did not apply (its detector line moved)`); return 1; }
+          broken = next;
+        }
+        const copy = join(dir, `contract-ratchet-${i}.mjs`); writeFileSync(copy, broken);
+        const r = await import(pathToFileURL(copy).href).then((m) => m.selfTest(m, true, modes)).catch((e) => { console.log(`SELF-TEST FAIL the copy without ${s.arm} did not load (${e.message})`); return -1; });
+        if (r !== 1) { console.log(`SELF-TEST FAIL with ${s.arm} sabotaged the self-test still passes: the ratchet is blind there`); return 1; }
       }
-    } finally { rmSync(d, { recursive: true, force: true }); }
-  }
-  const cl = mod.changedLines('diff --git a/x b/x\n+++ b/src/x.ts\n@@ -1,0 +3,2 @@\n+a\n+b\n@@ -9 +12,0 @@\n').get('src/x.ts');
-  if (!cl || [...cl].join(',') !== '3,4,12') { fail++; say(`SELF-TEST FAIL changedLines: ${cl ? [...cl] : 'none'}`); }
-  if (sabotaged) return fail > 0 ? 1 : 0;
-  if (fail > 0) return 1;
-  // end to end, ts: an undocumented new export in a package's working tree is flagged
-  if (ts && modes.includes('ts')) {
-    const [repo, b] = scratchRepo({ 'packages/p/src/a.ts': '/** Old. PRE: none. POST: one. */\nexport function old(): number { return 1; }\n', 'packages/p/test/a.test.ts': 'old\n' },
-      { 'packages/p/src/a.ts': '/** Old. PRE: none. POST: one. */\nexport function old(): number { return 1; }\nexport function fresh(): number { return 2; }\n' });
-    try {
-      const [rc, said] = quiet(() => run('ts', join(repo, 'packages', 'p'), { base: b }));
-      if (rc !== 1 || !said.some((l) => /^CONTRACT packages\/p\/src\/a\.ts:3 fresh: missing docstring, test$/.test(l))) { say(`SELF-TEST FAIL ts end to end (rc ${rc}: ${said.join(' | ')})`); return 1; }
-    } finally { rmSync(repo, { recursive: true, force: true }); }
-  }
-  // end to end, c: a new exported function declared in a header with no conditions is flagged; a static one is not
-  if (modes.includes('c')) {
-    const h = '/** Old. PRE: none. POST: one. */\nint old(void);\n';
-    const [repo, b] = scratchRepo({ 'include/l.h': h, 'src/l.c': '#include "l.h"\nint old(void) { return 1; }\n', 'test/t.c': 'int t(void){return 0;}\n' },
-      { 'include/l.h': `${h}/** Fresh. */\nint fresh(int n);\n`, 'src/l.c': '#include "l.h"\nint old(void) { return 1; }\nstatic int s(void) { return 0; }\nint fresh(int n) { return n + s(); }\n', 'test/t.c': 'int t2(void){return 0;}\n' });
-    try {
-      const [rc, said] = quiet(() => run('c', repo, { base: b }));
-      if (rc !== 1 || said.filter((l) => l.startsWith('CONTRACT')).length !== 1 || !said.some((l) => /^CONTRACT include\/l\.h:4 fresh: missing PRE, POST$/.test(l))) {
-        say(`SELF-TEST FAIL c end to end (rc ${rc}: ${said.join(' | ')})`); return 1;
-      }
-    } finally { rmSync(repo, { recursive: true, force: true }); }
-  }
-  // R-006: break the detector in a copy (the PRE, POST and C check words match nothing) and watch the arms go red
-  const self = fileURLToPath(import.meta.url);
-  // the copy goes to a scratch directory (the installed tree is not writable), its one relative import made absolute
-  const dir = mkdtempSync(join(tmpdir(), 'contract-ratchet-sabotage-'));
-  try {
-    const src = readFileSync(self, 'utf8').replace("from '../lib/entry.mjs'", `from ${JSON.stringify(pathToFileURL(join(dirname(self), '..', 'lib', 'entry.mjs')).href)}`);
-    const broken = src.replace(/^export const PRE_WORD = .*$/m, 'export const PRE_WORD = /(?!)/m;')
-      .replace(/^export const POST_WORD = .*$/m, 'export const POST_WORD = /(?!)/m;')
-      .replace(/^export const C_CHECK = .*$/m, 'export const C_CHECK = /(?!)/;');
-    if (broken === src || (broken.match(/\(\?!\)/g) ?? []).length < 3) { console.log('SELF-TEST FAIL the sabotage did not apply (the detector lines moved)'); return 1; }
-    const copy = join(dir, 'contract-ratchet.mjs'); writeFileSync(copy, broken);
-    const r = await import(pathToFileURL(copy).href).then((m) => selfTest(m, true, modes)).catch((e) => { console.log(`SELF-TEST FAIL the sabotaged copy did not load (${e.message})`); return -1; });
-    if (r !== 1) { console.log('SELF-TEST FAIL with the detector words sabotaged the self-test still passes: the ratchet is blind'); return 1; }
-  } finally { rmSync(dir, { recursive: true, force: true }); }
-  console.log(`contract-ratchet --self-test ${modes.join(' ')}: the fixture arms, changedLines and the end-to-end runs hold; the sabotaged detector fails them`);
-  return 0;
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+    console.log(`contract-ratchet --self-test ${modes.join(' ')}: the fixture arms, changedLines and the end-to-end runs hold; each sabotaged arm (${SABOTAGES.filter((s) => !s.c || modes.includes('c')).map((s) => s.arm).join(', ')}) fails them`);
+    return 0;
+  })();
+  if (rc !== 0 && rc !== 1) throw new Error(`selfTest: the verdict is 0 or 1, not ${rc}`);
+  return rc;
 }
 
 if (isMain(import.meta.url)) {

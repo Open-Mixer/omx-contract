@@ -4,7 +4,7 @@
   "x-omx-contract": "0.23",
   "info": {
     "title": "The standard parameter words: the units, what each measures, and the scales",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "x-owner": "omx-contract",
     "x-stability": "experimental"
   },
@@ -1492,6 +1492,21 @@
           }
         ],
         "x-kind": "words"
+      },
+      "PARAM_TRAVELS": {
+        "description": "The standard travels a parameter written as a number takes when its plugin states none: `toggle`, a toggle as a number, 0 off and 1 on, coming up off when no default is stated (an LV2 toggled port, a plugin entry row).",
+        "x-since": "0.2.0",
+        "x-why": "The console wrote a toggle row as 0..1 literals; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).",
+        "type": "object",
+        "properties": {
+          "toggle": {
+            "minimum": 0,
+            "maximum": 1,
+            "default": 0,
+            "x-unit": "none",
+            "x-scale": "linear"
+          }
+        }
       }
     }
   }

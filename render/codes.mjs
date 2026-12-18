@@ -48,40 +48,50 @@ ${blocks.join('\n\n')}
 
 #endif /* ${guard} */
 `;
+  if (!text.includes(`#ifndef ${guard}\n#define ${guard}\n`)) throw new Error(`domainCodesC: ${path} is not guarded by ${guard}`);
   return [{ path, text }];
 }
 
 /**
  * The include path of a domain's codes header (docs/naming.md), under its owner's directory: plugin-hostd-protocol's
- * probe domain is `plugin-hostd-protocol/probe_codes.h`, omx-panel's panel domain `omx-panel/codes.h`; a domain of the
- * base's at the root, `omx_<domain>_codes.h`.
+ * probe domain is `plugin-hostd-protocol/probe_codes.h`, omx-panel's panel domain `omx-panel/codes.h`, omx-contract's
+ * contract domain `omx-contract/codes.h`.
  * PRE: none.
  * POST: an include path check-names accepts for the owner.
  */
-export const domainCodesHeader = (domain, owner = BASE_MODULE) =>
-  owner === BASE_MODULE ? headerPath(BASE_MODULE, ['omx', domainStem(domain), 'codes']) : headerPath(owner, [domainStem(domain), 'codes']);
+export const domainCodesHeader = (domain, owner = BASE_MODULE) => {
+  const path = headerPath(owner, [domainStem(domain), 'codes']);
+  if (!path.endsWith('.h')) throw new Error(`domainCodesHeader: ${path} is not a header path`);
+  return path;
+};
 
 /**
- * The C header of CONTRACT_CODES (the `contract` domain, contract.d/contract/contract.json): `omx_contract_codes.h`. A code's
+ * The C header of CONTRACT_CODES (the `contract` domain, contract.d/contract/contract.json): `<omx-contract/codes.h>`. A code's
  * VALUE is its place in the table, from 1, in the file's order; a code is appended and never moved or reworded, so a
- * value a program compiled in keeps its meaning. The C loader (omx_domain.h) returns these values; the string a refusal
+ * value a program compiled in keeps its meaning. The C loader (<omx-contract/domain.h>) returns these values; the string a refusal
  * prints is the table's second column. Rendered from this tool's own domain, not from the data read, so a read of the
  * installed directory renders the same bytes.
  */
-export const CODES_HEADER = 'omx_contract_codes.h';
+export const CODES_HEADER = domainCodesHeader('contract');
+const CODES_GUARD = guardOf(CODES_HEADER);
 
 const upperSnake = (name) => name.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toUpperCase();
 
-/** The header text of the CONTRACT_CODES table (its data form, which domainDataFiles rebuilds from the domain). */
+/**
+ * The header text of the CONTRACT_CODES table (its data form, which domainDataFiles rebuilds from the domain).
+ * PRE: `file.CONTRACT_CODES.codes` is an object of codes; anything else is a TypeError thrown.
+ * POST: the text of `<omx-contract/codes.h>`, guarded by its path (CODES_GUARD), one enum member per code.
+ */
 export function renderCodesHeader(file) {
+  if (typeof file?.CONTRACT_CODES?.codes !== 'object' || file.CONTRACT_CODES.codes === null) throw new TypeError('renderCodesHeader: file.CONTRACT_CODES.codes is the table of codes');
   const codes = Object.entries(file.CONTRACT_CODES.codes);
   const rows = codes.map(([k, c], i) => ({ name: upperSnake(k), value: i + 1, code: c.code, doc: c.doc }));
   const enumLines = rows.map((r) => `  OMX_CONTRACT_CODE_${r.name} = ${r.value}, ///< \`${r.code}\`: ${doxyLine(r.doc)}`);
   const xLines = rows.map((r) => `  X(${r.name}, ${r.value}, "${r.code}")`);
-  return `// SPDX-License-Identifier: GPL-3.0-or-later
+  const text = `// SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
-#ifndef OMX_CONTRACT_CODES_H
-#define OMX_CONTRACT_CODES_H
+#ifndef ${CODES_GUARD}
+#define ${CODES_GUARD}
 /*
  * GENERATED: DO NOT EDIT BY HAND.
  * Produced by \`omx-contract render --target c\` from CONTRACT_CODES (contract.d/contract/contract.json, docs/contract-dir.md): the
@@ -110,8 +120,10 @@ ${xLines.join(' \\\n')}
 }
 #endif
 
-#endif /* OMX_CONTRACT_CODES_H */
+#endif /* ${CODES_GUARD} */
 `;
+  if (!text.includes(`#ifndef ${CODES_GUARD}\n#define ${CODES_GUARD}\n`)) throw new Error(`renderCodesHeader: the header is not guarded by ${CODES_GUARD}`);
+  return text;
 }
 
 /** The header of this tool's own table. */

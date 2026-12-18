@@ -68,7 +68,7 @@ export function scratchUnion() {
   // and the CLAP terms, omx-clap's `clap` domain now (V27b), as data/formats/clap held them
   cpSync(CLAP_TERMS, join(dir, 'data/formats/clap'), { recursive: true });
   cpSync(join(ROOT, 'schema'), join(dir, 'schema'), { recursive: true });
-  // omx-contract's own domains read beside data/ (lib/data.mjs TREE_DOMAINS): `param` the standard parameter words, `law` the law vocabulary
+  // omx-contract's own domains read beside data/ (lib/data.mjs TREE_DOMAINS): `param` the standard parameter words, `law` the law vocabulary, `tempo` the console BPM clock, `rme` the TotalMix scale, `graph` the profile window, `oracle` the proof tone, `engine` the native engine's limits, `console` the console server's cadences and limits
   for (const d of TREE_DOMAINS) cpSync(join(ROOT, 'contract.d', d), join(dir, 'contract.d', d), { recursive: true });
   return join(dir, 'data');
 }

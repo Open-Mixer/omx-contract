@@ -109,3 +109,13 @@ test('packaging: make install stages every file the data package lists', () => {
     rmSync(stage, { recursive: true, force: true });
   }
 });
+
+// The schema's version is the release that last CHANGED the vocabulary (docs/contract-dir.md); the release gate
+// (`semver <previous tag>`, schemaVersionProblem) refuses a schema that states a new version with no schema change. A
+// raise moves every site version-sites.txt lists, so the schema is no site of it: it moves by hand, in the commit that
+// changes the schema (v0.25.1 left it at 0.25.0; the 0.29.1 raise moved it alone and the gate refused the tag).
+test('versions: the schema is no site a raise moves; its version moves with the schema alone', () => {
+  const sites = read('version-sites.txt').split('\n').filter((l) => l && !l.startsWith('#')).map((l) => l.split('\t')[0]);
+  assert.ok(sites.includes('package.json'), 'positive control: the package is a version site');
+  assert.ok(!sites.includes('schema/omx-contract.schema.json'), 'the schema states the release that last changed it, not the one that is raised');
+});

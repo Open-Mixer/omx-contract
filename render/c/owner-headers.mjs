@@ -5,7 +5,7 @@
  * framed by the words the file states (header, project, banner, brief, includes), its guard the header's path (docs/naming.md), and spelled by its sections:
  * numbers (every sheet, `<prefix><FIELD>`), codes (every codes item, `<prefix><NAME>`), strings (every sheet of
  * strings, the X-macro `<table>(X)` over the defines a sibling header's numbers section renders), scalars (the numbers
- * spelled OMX_<macro>, as omx_contract.h spells them) and limits (every section of omx_contract.h). A
+ * spelled OMX_<macro>, as omx-contract/numbers.h spells them) and limits (every section of omx-contract/numbers.h). A
  * header reads the items of its own file, or with `scope: package` every item of its package; a strings section also
  * reads, never changes, the sibling sheet and the standard unit list (docs/units.md, the render shape). The tool names
  * no project here, and no item but that list.
@@ -148,7 +148,7 @@ function codesSection(spec, items, header) {
 
 /**
  * One header over `items` (a Map of resolved items, with its kernels). `blocks` renders the OMX_ spellings:
- * `scalars(items)` the declared-scalars block, `limits(items)` every section of omx_contract.h. `read` is what a
+ * `scalars(items)` the declared-scalars block, `limits(items)` every section of omx-contract/numbers.h. `read` is what a
  * strings section reads beyond its own items, read-only: `sibling(prefix)` and `item(name)` (stringsSection).
  * PRE: none (a section with nothing to render is an Error thrown).
  * POST: the header's text, guarded by guardOf(spec.header); `items` is not changed.
@@ -162,7 +162,7 @@ export function renderOwnerHeader(spec, items, blocks, read) {
   if (spec.scalars) sections.push(`/** ${spec.scalars.comment} */\n${blocks.scalars(items)}`);
   if (spec.limits) sections.push(`${spec.limits.comment ? `/** ${spec.limits.comment} */\n` : ''}${blocks.limits(items)}`);
   const includes = (spec.includes ?? []).map((h) => `#include <${h}>\n`).join('');
-  return `${licence(spec.project)}#ifndef ${guardOf(spec.header)}
+  const text = `${licence(spec.project)}#ifndef ${guardOf(spec.header)}
 #define ${guardOf(spec.header)}
 /*
  * GENERATED: DO NOT EDIT BY HAND.
@@ -176,4 +176,6 @@ ${sections.join('\n\n')}
 
 #endif /* ${guardOf(spec.header)} */
 `;
+  if (!text.includes(`#ifndef ${guardOf(spec.header)}\n#define ${guardOf(spec.header)}\n`)) throw new Error(`renderOwnerHeader: ${spec.header} is not guarded by ${guardOf(spec.header)}`);
+  return text;
 }

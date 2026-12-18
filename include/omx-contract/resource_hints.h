@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
-#ifndef OMX_RESOURCE_HINTS_H
-#define OMX_RESOURCE_HINTS_H
+#ifndef OMX_CONTRACT_RESOURCE_HINTS_H
+#define OMX_CONTRACT_RESOURCE_HINTS_H
 /*
  * GENERATED: DO NOT EDIT BY HAND.
  * Produced by `omx-contract render --target c` from RESOURCE_HINTS (data/resource-profile.json, docs/resource-hints.md):
@@ -77,4 +77,4 @@ typedef struct omx_clap_resource_hints_factory
 }
 #endif
 
-#endif /* OMX_RESOURCE_HINTS_H */
+#endif /* OMX_CONTRACT_RESOURCE_HINTS_H */

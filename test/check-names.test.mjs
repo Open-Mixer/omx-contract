@@ -4,11 +4,11 @@
 // a tree that follows every rule passes, and each rule broken once (a sabotage per rule) is refused by its name.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, test } from 'node:test';
-import { checkNames, guardOf, headerProblems, hyphenatedFile, moduleOfTree, renameProblems, repeatedWord, tableProblems, upgradeFields } from '../lib/naming.mjs';
+import { checkNames, guardOf, headerGuard, headerProblems, hyphenatedFile, moduleOfTree, renameProblems, repeatedWord, tableProblems, upgradeFields } from '../lib/naming.mjs';
 import { migrateTableProblems } from '../lib/naming-migrate.mjs';
 import { ROOT } from './helpers.mjs';
 
@@ -19,11 +19,12 @@ let n = 0;
 
 const TABLE = {
   modules: [
-    { module: 'omx-contract', repo: 'omx-contract', base: true, pc: ['omx-contract', 'omx-contract-domain'], contractDirs: ['omx-contract', 'contract'] },
+    { module: 'omx-contract', repo: 'omx-contract', pc: ['omx-contract', 'omx-contract-domain'], contractDirs: ['omx-contract', 'contract'] },
     { module: 'omx-dsp', repo: 'omx-dsp', pc: ['omx-dsp', 'omx-dsp-tsan'], contractDirs: ['omx-dsp'] },
   ],
 };
 
+const headerGuardOf = (path) => headerGuard(readFileSync(path, 'utf8'));
 const guarded = (inc) => `#ifndef ${guardOf(inc)}\n#define ${guardOf(inc)}\n#endif\n`;
 
 /** A tree (no git: every file is read) holding `files` ({ path: text }), with the table beside it; its root. */
@@ -70,14 +71,14 @@ test('a repeated word: seen before, a plural of one seen, or two seen run togeth
   assert.equal(repeatedWord('omx-panel/codes.h'), undefined);
 });
 
-test('the table refuses a pc name off the rule, a contract directory of two modules and a second base', () => {
+test('the table refuses a pc name off the rule, a contract directory of two modules and a base key (rule 1 has no exception)', () => {
   assert.deepEqual(tableProblems(TABLE), []);
   const bad = structuredClone(TABLE);
   bad.modules[1].pc.push('omxdsp');
   bad.modules[1].contractDirs.push('contract');
-  bad.modules[1].base = true;
+  bad.modules[0].base = true;
   const msgs = tableProblems(bad).map((p) => p.message).join('\n');
-  assert.match(msgs, /2 base modules/);
+  assert.match(msgs, /omx-contract: the key base: no module installs into the include root, every module's headers sit under include\/<module>\//);
   assert.match(msgs, /the pkg-config name omxdsp is neither omx-dsp nor omx-dsp-<part>/);
   assert.match(msgs, /the contract directory contract\/ is owned by omx-contract and by omx-dsp/);
 });
@@ -106,15 +107,49 @@ test('sabotage, rule 1: a header outside include/<module>/ is refused, in the tr
   assert.match(other.stderr, /include\/omx-contract\/ is omx-contract's/);
 });
 
-test('sabotage, rule 1 for the base: a base header in a directory is refused, one at the root passes', () => {
+test('sabotage, rule 1 without exceptions: omx-contract\'s headers at the include root or under omxcontract/ are refused, under include/omx-contract/ they pass', () => {
   const base = (files) => {
     const t = tree(files);
     return cli(t.root, '--table', t.table, '--module', 'omx-contract');
   };
-  assert.equal(base({ 'include/omx_contract.h': guarded('omx_contract.h'), 'omx-contract-domain.pc.in': '' }).status, 0);
-  const r = base({ 'include/omxcontract/omx_contract.h': guarded('omxcontract/omx_contract.h') });
-  assert.equal(r.status, 1);
-  assert.match(r.stderr, /naming\.header\.place: <omxcontract\/omx_contract\.h>: the base installs its headers straight into the include root/);
+  const good = {
+    'include/omx-contract/numbers.h': guarded('omx-contract/numbers.h'),
+    'include/omx-contract/domain.h': guarded('omx-contract/domain.h'),
+    'omx-contract-domain.pc.in': '',
+    'packaging/omx-contract.spec': '%files devel\n%{_includedir}/omx-contract/\n%exclude %{_includedir}/omx-contract/domain.h\n',
+    'debian/libomx-contract-domain-dev.install': 'usr/include/omx-contract/domain.h\n',
+  };
+  const ok = base(good);
+  assert.equal(ok.status, 0, ok.stderr);
+  // the layout 0.28.0 shipped: every header at the include root
+  const root = base({ 'include/omx_contract.h': guarded('omx_contract.h'), 'include/omx_domain.h': guarded('omx_domain.h') });
+  assert.equal(root.status, 1);
+  assert.match(root.stderr, /include\/omx_contract\.h: naming\.header\.place: <omx_contract\.h>: omx-contract installs its headers only under include\/omx-contract\//);
+  assert.match(root.stderr, /include\/omx_domain\.h: naming\.header\.place: <omx_domain\.h>/);
+  // the layout before the standard: omxcontract/
+  const dir = base({ 'include/omxcontract/omx_contract.h': guarded('omxcontract/omx_contract.h') });
+  assert.equal(dir.status, 1);
+  assert.match(dir.stderr, /naming\.header\.place: <omxcontract\/omx_contract\.h>: omx-contract installs its headers only under include\/omx-contract\//);
+  // and its packaging: a %files glob at the include root, a deb install line at the root
+  const spec = base({ ...good, 'packaging/omx-contract.spec': '%files devel\n%{_includedir}/omx_*.h\n' });
+  assert.match(spec.stderr, /packaging\/omx-contract\.spec:2: naming\.header\.place: installs %\{_includedir\}\/omx_\*\.h: omx-contract installs its headers only under include\/omx-contract\//);
+  const deb = base({ ...good, 'debian/libomx-contract-domain-dev.install': 'usr/include/omx_domain.h\n' });
+  assert.match(deb.stderr, /debian\/libomx-contract-domain-dev\.install:1: naming\.header\.place: installs usr\/include\/omx_domain\.h/);
+  // the words of the directory are not repeated in the file (rule 2): <omx-contract/omx_contract_codes.h> is refused
+  const word = base({ ...good, 'include/omx-contract/omx_contract_codes.h': guarded('omx-contract/omx_contract_codes.h') });
+  assert.match(word.stderr, /naming\.header\.word: <omx-contract\/omx_contract_codes\.h> repeats the word omx/);
+});
+
+test('this repository follows its own standard: every installed header under include/omx-contract/, guarded by its path', () => {
+  const r = cli(ROOT, '--module', 'omx-contract'); // the checkout directory and origin are the runner's (j1-7 in a preflight), never the module's name
+  assert.equal(r.status, 0, r.stderr);
+  const heads = readdirSync(join(ROOT, 'include'));
+  assert.deepEqual(heads, ['omx-contract'], 'include/ holds the module directory and nothing else');
+  for (const h of readdirSync(join(ROOT, 'include/omx-contract'))) {
+    assert.match(h, /^[a-z0-9_]+\.h$/, `${h}: one word set joined by underscores (rule 9)`);
+    assert.equal(repeatedWord(`omx-contract/${h}`), undefined, `${h} repeats no word of omx-contract/ (rule 2)`);
+    assert.equal(headerGuardOf(join(ROOT, 'include/omx-contract', h)), guardOf(`omx-contract/${h}`));
+  }
 });
 
 test('sabotage, rule 2: a header name repeating a word of its path is refused', () => {

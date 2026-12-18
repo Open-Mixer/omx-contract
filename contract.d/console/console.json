@@ -1,0 +1,442 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openmixer.org/contract/console",
+  "x-omx-contract": "0.23",
+  "info": {
+    "title": "The console vocabulary: the console server's watch cadences, request limits and measurement constants",
+    "version": "0.1.0",
+    "x-owner": "omx-contract",
+    "x-stability": "experimental"
+  },
+  "components": {
+    "schemas": {
+      "CONSOLE_WATCH": {
+        "description": "The console server's watch cadences: how often each watcher measures when its caller names no rate, and the highest rate a resource stream may be asked for. Hertz.",
+        "x-since": "0.1.0",
+        "x-why": "The console server wrote these as literals; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).",
+        "x-kind": "sheet",
+        "x-file": "console.json",
+        "x-value": {
+          "alignHz": 2,
+          "roomHz": 2,
+          "speakerAlignHz": 2,
+          "feedbackHz": 10,
+          "hrpHz": 10,
+          "telemetryHz": 4,
+          "qualificationSpoolHz": 0.5,
+          "streamRateMaxHz": 240
+        },
+        "x-docs": {
+          "alignHz": "The delay-align watcher's measurement cadence.",
+          "roomHz": "The room watcher's measurement cadence, the one its paired watchers poll at.",
+          "speakerAlignHz": "The speaker-align watcher's measurement cadence: fast enough to watch coherence rise.",
+          "feedbackHz": "The feedback watcher's cadence, the one its detector gates were tuned at.",
+          "hrpHz": "The harmonic-resonance corrector's analysis cadence, the RTA's own.",
+          "telemetryHz": "The telemetry tick: the period every store it feeds judges its own reading against.",
+          "qualificationSpoolHz": "How often the plugin qualification spool is re-read while a client holds the plugin roster.",
+          "streamRateMaxHz": "The highest rate a client may ask a resource stream for; beyond it the client is asking for the pump's rate."
+        }
+      },
+      "CONSOLE_REQUEST": {
+        "description": "What the console server accepts in one request or holds at once: list lengths, text lengths and counts. Counts and characters.",
+        "x-since": "0.1.0",
+        "x-why": "The console server wrote these as literals; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).",
+        "x-kind": "sheet",
+        "x-file": "console.json",
+        "x-value": {
+          "channelListMax": 1024,
+          "spectrumBandsMax": 1024,
+          "presetTextMax": 1024,
+          "riderPlansMax": 8,
+          "patchLegsMax": 1,
+          "screensMin": 1,
+          "portMin": 1,
+          "portMax": 65535
+        },
+        "x-docs": {
+          "channelListMax": "The longest channel list one request names.",
+          "spectrumBandsMax": "The most spectrum bands one request asks for (the analyser's FFT has 4096 bins).",
+          "presetTextMax": "The longest key, plugin id or timestamp a preset library text field carries.",
+          "riderPlansMax": "The most rider plans held at once; a full store refuses rather than evicts.",
+          "patchLegsMax": "The destinations one mix may hold (a second output is what a matrix is for).",
+          "screensMin": "The fewest screens a desk holds: its own desk screen.",
+          "portMin": "The lowest network port a desk address may name.",
+          "portMax": "The highest network port a desk address may name."
+        }
+      },
+      "CONSOLE_CLOCK_DRIFT": {
+        "description": "The clock-drift readout: the nominal rate a substream's ppm figure is read against, and the shortest span a figure is offered for. Hertz and seconds.",
+        "x-since": "0.1.0",
+        "x-why": "The console server wrote these as literals; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).",
+        "x-kind": "sheet",
+        "x-file": "console.json",
+        "x-value": {
+          "nominalHz": 48000,
+          "spanMinS": 1
+        },
+        "x-docs": {
+          "nominalHz": "The nominal rate a substream is read against when it names none.",
+          "spanMinS": "The shortest measured span, in seconds, a drift figure is offered for."
+        }
+      },
+      "CONSOLE_DRIVER_RING": {
+        "description": "The driver ring policy's come-up values: the ALSA period count and the extra headroom periods. Periods.",
+        "x-since": "0.1.0",
+        "x-why": "The console server wrote these as literals; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).",
+        "x-kind": "sheet",
+        "x-file": "console.json",
+        "x-value": {
+          "periodNumDefault": 8,
+          "headroomDefault": 0
+        },
+        "x-docs": {
+          "periodNumDefault": "The period count a driver ring comes up with (the floor proven clean at quantum 512).",
+          "headroomDefault": "The extra headroom periods a driver ring comes up with."
+        }
+      },
+      "CONSOLE_MEASURE": {
+        "description": "The console server's measurement constants: the room sweep band, the spectrum tier blend, the offline harmonic floor, a silent print's reading and the xrun ladder's top quantum. Hertz, a ratio, a fraction, dBFS and frames.",
+        "x-since": "0.1.0",
+        "x-why": "The console server wrote these as literals; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).",
+        "x-kind": "sheet",
+        "x-file": "console.json",
+        "x-value": {
+          "roomSweepF0Hz": 80,
+          "roomSweepF1Hz": 12000,
+          "spectrumTierBlendRatio": 2.25,
+          "hrpRenderDutyMin": 0.1,
+          "printSilentDbfs": -200,
+          "xrunQuantumCeiling": 2048
+        },
+        "x-docs": {
+          "roomSweepF0Hz": "The room sweep's start frequency: every octave band RT60 reads lies above it.",
+          "roomSweepF1Hz": "The room sweep's end frequency: below Nyquist at every declared graph rate.",
+          "spectrumTierBlendRatio": "The band-width ratio above which the spectrum reads the coarse tier rather than the zoom.",
+          "hrpRenderDutyMin": "The share of a partial's sounding time it must ring before an offline render counts its excess.",
+          "printSilentDbfs": "What a print with no signal in it reports, in dBFS, rather than an infinity.",
+          "xrunQuantumCeiling": "The highest quantum a raise recommendation suggests, and the adaptive-quantum policy's ceiling."
+        }
+      },
+      "CONSOLE_AES67": {
+        "description": "The AES67 gateway's REAC framing: the samples one REAC frame carries per channel, at 48 and 96 kHz alike. Samples.",
+        "x-since": "0.1.0",
+        "x-why": "The console server wrote these as literals; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).",
+        "x-kind": "sheet",
+        "x-file": "console.json",
+        "x-value": {
+          "reacFrameSamples": 12
+        },
+        "x-docs": {
+          "reacFrameSamples": "The samples one REAC frame carries per channel."
+        }
+      },
+      "CONSOLE_METER_SCALE": {
+        "description": "The spans the console's surfaces draw a meter or a readout across: the loudness bars and their on-target band, the gain-reduction meters' full scale, the room analyser's magnitude plot. LU, LUFS and dB.",
+        "x-since": "0.1.0",
+        "x-why": "The console's web UI wrote these as literals; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).",
+        "x-kind": "sheet",
+        "x-file": "console.json",
+        "x-value": {
+          "lufsToleranceLu": 1,
+          "lufsBarMinLufs": -40,
+          "lufsBarMaxLufs": 0,
+          "compGrFullScaleDb": 24,
+          "gateGrFullScaleDb": 60,
+          "roomMagFloorDb": -30,
+          "roomMagCeilDb": 12
+        },
+        "x-docs": {
+          "lufsToleranceLu": "The band either side of the loudness target that reads as on target (EBU R 128's own tolerance).",
+          "lufsBarMinLufs": "The quiet floor of the loudness bars.",
+          "lufsBarMaxLufs": "The top of the loudness bars: digital full scale.",
+          "compGrFullScaleDb": "The compressor's gain-reduction meter at full scale: a compressor's working range sits well under it.",
+          "gateGrFullScaleDb": "The gate's gain-reduction meter at full scale: a closed gate's attenuation runs deeper than compression.",
+          "roomMagFloorDb": "The floor of the room analyser's magnitude plot.",
+          "roomMagCeilDb": "The ceiling of the room analyser's magnitude plot."
+        }
+      },
+      "CONSOLE_DISPLAY_CADENCE": {
+        "description": "How often the console's web UI redraws or samples what it shows: the signal and operator render budgets, the safety sweep, the strip readout, the analyser panel's loop and the feedback trace's same-event window. Hz; 0 is every animation frame.",
+        "x-since": "0.1.0",
+        "x-why": "The console's web UI wrote these as literals; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).",
+        "x-kind": "sheet",
+        "x-file": "console.json",
+        "x-value": {
+          "signalRenderHz": 30,
+          "operatorRenderHz": 0,
+          "safetySweepHz": 10,
+          "stripReadoutHz": 8,
+          "analyzerPanelLoopHz": 20,
+          "feedbackTraceSameEventHz": 3
+        },
+        "x-docs": {
+          "signalRenderHz": "The ceiling on redraws of a surface fed by signal (meters, curves, scopes): more than the eye follows costs frames the operator's own gestures need.",
+          "operatorRenderHz": "The ceiling on redraws of a surface the operator is moving: 0, every animation frame, so a control never lags the hand.",
+          "safetySweepHz": "The rate the safety view samples the levels it judges: a sampler, not a subscription.",
+          "stripReadoutHz": "The rate a processing strip's live readout (gain reduction, level) refreshes: a number the eye reads, not a picture.",
+          "analyzerPanelLoopHz": "The analyser panel's sampling loop (the wall-second tick, the offline demo wave): a timer, not an animation frame.",
+          "feedbackTraceSameEventHz": "Two feedback detections within this many Hz of each other are one event (bin jitter, a slowly drifting tone), not a new row of the trace."
+        }
+      },
+      "CONSOLE_SPECTRUM": {
+        "description": "How the console's web UI draws a spectrum: the bar counts a panel may ask for, the level it draws as silence and the fall that reads as the whole trace dropping. Bars and dB.",
+        "x-since": "0.1.0",
+        "x-why": "The console's web UI wrote these as literals; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).",
+        "x-kind": "sheet",
+        "x-file": "console.json",
+        "x-value": {
+          "barsMin": 128,
+          "barsMax": 640,
+          "silenceFloorDb": -140,
+          "traceDropDb": 3
+        },
+        "x-docs": {
+          "barsMin": "The fewest bars a spectrum panel draws.",
+          "barsMax": "The most bars a spectrum panel draws: the ceiling the stream is asked for before any panel narrows it.",
+          "silenceFloorDb": "The level a spectrum draws as silence: a drawing decision, not a fact about the audio.",
+          "traceDropDb": "How far the mean of a frame's bands must fall under its held level to read as the whole trace dropping."
+        }
+      },
+      "CONSOLE_RENDER": {
+        "description": "How the console's web UI rasterises its GPU-drawn surfaces. Samples and a ratio.",
+        "x-since": "0.1.0",
+        "x-why": "The console's web UI wrote these as literals; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).",
+        "x-kind": "sheet",
+        "x-file": "console.json",
+        "x-value": {
+          "msaaSamples": 4,
+          "miterLimit": 10
+        },
+        "x-docs": {
+          "msaaSamples": "The multisample count a GPU surface asks for (WebGPU takes it; WebGL2 reports what the browser gave).",
+          "miterLimit": "The miter limit a tessellated stroke joins with, the ratio Canvas2D uses by default, so both back ends draw one corner."
+        }
+      },
+      "CONSOLE_WARN": {
+        "description": "The thresholds at which the console's web UI warns: a feedback notch too broad, a channel carrying signal. Q and a linear meter level.",
+        "x-since": "0.1.0",
+        "x-why": "The console's web UI wrote these as literals; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).",
+        "x-kind": "sheet",
+        "x-file": "console.json",
+        "x-value": {
+          "notchWarnBelowQ": 4,
+          "signalPresentLevel": 0.02
+        },
+        "x-docs": {
+          "notchWarnBelowQ": "A feedback notch under this Q cuts wide enough to dent the mix: the panel warns.",
+          "signalPresentLevel": "The linear meter level above which a channel counts as carrying signal (about -34 dBFS)."
+        }
+      },
+      "CONSOLE_LEVEL": {
+        "description": "The level facts the console's web UI reads a dB value against.",
+        "x-since": "0.1.0",
+        "x-why": "The console's web UI wrote these as literals; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).",
+        "x-kind": "sheet",
+        "x-file": "console.json",
+        "x-value": {
+          "unityDb": 0
+        },
+        "x-docs": {
+          "unityDb": "Unity gain in dB, on any curve: the wire's level for no change."
+        }
+      },
+      "CONSOLE_LAYOUT": {
+        "description": "The console web UI's layout limits and steps: the fader bay's banks, the floating windows, the dock's splits, the strip head's chips, the default step of a pane splitter, an encoder row and a nudge field, and the EQ band an encoder bank selects first. Counts, fractions and steps.",
+        "x-since": "0.1.0",
+        "x-why": "The console's web UI wrote these as literals; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).",
+        "x-kind": "sheet",
+        "x-file": "console.json",
+        "x-value": {
+          "bayBanksMinDefault": 2,
+          "bayBanksMax": 4,
+          "pinnedFloatsMax": 2,
+          "dockSplitMinFraction": 0.05,
+          "membershipChipsMax": 2,
+          "paneSplitterStep": 0.02,
+          "encoderStepDefault": 1,
+          "nudgeStepDefault": 1,
+          "eqSelectedBandDefault": 0
+        },
+        "x-docs": {
+          "bayBanksMinDefault": "The fewest banks the bay's proposal keeps on screen by default (two banks of eight faders).",
+          "bayBanksMax": "The most cycling banks the bay windows at once.",
+          "pinnedFloatsMax": "The most pinned floating windows at once (console-windows R9).",
+          "dockSplitMinFraction": "The smallest share of a dock split a pane may be dragged down to.",
+          "membershipChipsMax": "The membership chips a strip head draws before the rest fold into +n.",
+          "paneSplitterStep": "The share of the split one keyboard step of a pane splitter moves.",
+          "encoderStepDefault": "An encoder row's step when its control declares none.",
+          "nudgeStepDefault": "A nudge field's step when its control declares none.",
+          "eqSelectedBandDefault": "The EQ band an encoder bank selects before the operator picks one: the first parametric band."
+        }
+      },
+      "CONSOLE_STRIP_GATE_RESET": {
+        "description": "The values a processing strip's gate controls return to on reset: a working starting point for the strip's gate, not the row's fresh state (a fresh gate is off and open). dB and ms.",
+        "x-since": "0.1.0",
+        "x-why": "The console's web UI wrote these as literals; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).",
+        "x-kind": "sheet",
+        "x-file": "console.json",
+        "x-value": {
+          "thresholdDb": -40,
+          "attackMs": 1,
+          "holdMs": 10,
+          "releaseMs": 100,
+          "hysteresisDb": 3
+        },
+        "x-docs": {
+          "thresholdDb": "The gate threshold a reset sets.",
+          "attackMs": "The gate attack a reset sets.",
+          "holdMs": "The gate hold a reset sets.",
+          "releaseMs": "The gate release a reset sets.",
+          "hysteresisDb": "The gate hysteresis a reset sets."
+        }
+      },
+      "CONSOLE_STRIP_COMP_RESET": {
+        "description": "The values a processing strip's compressor controls return to on reset: a working starting point for the strip's compressor, not the row's fresh state. dB, a ratio, ms and percent.",
+        "x-since": "0.1.0",
+        "x-why": "The console's web UI wrote these as literals; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).",
+        "x-kind": "sheet",
+        "x-file": "console.json",
+        "x-value": {
+          "thresholdDb": -18,
+          "ratio": 3,
+          "kneeDb": 6,
+          "attackMs": 10,
+          "releaseMs": 120,
+          "makeupDb": 0,
+          "mixPct": 100
+        },
+        "x-docs": {
+          "thresholdDb": "The compressor threshold a reset sets.",
+          "ratio": "The compressor ratio a reset sets.",
+          "kneeDb": "The compressor knee a reset sets.",
+          "attackMs": "The compressor attack a reset sets.",
+          "releaseMs": "The compressor release a reset sets.",
+          "makeupDb": "The compressor makeup gain a reset sets.",
+          "mixPct": "The compressor's wet share a reset sets: fully compressed."
+        }
+      },
+      "CONSOLE_DISPLAY_MODES": {
+        "description": "What the console's fader bay shows: the browsable sets (channels, aux, DCA, matrix, bus, user layers) and the contextual modes (sends on fader, FX, spill).",
+        "x-since": "0.1.0",
+        "x-why": "The console's web UI wrote these as literals; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).",
+        "oneOf": [
+          {
+            "const": "channels",
+            "title": "channels",
+            "description": "The input channels.",
+            "x-code": 0,
+            "x-text": "The input channels."
+          },
+          {
+            "const": "sends",
+            "title": "sends",
+            "description": "The sends of the selected channel or bus, on the faders.",
+            "x-code": 1,
+            "x-text": "The sends of the selected channel or bus, on the faders."
+          },
+          {
+            "const": "fx",
+            "title": "fx",
+            "description": "The effects returns.",
+            "x-code": 2,
+            "x-text": "The effects returns."
+          },
+          {
+            "const": "aux",
+            "title": "aux",
+            "description": "The aux buses.",
+            "x-code": 3,
+            "x-text": "The aux buses."
+          },
+          {
+            "const": "dca",
+            "title": "dca",
+            "description": "The DCA groups.",
+            "x-code": 4,
+            "x-text": "The DCA groups."
+          },
+          {
+            "const": "mtx",
+            "title": "mtx",
+            "description": "The matrix outputs.",
+            "x-code": 5,
+            "x-text": "The matrix outputs."
+          },
+          {
+            "const": "bus",
+            "title": "bus",
+            "description": "The mix buses.",
+            "x-code": 6,
+            "x-text": "The mix buses."
+          },
+          {
+            "const": "user",
+            "title": "user",
+            "description": "An operator's own layer.",
+            "x-code": 7,
+            "x-text": "An operator's own layer."
+          },
+          {
+            "const": "spill",
+            "title": "spill",
+            "description": "The members of the selected group, spilled onto the faders.",
+            "x-code": 8,
+            "x-text": "The members of the selected group, spilled onto the faders."
+          }
+        ],
+        "x-kind": "words"
+      },
+      "CONSOLE_EQ_FILL_MODES": {
+        "description": "How the console's EQ response area is filled.",
+        "x-since": "0.1.0",
+        "x-why": "The console's web UI wrote these as literals; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).",
+        "oneOf": [
+          {
+            "const": "summed",
+            "title": "summed",
+            "description": "One summed shape.",
+            "x-code": 0,
+            "x-text": "One summed shape."
+          },
+          {
+            "const": "bands",
+            "title": "bands",
+            "description": "One shape per band.",
+            "x-code": 1,
+            "x-text": "One shape per band."
+          },
+          {
+            "const": "off",
+            "title": "off",
+            "description": "No fill.",
+            "x-code": 2,
+            "x-text": "No fill."
+          }
+        ],
+        "x-kind": "words"
+      },
+      "CONSOLE_EQ_FILTER_GESTURE_FIELDS": {
+        "description": "The fields a pass filter's gesture claims: its cutoff and its switch, one claim, so a step that arms a parked filter is guarded like the cutoff.",
+        "x-since": "0.1.0",
+        "x-why": "The console's web UI wrote these as literals; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).",
+        "oneOf": [
+          {
+            "const": "freqHz",
+            "title": "freqHz",
+            "description": "The filter's cutoff.",
+            "x-code": 0,
+            "x-text": "The filter's cutoff."
+          },
+          {
+            "const": "on",
+            "title": "on",
+            "description": "The filter's switch.",
+            "x-code": 1,
+            "x-text": "The filter's switch."
+          }
+        ],
+        "x-kind": "words"
+      }
+    }
+  }
+}

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 // render --package spells a package's vocabulary (its codes and words items of files with no render word) by kind,
-// exactly as the whole read spells it (docs/render.md): omx-contract's is omx_vocabulary.h byte for byte, and a file
+// exactly as the whole read spells it (docs/render.md): omx-contract's is omx-contract/vocabulary.h byte for byte, and a file
 // of another package keeps its C names (a code by its code, never by its key) under that package's own guard.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -16,7 +16,7 @@ import { DATA, installTreeDomains, ROOT } from './helpers.mjs';
 const SCRATCH = mkdtempSync(join(tmpdir(), 'omx-contract-vocabulary-'));
 after(() => rmSync(SCRATCH, { recursive: true, force: true }));
 let n = 0;
-const COMMITTED = readFileSync(join(ROOT, 'include/omx_vocabulary.h'), 'utf8');
+const COMMITTED = readFileSync(join(ROOT, 'include/omx-contract/vocabulary.h'), 'utf8');
 
 const quiet = (fn) => {
   const { log, error } = console;
@@ -27,11 +27,11 @@ const quiet = (fn) => {
 
 const defines = (text) => text.split('\n').filter((l) => l.startsWith('#define OMX_') && !/_VOCABULARY_H$/.test(l));
 
-test('render --package omx-contract is omx_vocabulary.h byte for byte, and its ts module exports every vocabulary item', async () => {
+test('render --package omx-contract is omx-contract/vocabulary.h byte for byte, and its ts module exports every vocabulary item', async () => {
   const out = join(SCRATCH, `c-${n++}`);
   assert.equal(quiet(() => main(['render', '--target', 'c', '--package', 'omx-contract', '--out', out])), 0);
-  assert.deepEqual(readdirSync(out), ['omx_vocabulary.h']);
-  assert.equal(readFileSync(join(out, 'omx_vocabulary.h'), 'utf8'), COMMITTED);
+  assert.deepEqual(readdirSync(out, { recursive: true }).sort(), ['omx-contract', 'omx-contract/vocabulary.h']);
+  assert.equal(readFileSync(join(out, 'omx-contract/vocabulary.h'), 'utf8'), COMMITTED);
   assert.equal(quiet(() => main(['render', '--target', 'c', '--package', 'omx-contract', '--out', join(ROOT, 'include'), '--check'])), 0);
   const ts = join(SCRATCH, `ts-${n++}`);
   assert.equal(quiet(() => main(['render', '--target', 'ts', '--package', 'omx-contract', '--out', ts])), 0);
@@ -72,11 +72,11 @@ test('a codes file of another package keeps its C names, under that package\'s o
   assert.doesNotMatch(theirs, /^#define OMX_HOSTING_COST_SPIKY /m, 'never by its key');
   const mine = join(SCRATCH, `own-out-${n++}`);
   assert.equal(quiet(() => main(['render', '--target', 'c', '--contract-dir', root, '--package', 'omx-contract', '--out', mine])), 0);
-  const own = readFileSync(join(mine, 'omx_vocabulary.h'), 'utf8');
+  const own = readFileSync(join(mine, 'omx-contract/vocabulary.h'), 'utf8');
   assert.equal(own, COMMITTED, 'omx-contract\'s own is the committed header, which holds no hosting code');
   assert.doesNotMatch(own, /OMX_HOSTING_/);
   const whole = join(SCRATCH, `whole-${n++}`);
   assert.equal(quiet(() => main(['render', '--target', 'c', '--contract-dir', root, '--out', whole])), 0);
-  const all = readFileSync(join(whole, 'omx_vocabulary.h'), 'utf8');
+  const all = readFileSync(join(whole, 'omx-contract/vocabulary.h'), 'utf8');
   assert.deepEqual(defines(all).sort(), [...defines(own), ...defines(theirs)].sort(), 'the whole read\'s defines are the two packages\', each once');
 });

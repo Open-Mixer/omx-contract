@@ -50,7 +50,7 @@ test('(b) the committed renders carry the words: the TS words tuple, the C defin
   const dts = readFileSync(join(ROOT, 'test/golden/ts/omx-contract.d.ts'), 'utf8');
   assert.match(dts, new RegExp(`export declare const LAW_KINDS_WORDS: readonly \\[${GOLDEN.map((w) => `"${w}"`).join(', ')}\\];`));
   assert.deepEqual(tsWords(readFileSync(join(ROOT, 'test/golden/ts/omx-contract.js'), 'utf8')), GOLDEN);
-  const h = readFileSync(join(ROOT, 'include/omx_vocabulary.h'), 'utf8');
+  const h = readFileSync(join(ROOT, 'include/omx-contract/vocabulary.h'), 'utf8');
   for (const w of GOLDEN) assert.match(h, new RegExp(`#define ${macro(w)} "${w}"`), w);
   assert.match(h, new RegExp(`#define OMX_LAW_KINDS_COUNT ${GOLDEN.length}u`));
   assert.deepEqual([...h.matchAll(/X\((\d+)u, "([a-z-]+)", ([A-Z_]+)\)/g)].filter((m) => GOLDEN.includes(m[2]) && h.indexOf(m[0]) > h.indexOf('#define OMX_LAW_KINDS(X)')).slice(0, GOLDEN.length).map((m) => [Number(m[1]), m[2]]), GOLDEN.map((w, i) => [i, w]));
@@ -86,7 +86,7 @@ test('(d) perturbation: a domain without tail-decays renders a TS tuple and C wo
     const out = join(dir, 'out');
     for (const target of ['ts', 'c']) execFileSync('node', [join(dir, 'bin/omx-contract.mjs'), 'render', '--target', target, '--out', join(out, target), '--data', join(dir, 'data')], { cwd: dir, stdio: ['ignore', 'ignore', 'inherit'] });
     assert.deepEqual(tsWords(readFileSync(join(out, 'ts/omx-contract.js'), 'utf8')), GOLDEN.filter((w) => w !== 'tail-decays'));
-    const h = readFileSync(join(out, 'c/omx_vocabulary.h'), 'utf8');
+    const h = readFileSync(join(out, 'c/omx-contract/vocabulary.h'), 'utf8');
     assert.doesNotMatch(h, /OMX_LAW_KINDS_TAIL_DECAYS/);
     assert.match(h, /#define OMX_LAW_KINDS_COUNT 9u/);
   } finally {

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
-#ifndef OMX_HOST_VERBS_H
-#define OMX_HOST_VERBS_H
+#ifndef OMX_CONTRACT_HOST_VERBS_H
+#define OMX_CONTRACT_HOST_VERBS_H
 /*
  * GENERATED: DO NOT EDIT BY HAND.
  * Produced by `omx-contract render --target c` from the whole read.
@@ -92,4 +92,4 @@ static inline enum omx_host_verb_level omx_host_verb_level(const char *verb, uns
   return v && host < OMX_HOST_VERB_HOST_COUNT ? v->level[host] : OMX_HOST_VERB_UNSUPPORTED;
 }
 
-#endif /* OMX_HOST_VERBS_H */
+#endif /* OMX_CONTRACT_HOST_VERBS_H */

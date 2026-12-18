@@ -21,7 +21,7 @@ import { debStanza, fieldNames, guardOf, hyphenatedFile, upgradeFields, headerGu
 export interface MigrateChange {
   /** the file as the tree names it before the migration, `:<line>` for a text change */
   file: string;
-  kind: 'move' | 'include' | 'name' | 'guard' | 'pc' | 'package' | 'upgrade-path' | 'conflict' | 'repo' | 'library' | 'source' | 'tool' | 'hand';
+  kind: 'move' | 'include' | 'name' | 'guard' | 'pc' | 'package' | 'upgrade-path' | 'conflict' | 'repo' | 'library' | 'source' | 'tool' | 'hand' | 'old-name';
   detail: string;
 }
 
@@ -37,20 +37,23 @@ const IDENT = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 /**
  * Lex one line of a code file from the state it starts in: whether `stop` falls in code (not in a string, a comment or a
  * regex literal), and the state the next line starts in. A light lexer: strings, comments, JS template and regex literals.
+ * PRE: none (any line, any state, any path; a path of no code file lexes as plain code).
+ * POST: the state the next line starts in is one of the five LexStates, never a stray string.
  */
 function lexLine(line: string, start: LexState, rel: string, stop = -1): { code: boolean; state: LexState } {
   const js = JS_FILE.test(rel), py = rel.endsWith('.py');
   let st: LexState = start, q = '', re = false, cls = false;
   let prev = ''; // the last non-blank code character, to tell a regex literal from a division
+  let result: { code: boolean; state: LexState } | undefined;
   for (let i = 0; i < line.length; i++) {
     const c = line[i];
-    if (i === stop) return { code: st === '' && !q && !re, state: st };
+    if (i === stop) { result = { code: st === '' && !q && !re, state: st }; break; }
     if (st === 'block') { if (c === '*' && line[i + 1] === '/') { st = ''; i++; } continue; }
     if (st === "'''" || st === '"""') { if (line.startsWith(st, i)) { st = ''; i += 2; } else if (c === '\\') i++; continue; }
     if (st === 'tpl') { if (c === '\\') i++; else if (c === '`') st = ''; continue; }
     if (q) { if (c === '\\') i++; else if (c === q) q = ''; continue; }
     if (re) { if (c === '\\') i++; else if (cls) { if (c === ']') cls = false; } else if (c === '[') cls = true; else if (c === '/') re = false; continue; }
-    if ((py && c === '#') || (!py && c === '/' && line[i + 1] === '/')) return { code: false, state: st };
+    if ((py && c === '#') || (!py && c === '/' && line[i + 1] === '/')) { result = { code: false, state: st }; break; }
     if (!py && c === '/' && line[i + 1] === '*') { st = 'block'; i++; continue; }
     if (py && (line.startsWith("'''", i) || line.startsWith('"""', i))) { st = line.slice(i, i + 3) as LexState; i += 2; continue; }
     if (c === '"' || c === "'") { q = c; continue; }
@@ -58,31 +61,38 @@ function lexLine(line: string, start: LexState, rel: string, stop = -1): { code:
     if (js && c === '/' && (prev === '' || /[(,=:[!&|?{};+\-*%<>~^]/.test(prev) || /\b(?:return|typeof|case|in|of)\s*$/.test(line.slice(0, i)))) { re = true; continue; }
     if (!/\s/.test(c)) prev = c;
   }
-  return { code: stop >= line.length && st === '' && !q && !re, state: st };
+  result ??= { code: stop >= line.length && st === '' && !q && !re, state: st };
+  if (!['', 'block', 'tpl', "'''", '"""'].includes(result.state)) throw new Error(`lexLine: ${JSON.stringify(result.state)} is no lexer state`);
+  return result;
 }
 
-/** Each line's start state in a code file (undefined for any other file). */
+/**
+ * Each line's start state in a code file (undefined for any other file).
+ * PRE: none (any text, any path).
+ * POST: undefined for a path that is no code file; else one start state per line of `text`, the first line starting in code.
+ */
 function lexStarts(text: string, rel: string): LexState[] | undefined {
   if (!CODE_FILE.test(rel)) return undefined;
   const out: LexState[] = [];
   let st: LexState = '';
   for (const l of text.split('\n')) { out.push(st); st = lexLine(l, st, rel).state; }
+  if (out.length !== text.split('\n').length || out[0] !== '') throw new Error(`lexStarts: ${rel}: one start state per line, the first in code`);
   return out;
 }
 
 /**
  * Why rewriting `hit` at `at` in `line` to `is` would change the token's syntax class, or undefined when it would not:
- * an identifier in code made a non-identifier, a regex-escaped form, or a path segment emptied with no path left.
+ * an identifier in code made a non-identifier, or a regex-escaped form.
+ * PRE: none (any line, any offset, any rewrite).
+ * POST: undefined, or a non-empty reason that names which of the two the rewrite would break.
  */
 function syntaxBreak(line: string, at: number, hit: string, is: string, rel: string, start: LexState | undefined): string | undefined {
   const before = line.slice(0, at), after = line.slice(at + hit.length);
-  if ((before.endsWith('\\') && !/^[A-Za-z0-9_]/.test(hit)) || /^\\[/.-]/.test(after)) return 'a regex-escaped form';
-  if (is === '') {
-    if (hit.endsWith('/') && !before.endsWith('/') && !/^[A-Za-z0-9_*{$%]/.test(after)) return 'a path segment emptied, no path left';
-    if (hit.startsWith('/') && !/[A-Za-z0-9_)}\]]$/.test(before)) return 'a path segment emptied, no path left';
-  }
-  if (start !== undefined && IDENT.test(hit) && !IDENT.test(is) && lexLine(line, start, rel, at).code) return 'an identifier in code, which the new name is not';
-  return undefined;
+  let why: string | undefined;
+  if ((before.endsWith('\\') && !/^[A-Za-z0-9_]/.test(hit)) || /^\\[/.-]/.test(after)) why = 'a regex-escaped form';
+  else if (start !== undefined && IDENT.test(hit) && !IDENT.test(is) && lexLine(line, start, rel, at).code) why = 'an identifier in code, which the new name is not';
+  if (why === '') throw new Error(`syntaxBreak: ${rel}: a break is named by a reason`);
+  return why;
 }
 
 /** The include path a header row installs as, or undefined (a header no consumer includes by a path). */
@@ -109,8 +119,16 @@ function readText(path: string): string | undefined {
 /** Where a package-like name starts: after no name character, or right after a debhelper option (-p<pkg>, -N<pkg>, -X<path>). */
 const PKG_LEFT = '(?:(?<![A-Za-z0-9_-])|(?<=(?<![A-Za-z0-9_])-[pNX]))';
 
-/** An RPM spec's Name, or undefined. */
-const specName = (text: string): string | undefined => /^Name:\s*(\S+)\s*$/m.exec(text.split(/^%changelog/m)[0])?.[1];
+/**
+ * An RPM spec's Name, or undefined.
+ * PRE: none (any text).
+ * POST: undefined, or a non-empty name with no white space, read before %changelog.
+ */
+const specName = (text: string): string | undefined => {
+  const name = /^Name:\s*(\S+)\s*$/m.exec(text.split(/^%changelog/m)[0])?.[1];
+  if (name !== undefined && !/^\S+$/.test(name)) throw new Error(`specName: ${JSON.stringify(name)} is no package name`);
+  return name;
+};
 
 /** A spec section line: its name and what follows it. */
 const SECTION = /^%(package|description|prep|build|install|check|files|pre|post|preun|postun|pretrans|posttrans|preuntrans|postuntrans|triggerin|triggerun|triggerpostun|triggerprein|filetriggerin|filetriggerun|filetriggerpostun|transfiletriggerin|transfiletriggerun|transfiletriggerpostun|verifyscript|generate_buildrequires|conf|sourcelist|patchlist)\b(.*)$/;
@@ -183,7 +201,9 @@ export function sourceSpec(text: string, was: string, is: string): { text: strin
     body.push(to);
   }
   const out = main && first >= 0 ? [...pre, ...stanza, '', ...body] : [...pre, ...body];
-  return { text: out.join('\n') + tail, changes };
+  const result = out.join('\n') + tail;
+  if (!result.endsWith(tail)) throw new Error('sourceSpec: the text from %changelog on is changed');
+  return { text: result, changes };
 }
 
 /**
@@ -223,7 +243,10 @@ export function mainSpec(text: string, old: string): { text: string; changes: { 
   let at = first;
   while (at > 0 && body[at - 1].trim() === '') at--;
   const pre = body.slice(0, at).map((l) => (summary !== undefined && /^Summary\s*:/i.test(l) ? summary : l));
-  return { text: [...pre, ...moved, ...body.slice(at)].join('\n') + tail, changes };
+  const joined = [...pre, ...moved, ...body.slice(at)];
+  const result = joined.join('\n') + tail;
+  if (!result.endsWith(tail) || joined.some((l) => pkg.test(l))) throw new Error(`mainSpec: the text from %changelog on is changed, or the stanza of ${old} is left`);
+  return { text: result, changes };
 }
 
 /**
@@ -255,7 +278,12 @@ export function migrateTableProblems(table: NamingTable, file = 'naming/modules.
       if (h.to) news.push([h.to, m.module]);
     }
     for (const x of g.pc ?? []) news.push([x.is, m.module]);
-    for (const x of g.dirs ?? []) { if (!x.was) p(`${m.module}: a dirs row with no was`); if (x.is) news.push([x.is, m.module]); }
+    for (const x of g.dirs ?? []) {
+      if (!x.was) p(`${m.module}: a dirs row with no was`);
+      // rule 1 has no exception (owner 2026-12-14): no directory becomes the include root
+      if (!x.is) p(`${m.module}: the dirs row ${x.was} renames it to the include root: no module installs there (rule 1)`);
+      else news.push([x.is, m.module]);
+    }
     for (const x of g.words ?? []) news.push([x.is, m.module]);
     for (const x of g.files ?? []) news.push([x.to, m.module]);
     // the review rows, held to the rules they declare (docs/naming.md): a repository carries the module name, a library is
@@ -294,6 +322,7 @@ export function migrateTableProblems(table: NamingTable, file = 'naming/modules.
       if (new RegExp(`(?<![A-Za-z0-9_.-])${esc(o)}(?![A-Za-z0-9_])`).test(n)) p(`${mod}: the new name ${n} contains ${o}, a name a migration replaces: a second run would rename it again`);
     }
   }
+  if (!out.every((x) => x.rule === 'naming.table' && x.file === file)) throw new Error('migrateTableProblems: every problem is a naming.table problem of the table file');
   return out;
 }
 
@@ -360,10 +389,8 @@ export function planMigration(root: string, table: NamingTable, m: NamingModule)
   for (const [from, to] of moves) lits.push({ was: from, is: to, kind: moveKind.get(from) ?? 'name', left: L, right: R });
   for (const mod of table.modules) {
     for (const d of mod.migrate?.dirs ?? []) {
-      // a directory that becomes the include root, named whole (a %files line), is the files it held: its glob
-      if (!d.is && d.glob) lits.push({ was: `${d.was}/`, is: d.glob, kind: 'name', left: L, right: '(?=[ \\t]*$)' });
-      lits.push({ was: `${d.was}/`, is: d.is ? `${d.is}/` : '', kind: 'name', left: L, right: '' });
-      lits.push({ was: `/${d.was}`, is: d.is ? `/${d.is}` : '', kind: 'name', left: '', right: '(?![A-Za-z0-9_./-])' });
+      lits.push({ was: `${d.was}/`, is: `${d.is}/`, kind: 'name', left: L, right: '' });
+      lits.push({ was: `/${d.was}`, is: `/${d.is}`, kind: 'name', left: '', right: '(?![A-Za-z0-9_./-])' });
     }
     // a word: never inside a longer word; a `stem` row is renamed with what follows it too (-devel, 0, .so)
     for (const w of mod.migrate?.words ?? []) lits.push({ was: w.was, is: w.is, kind: 'name', left: !/^[A-Za-z0-9_]/.test(w.was) ? '' : w.stem ? '(?<![A-Za-z0-9_])' : '(?<![A-Za-z0-9_-])', right: !/[A-Za-z0-9_]$/.test(w.was) ? '' : w.stem ? '(?![A-Za-z_])' : '(?![A-Za-z0-9_]|-[A-Za-z0-9])' });
@@ -424,6 +451,7 @@ export function planMigration(root: string, table: NamingTable, m: NamingModule)
   const DEB_FIELD = /^(Source|Package|Depends|Pre-Depends|Recommends|Suggests|Enhances|Build-Depends|Build-Depends-Indep|Build-Depends-Arch|Conflicts)\s*:/i;
 
   const texts = new Map<string, string>();
+  const oldGuards = new Map<string, string>(); // an include guard the pass renamed -> its new spelling
   // debian/changelog is history, kept; only the source package each entry names follows a rename (dpkg reads it)
   const debName = (name: string): string | undefined => {
     const r = renames.find((x) => x.kind === 'deb' && x.old === name);
@@ -594,6 +622,7 @@ export function planMigration(root: string, table: NamingTable, m: NamingModule)
       const g = headerGuard(out);
       if (inc !== undefined && placeOk(m, inc) && g !== undefined && g !== '#pragma once' && g !== guardOf(inc)) {
         out = out.replace(new RegExp(`\\b${esc(g)}\\b`, 'g'), guardOf(inc));
+        oldGuards.set(g, guardOf(inc));
         changes.push({ file: rel, kind: 'guard', detail: `${g} -> ${guardOf(inc)}` });
         changed = true;
       }
@@ -629,7 +658,52 @@ export function planMigration(root: string, table: NamingTable, m: NamingModule)
       changes.push({ file: f, kind: 'upgrade-path', detail: `${r.new}: ${missing.join(', ')} ${r.old}` });
     }
   }
+  // 8. an old name left in a script or test: a sed/grep pattern spells it as a regex (OMXDSP\_FASTMATH\_H), which no rewrite
+  // may touch, so the pass refuses while any old name of the map still matches in tools/ or tests/ (omx-contract#12)
+  oldNameChanges(files, newPath, (rel) => texts.get(rel) ?? readText(join(root, rel)), keep, [
+    ...oldGuards,
+    ...table.modules.flatMap((x) => [...(x.migrate?.libs ?? []), ...(x.migrate?.pc ?? []), ...(x.migrate?.dirs ?? [])]
+      .flatMap((r): [string, string][] => (r.was && r.is !== undefined && !r.was.includes('/') ? [[r.was, r.is]] : []))),
+  ], changes);
+  const named = new Set(changes.map((c) => c.file));
+  for (const from of moves.keys()) if (!named.has(from)) throw new Error(`planMigration: the move of ${from} is named by no change`);
   return { moves: [...moves], texts, changes };
+}
+
+/** Where an old name left in a script or a test is refused: the tool and test directories of a tree. */
+const OLD_NAME_SCOPE = /^(?:tools|tests?)\//;
+
+/**
+ * Append to `changes` one `old-name` per line of a tools/ or tests/ file (its text after the rename, `textOf`) that still
+ * spells an old name of `olds` (`[old, new]`) as a token, a regex-escaped spelling included (`A\_B\_H` for `A_B_H`). A file
+ * `keep` names is the intended record of old names and is not read.
+ * PRE: `olds` rows differ in their two names; `textOf` answers the text of a file by its new path, undefined for a non-text one.
+ * POST: only `old-name` changes are appended, one per matching line and old name (a line already named `hand` is skipped; the scan reads the names a pattern spells: include guards, pkg-config names, libraries, directories; a word, a tool, a package or a repository is prose too and is no row of it), `<file>:<line>`; nothing is written.
+ */
+function oldNameChanges(files: string[], newPath: (rel: string) => string, textOf: (rel: string) => string | undefined, keep: (rel: string) => boolean, olds: [string, string][], changes: MigrateChange[]): void {
+  if (olds.some(([was, is]) => typeof was !== 'string' || typeof is !== 'string')) throw new Error('oldNameChanges: every old name row is a pair of names');
+  const already = changes.length;
+  // a line the pass already named for hand work is not named twice, nor refused: hand is its own reported state
+  const hand = new Set(changes.filter((c) => c.kind === 'hand').map((c) => c.file));
+  const rows = [...new Map(olds.filter(([was, is]) => was.length >= 3 && was !== is)).entries()].sort((a, b) => b[0].length - a[0].length);
+  if (!rows.length) return;
+  const post = () => { if (!changes.slice(already).every((c) => c.kind === 'old-name')) throw new Error('oldNameChanges: only old-name changes are appended'); };
+  // a punctuation mark of the name may carry any number of backslashes before it: the regex spelling of the same token
+  const spelled = (w: string) => [...w].map((c) => (/[A-Za-z0-9]/.test(c) ? c : `\\\\*${esc(c)}`)).join('');
+  const re = new RegExp(rows.map(([w]) => `(${/^[A-Za-z0-9_]/.test(w) ? '(?<![A-Za-z0-9_-])' : ''}${spelled(w)}${/[A-Za-z0-9_]$/.test(w) ? '(?![A-Za-z0-9_]|-[A-Za-z0-9])' : ''})`).join('|'), 'g');
+  for (const rel of files) {
+    if (keep(rel) || !OLD_NAME_SCOPE.test(newPath(rel))) continue;
+    const text = textOf(newPath(rel));
+    if (text === undefined) continue;
+    text.split('\n').forEach((line, i) => {
+      if (hand.has(`${rel}:${i + 1}`)) return;
+      for (const m of line.matchAll(re)) {
+        const [was, is] = rows[m.slice(1).findIndex((g) => g !== undefined)];
+        changes.push({ file: `${rel}:${i + 1}`, kind: 'old-name', detail: `${m[0]} still names ${was} (renamed ${is}): a pattern the rewrite cannot edit, change it by hand or list the file under keep` });
+      }
+    });
+  }
+  post();
 }
 
 const ROW_RULE: Partial<Record<MigrateChange['kind'], NamingProblem['rule']>> = { repo: 'naming.repo', library: 'naming.library', source: 'naming.source', tool: 'naming.tool' };
@@ -644,7 +718,9 @@ const ROW_RULE: Partial<Record<MigrateChange['kind'], NamingProblem['rule']>> = 
  */
 export function rowProblems(root: string, table: NamingTable, m: NamingModule): NamingProblem[] {
   if (!existsSync(root) || !statSync(root).isDirectory()) throw new Error(`rowProblems: ${root} is not a directory`);
-  return planMigration(root, table, m).changes.flatMap((c) => (ROW_RULE[c.kind] ? [{ file: c.file, rule: ROW_RULE[c.kind]!, message: c.detail }] : []));
+  const problems = planMigration(root, table, m).changes.flatMap((c) => (ROW_RULE[c.kind] ? [{ file: c.file, rule: ROW_RULE[c.kind]!, message: c.detail }] : []));
+  if (!problems.every((x) => Object.values(ROW_RULE).includes(x.rule))) throw new Error('rowProblems: every problem names a review row rule');
+  return problems;
 }
 
 /** Whether `root` is a git work tree (its moves go through `git mv`). */

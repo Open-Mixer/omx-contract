@@ -1,7 +1,437 @@
 {
   "name": "@openmixer/omx-contract",
-  "version": "0.28.0",
+  "version": "0.29.3",
   "items": {
+    "CONSOLE_WATCH": {
+      "rel": "console/console.json",
+      "kind": "sheet",
+      "doc": "The console server's watch cadences: how often each watcher measures when its caller names no rate, and the highest rate a resource stream may be asked for. Hertz.",
+      "why": "The console server wrote these as literals; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).",
+      "since": "0.1.0",
+      "docs": {
+        "alignHz": "The delay-align watcher's measurement cadence.",
+        "roomHz": "The room watcher's measurement cadence, the one its paired watchers poll at.",
+        "speakerAlignHz": "The speaker-align watcher's measurement cadence: fast enough to watch coherence rise.",
+        "feedbackHz": "The feedback watcher's cadence, the one its detector gates were tuned at.",
+        "hrpHz": "The harmonic-resonance corrector's analysis cadence, the RTA's own.",
+        "telemetryHz": "The telemetry tick: the period every store it feeds judges its own reading against.",
+        "qualificationSpoolHz": "How often the plugin qualification spool is re-read while a client holds the plugin roster.",
+        "streamRateMaxHz": "The highest rate a client may ask a resource stream for; beyond it the client is asking for the pump's rate."
+      },
+      "value": {
+        "alignHz": 2,
+        "roomHz": 2,
+        "speakerAlignHz": 2,
+        "feedbackHz": 10,
+        "hrpHz": 10,
+        "telemetryHz": 4,
+        "qualificationSpoolHz": 0.5,
+        "streamRateMaxHz": 240
+      }
+    },
+    "CONSOLE_REQUEST": {
+      "rel": "console/console.json",
+      "kind": "sheet",
+      "doc": "What the console server accepts in one request or holds at once: list lengths, text lengths and counts. Counts and characters.",
+      "why": "The console server wrote these as literals; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).",
+      "since": "0.1.0",
+      "docs": {
+        "channelListMax": "The longest channel list one request names.",
+        "spectrumBandsMax": "The most spectrum bands one request asks for (the analyser's FFT has 4096 bins).",
+        "presetTextMax": "The longest key, plugin id or timestamp a preset library text field carries.",
+        "riderPlansMax": "The most rider plans held at once; a full store refuses rather than evicts.",
+        "patchLegsMax": "The destinations one mix may hold (a second output is what a matrix is for).",
+        "screensMin": "The fewest screens a desk holds: its own desk screen.",
+        "portMin": "The lowest network port a desk address may name.",
+        "portMax": "The highest network port a desk address may name."
+      },
+      "value": {
+        "channelListMax": 1024,
+        "spectrumBandsMax": 1024,
+        "presetTextMax": 1024,
+        "riderPlansMax": 8,
+        "patchLegsMax": 1,
+        "screensMin": 1,
+        "portMin": 1,
+        "portMax": 65535
+      }
+    },
+    "CONSOLE_CLOCK_DRIFT": {
+      "rel": "console/console.json",
+      "kind": "sheet",
+      "doc": "The clock-drift readout: the nominal rate a substream's ppm figure is read against, and the shortest span a figure is offered for. Hertz and seconds.",
+      "why": "The console server wrote these as literals; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).",
+      "since": "0.1.0",
+      "docs": {
+        "nominalHz": "The nominal rate a substream is read against when it names none.",
+        "spanMinS": "The shortest measured span, in seconds, a drift figure is offered for."
+      },
+      "value": {
+        "nominalHz": 48000,
+        "spanMinS": 1
+      }
+    },
+    "CONSOLE_DRIVER_RING": {
+      "rel": "console/console.json",
+      "kind": "sheet",
+      "doc": "The driver ring policy's come-up values: the ALSA period count and the extra headroom periods. Periods.",
+      "why": "The console server wrote these as literals; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).",
+      "since": "0.1.0",
+      "docs": {
+        "periodNumDefault": "The period count a driver ring comes up with (the floor proven clean at quantum 512).",
+        "headroomDefault": "The extra headroom periods a driver ring comes up with."
+      },
+      "value": {
+        "periodNumDefault": 8,
+        "headroomDefault": 0
+      }
+    },
+    "CONSOLE_MEASURE": {
+      "rel": "console/console.json",
+      "kind": "sheet",
+      "doc": "The console server's measurement constants: the room sweep band, the spectrum tier blend, the offline harmonic floor, a silent print's reading and the xrun ladder's top quantum. Hertz, a ratio, a fraction, dBFS and frames.",
+      "why": "The console server wrote these as literals; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).",
+      "since": "0.1.0",
+      "docs": {
+        "roomSweepF0Hz": "The room sweep's start frequency: every octave band RT60 reads lies above it.",
+        "roomSweepF1Hz": "The room sweep's end frequency: below Nyquist at every declared graph rate.",
+        "spectrumTierBlendRatio": "The band-width ratio above which the spectrum reads the coarse tier rather than the zoom.",
+        "hrpRenderDutyMin": "The share of a partial's sounding time it must ring before an offline render counts its excess.",
+        "printSilentDbfs": "What a print with no signal in it reports, in dBFS, rather than an infinity.",
+        "xrunQuantumCeiling": "The highest quantum a raise recommendation suggests, and the adaptive-quantum policy's ceiling."
+      },
+      "value": {
+        "roomSweepF0Hz": 80,
+        "roomSweepF1Hz": 12000,
+        "spectrumTierBlendRatio": 2.25,
+        "hrpRenderDutyMin": 0.1,
+        "printSilentDbfs": -200,
+        "xrunQuantumCeiling": 2048
+      }
+    },
+    "CONSOLE_AES67": {
+      "rel": "console/console.json",
+      "kind": "sheet",
+      "doc": "The AES67 gateway's REAC framing: the samples one REAC frame carries per channel, at 48 and 96 kHz alike. Samples.",
+      "why": "The console server wrote these as literals; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).",
+      "since": "0.1.0",
+      "docs": {
+        "reacFrameSamples": "The samples one REAC frame carries per channel."
+      },
+      "value": {
+        "reacFrameSamples": 12
+      }
+    },
+    "CONSOLE_METER_SCALE": {
+      "rel": "console/console.json",
+      "kind": "sheet",
+      "doc": "The spans the console's surfaces draw a meter or a readout across: the loudness bars and their on-target band, the gain-reduction meters' full scale, the room analyser's magnitude plot. LU, LUFS and dB.",
+      "why": "The console's web UI wrote these as literals; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).",
+      "since": "0.1.0",
+      "docs": {
+        "lufsToleranceLu": "The band either side of the loudness target that reads as on target (EBU R 128's own tolerance).",
+        "lufsBarMinLufs": "The quiet floor of the loudness bars.",
+        "lufsBarMaxLufs": "The top of the loudness bars: digital full scale.",
+        "compGrFullScaleDb": "The compressor's gain-reduction meter at full scale: a compressor's working range sits well under it.",
+        "gateGrFullScaleDb": "The gate's gain-reduction meter at full scale: a closed gate's attenuation runs deeper than compression.",
+        "roomMagFloorDb": "The floor of the room analyser's magnitude plot.",
+        "roomMagCeilDb": "The ceiling of the room analyser's magnitude plot."
+      },
+      "value": {
+        "lufsToleranceLu": 1,
+        "lufsBarMinLufs": -40,
+        "lufsBarMaxLufs": 0,
+        "compGrFullScaleDb": 24,
+        "gateGrFullScaleDb": 60,
+        "roomMagFloorDb": -30,
+        "roomMagCeilDb": 12
+      }
+    },
+    "CONSOLE_DISPLAY_CADENCE": {
+      "rel": "console/console.json",
+      "kind": "sheet",
+      "doc": "How often the console's web UI redraws or samples what it shows: the signal and operator render budgets, the safety sweep, the strip readout, the analyser panel's loop and the feedback trace's same-event window. Hz; 0 is every animation frame.",
+      "why": "The console's web UI wrote these as literals; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).",
+      "since": "0.1.0",
+      "docs": {
+        "signalRenderHz": "The ceiling on redraws of a surface fed by signal (meters, curves, scopes): more than the eye follows costs frames the operator's own gestures need.",
+        "operatorRenderHz": "The ceiling on redraws of a surface the operator is moving: 0, every animation frame, so a control never lags the hand.",
+        "safetySweepHz": "The rate the safety view samples the levels it judges: a sampler, not a subscription.",
+        "stripReadoutHz": "The rate a processing strip's live readout (gain reduction, level) refreshes: a number the eye reads, not a picture.",
+        "analyzerPanelLoopHz": "The analyser panel's sampling loop (the wall-second tick, the offline demo wave): a timer, not an animation frame.",
+        "feedbackTraceSameEventHz": "Two feedback detections within this many Hz of each other are one event (bin jitter, a slowly drifting tone), not a new row of the trace."
+      },
+      "value": {
+        "signalRenderHz": 30,
+        "operatorRenderHz": 0,
+        "safetySweepHz": 10,
+        "stripReadoutHz": 8,
+        "analyzerPanelLoopHz": 20,
+        "feedbackTraceSameEventHz": 3
+      }
+    },
+    "CONSOLE_SPECTRUM": {
+      "rel": "console/console.json",
+      "kind": "sheet",
+      "doc": "How the console's web UI draws a spectrum: the bar counts a panel may ask for, the level it draws as silence and the fall that reads as the whole trace dropping. Bars and dB.",
+      "why": "The console's web UI wrote these as literals; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).",
+      "since": "0.1.0",
+      "docs": {
+        "barsMin": "The fewest bars a spectrum panel draws.",
+        "barsMax": "The most bars a spectrum panel draws: the ceiling the stream is asked for before any panel narrows it.",
+        "silenceFloorDb": "The level a spectrum draws as silence: a drawing decision, not a fact about the audio.",
+        "traceDropDb": "How far the mean of a frame's bands must fall under its held level to read as the whole trace dropping."
+      },
+      "value": {
+        "barsMin": 128,
+        "barsMax": 640,
+        "silenceFloorDb": -140,
+        "traceDropDb": 3
+      }
+    },
+    "CONSOLE_RENDER": {
+      "rel": "console/console.json",
+      "kind": "sheet",
+      "doc": "How the console's web UI rasterises its GPU-drawn surfaces. Samples and a ratio.",
+      "why": "The console's web UI wrote these as literals; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).",
+      "since": "0.1.0",
+      "docs": {
+        "msaaSamples": "The multisample count a GPU surface asks for (WebGPU takes it; WebGL2 reports what the browser gave).",
+        "miterLimit": "The miter limit a tessellated stroke joins with, the ratio Canvas2D uses by default, so both back ends draw one corner."
+      },
+      "value": {
+        "msaaSamples": 4,
+        "miterLimit": 10
+      }
+    },
+    "CONSOLE_WARN": {
+      "rel": "console/console.json",
+      "kind": "sheet",
+      "doc": "The thresholds at which the console's web UI warns: a feedback notch too broad, a channel carrying signal. Q and a linear meter level.",
+      "why": "The console's web UI wrote these as literals; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).",
+      "since": "0.1.0",
+      "docs": {
+        "notchWarnBelowQ": "A feedback notch under this Q cuts wide enough to dent the mix: the panel warns.",
+        "signalPresentLevel": "The linear meter level above which a channel counts as carrying signal (about -34 dBFS)."
+      },
+      "value": {
+        "notchWarnBelowQ": 4,
+        "signalPresentLevel": 0.02
+      }
+    },
+    "CONSOLE_LEVEL": {
+      "rel": "console/console.json",
+      "kind": "sheet",
+      "doc": "The level facts the console's web UI reads a dB value against.",
+      "why": "The console's web UI wrote these as literals; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).",
+      "since": "0.1.0",
+      "docs": {
+        "unityDb": "Unity gain in dB, on any curve: the wire's level for no change."
+      },
+      "value": {
+        "unityDb": 0
+      }
+    },
+    "CONSOLE_LAYOUT": {
+      "rel": "console/console.json",
+      "kind": "sheet",
+      "doc": "The console web UI's layout limits and steps: the fader bay's banks, the floating windows, the dock's splits, the strip head's chips, the default step of a pane splitter, an encoder row and a nudge field, and the EQ band an encoder bank selects first. Counts, fractions and steps.",
+      "why": "The console's web UI wrote these as literals; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).",
+      "since": "0.1.0",
+      "docs": {
+        "bayBanksMinDefault": "The fewest banks the bay's proposal keeps on screen by default (two banks of eight faders).",
+        "bayBanksMax": "The most cycling banks the bay windows at once.",
+        "pinnedFloatsMax": "The most pinned floating windows at once (console-windows R9).",
+        "dockSplitMinFraction": "The smallest share of a dock split a pane may be dragged down to.",
+        "membershipChipsMax": "The membership chips a strip head draws before the rest fold into +n.",
+        "paneSplitterStep": "The share of the split one keyboard step of a pane splitter moves.",
+        "encoderStepDefault": "An encoder row's step when its control declares none.",
+        "nudgeStepDefault": "A nudge field's step when its control declares none.",
+        "eqSelectedBandDefault": "The EQ band an encoder bank selects before the operator picks one: the first parametric band."
+      },
+      "value": {
+        "bayBanksMinDefault": 2,
+        "bayBanksMax": 4,
+        "pinnedFloatsMax": 2,
+        "dockSplitMinFraction": 0.05,
+        "membershipChipsMax": 2,
+        "paneSplitterStep": 0.02,
+        "encoderStepDefault": 1,
+        "nudgeStepDefault": 1,
+        "eqSelectedBandDefault": 0
+      }
+    },
+    "CONSOLE_STRIP_GATE_RESET": {
+      "rel": "console/console.json",
+      "kind": "sheet",
+      "doc": "The values a processing strip's gate controls return to on reset: a working starting point for the strip's gate, not the row's fresh state (a fresh gate is off and open). dB and ms.",
+      "why": "The console's web UI wrote these as literals; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).",
+      "since": "0.1.0",
+      "docs": {
+        "thresholdDb": "The gate threshold a reset sets.",
+        "attackMs": "The gate attack a reset sets.",
+        "holdMs": "The gate hold a reset sets.",
+        "releaseMs": "The gate release a reset sets.",
+        "hysteresisDb": "The gate hysteresis a reset sets."
+      },
+      "value": {
+        "thresholdDb": -40,
+        "attackMs": 1,
+        "holdMs": 10,
+        "releaseMs": 100,
+        "hysteresisDb": 3
+      }
+    },
+    "CONSOLE_STRIP_COMP_RESET": {
+      "rel": "console/console.json",
+      "kind": "sheet",
+      "doc": "The values a processing strip's compressor controls return to on reset: a working starting point for the strip's compressor, not the row's fresh state. dB, a ratio, ms and percent.",
+      "why": "The console's web UI wrote these as literals; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).",
+      "since": "0.1.0",
+      "docs": {
+        "thresholdDb": "The compressor threshold a reset sets.",
+        "ratio": "The compressor ratio a reset sets.",
+        "kneeDb": "The compressor knee a reset sets.",
+        "attackMs": "The compressor attack a reset sets.",
+        "releaseMs": "The compressor release a reset sets.",
+        "makeupDb": "The compressor makeup gain a reset sets.",
+        "mixPct": "The compressor's wet share a reset sets: fully compressed."
+      },
+      "value": {
+        "thresholdDb": -18,
+        "ratio": 3,
+        "kneeDb": 6,
+        "attackMs": 10,
+        "releaseMs": 120,
+        "makeupDb": 0,
+        "mixPct": 100
+      }
+    },
+    "CONSOLE_DISPLAY_MODES": {
+      "rel": "console/console.json",
+      "kind": "words",
+      "doc": "What the console's fader bay shows: the browsable sets (channels, aux, DCA, matrix, bus, user layers) and the contextual modes (sends on fader, FX, spill).",
+      "why": "The console's web UI wrote these as literals; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).",
+      "since": "0.1.0",
+      "value": {
+        "channels": {
+          "word": "channels",
+          "doc": "The input channels.",
+          "text": {
+            "en": "The input channels."
+          }
+        },
+        "sends": {
+          "word": "sends",
+          "doc": "The sends of the selected channel or bus, on the faders.",
+          "text": {
+            "en": "The sends of the selected channel or bus, on the faders."
+          }
+        },
+        "fx": {
+          "word": "fx",
+          "doc": "The effects returns.",
+          "text": {
+            "en": "The effects returns."
+          }
+        },
+        "aux": {
+          "word": "aux",
+          "doc": "The aux buses.",
+          "text": {
+            "en": "The aux buses."
+          }
+        },
+        "dca": {
+          "word": "dca",
+          "doc": "The DCA groups.",
+          "text": {
+            "en": "The DCA groups."
+          }
+        },
+        "mtx": {
+          "word": "mtx",
+          "doc": "The matrix outputs.",
+          "text": {
+            "en": "The matrix outputs."
+          }
+        },
+        "bus": {
+          "word": "bus",
+          "doc": "The mix buses.",
+          "text": {
+            "en": "The mix buses."
+          }
+        },
+        "user": {
+          "word": "user",
+          "doc": "An operator's own layer.",
+          "text": {
+            "en": "An operator's own layer."
+          }
+        },
+        "spill": {
+          "word": "spill",
+          "doc": "The members of the selected group, spilled onto the faders.",
+          "text": {
+            "en": "The members of the selected group, spilled onto the faders."
+          }
+        }
+      }
+    },
+    "CONSOLE_EQ_FILL_MODES": {
+      "rel": "console/console.json",
+      "kind": "words",
+      "doc": "How the console's EQ response area is filled.",
+      "why": "The console's web UI wrote these as literals; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).",
+      "since": "0.1.0",
+      "value": {
+        "summed": {
+          "word": "summed",
+          "doc": "One summed shape.",
+          "text": {
+            "en": "One summed shape."
+          }
+        },
+        "bands": {
+          "word": "bands",
+          "doc": "One shape per band.",
+          "text": {
+            "en": "One shape per band."
+          }
+        },
+        "off": {
+          "word": "off",
+          "doc": "No fill.",
+          "text": {
+            "en": "No fill."
+          }
+        }
+      }
+    },
+    "CONSOLE_EQ_FILTER_GESTURE_FIELDS": {
+      "rel": "console/console.json",
+      "kind": "words",
+      "doc": "The fields a pass filter's gesture claims: its cutoff and its switch, one claim, so a step that arms a parked filter is guarded like the cutoff.",
+      "why": "The console's web UI wrote these as literals; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).",
+      "since": "0.1.0",
+      "value": {
+        "freqHz": {
+          "word": "freqHz",
+          "doc": "The filter's cutoff.",
+          "text": {
+            "en": "The filter's cutoff."
+          }
+        },
+        "on": {
+          "word": "on",
+          "doc": "The filter's switch.",
+          "text": {
+            "en": "The filter's switch."
+          }
+        }
+      }
+    },
     "STANDARD_SAMPLE_RATES": {
       "rel": "data/rates.json",
       "kind": "list",
@@ -326,6 +756,81 @@
         }
       }
     },
+    "ENGINE_ALSA_CTL": {
+      "rel": "engine/engine.json",
+      "kind": "sheet",
+      "doc": "What the engine's ALSA control door accepts: the highest card index it opens (the kernel numbers at most 256 cards, SNDRV_CARDS with the extended range). A card index.",
+      "why": "The console's engine wrote these as literals; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).",
+      "since": "0.1.0",
+      "docs": {
+        "cardMax": "The highest card index the door opens; a higher one is refused."
+      },
+      "value": {
+        "cardMax": 255
+      }
+    },
+    "ENGINE_HOSTING": {
+      "rel": "engine/engine.json",
+      "kind": "sheet",
+      "doc": "The engine's plugin-hosting table sizes: how many LV2 features a host hands an adapter, how many racked instances a status detail names (the rest are counted), and how many meters one racked plugin's row carries. Counts; each sizes a C array.",
+      "why": "The console's engine wrote these as literals; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).",
+      "since": "0.1.0",
+      "docs": {
+        "featuresMax": "The LV2 features one configure hands the adapter; a longer list is refused.",
+        "rackedNamedMax": "The racked instances a status detail names; the rest are counted, not named.",
+        "clapMetersMax": "The meters one racked plugin's row carries."
+      },
+      "value": {
+        "featuresMax": 32,
+        "rackedNamedMax": 32,
+        "clapMetersMax": 16
+      }
+    },
+    "ENGINE_MAIN_METER": {
+      "rel": "engine/engine.json",
+      "kind": "sheet",
+      "doc": "The MAIN meter's publishing cadence: how many readings a second of audio publishes. Hertz.",
+      "why": "The console's engine wrote these as literals; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).",
+      "since": "0.1.0",
+      "docs": {
+        "publishHz": "Readings published per second of audio."
+      },
+      "value": {
+        "publishHz": 10
+      }
+    },
+    "ENGINE_WAV_READ": {
+      "rel": "engine/engine.json",
+      "kind": "sheet",
+      "doc": "What the engine's WAV and RF64 reader accepts in a file's format chunk: the channel count and the sample rate travels. Channels and hertz.",
+      "why": "The console's engine wrote these as literals; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).",
+      "since": "0.1.0",
+      "docs": {
+        "channelsMin": "The fewest channels a file the reader opens holds.",
+        "channelsMax": "The most channels a file the reader opens holds.",
+        "rateMin": "The lowest sample rate a file the reader opens states.",
+        "rateMax": "The highest sample rate a file the reader opens states."
+      },
+      "value": {
+        "channelsMin": 1,
+        "channelsMax": 64,
+        "rateMin": 1,
+        "rateMax": 768000
+      }
+    },
+    "GRAPH_PROFILE": {
+      "rel": "graph/graph.json",
+      "kind": "sheet",
+      "doc": "One profile of the audio graph: the window a profile read measures over, as pw-top's iteration gap measures its second batch block. Milliseconds.",
+      "why": "The console wrote these as literals; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).",
+      "since": "0.1.0",
+      "docs": {
+        "windowMs": "How long one profile window lasts, in milliseconds."
+      },
+      "value": {
+        "windowMs": 1000
+      }
+    },
     "LAW_KINDS": {
       "rel": "law/law.json",
       "kind": "words",
@@ -403,6 +908,132 @@
             "en": "The state never holds denormal numbers."
           }
         }
+      }
+    },
+    "METER_KINDS": {
+      "rel": "meter/meter.json",
+      "kind": "words",
+      "doc": "What a meter is, the ONE list (operator ruling 2026-12-04): a level or a gain reduction. A plugin descriptor's meter kind, the panel description's, a kernel's and the console's are these words; omx-dsp's ids are their titles. The schema's $defs.descriptorMeter kind enum is these words in this order (tools/unit-enum.mjs).",
+      "why": "One source for the meter kinds: five lists in three spellings (gain-reduction, gainReduction, gain_reduction) are renders of this item or read it.",
+      "since": "0.1.0",
+      "value": {
+        "level": {
+          "word": "level",
+          "doc": "A signal level: its measurement one of the level words of METER_MEASUREMENTS, in dBFS, dBTP, LUFS or LU.",
+          "text": {
+            "en": "A signal level."
+          }
+        },
+        "gainReduction": {
+          "word": "gain-reduction",
+          "doc": "The gain a dynamics stage takes off, in dB, at or below 0.",
+          "text": {
+            "en": "The gain a dynamics stage takes off."
+          }
+        }
+      }
+    },
+    "METER_MEASUREMENTS": {
+      "rel": "meter/meter.json",
+      "kind": "words",
+      "doc": "What a meter measures, the ONE list (operator ruling 2026-12-04), each word under its kind (x-group, a word of METER_KINDS): a level's sample peak, true peak, momentary, short-term and integrated loudness, loudness range, root mean square, VU and quasi-peak programme level, and a gain reduction's own. The word is stated, never inferred from a unit: dBFS is the unit of a peak and of an RMS alike. The first six codes are omx-dsp's measurement order and are never moved; a new word is appended. The schema's $defs.descriptorMeter measurement enum is these words in this order (tools/unit-enum.mjs).",
+      "why": "One source for the meter measurements: the console spelled lufs, the descriptor lufs-m, -s and -i, omx-dsp lufsM; rms, vu and ppm were the console's alone.",
+      "since": "0.1.0",
+      "groups": "METER_KINDS",
+      "value": {
+        "peak": {
+          "word": "peak",
+          "group": "level",
+          "doc": "The largest sample magnitude since the last read (the sample peak, not the true peak), in dBFS; clear-on-read, the reader holds and decays it.",
+          "text": {
+            "en": "The sample peak."
+          }
+        },
+        "truePeak": {
+          "word": "true-peak",
+          "group": "level",
+          "doc": "The true peak, the inter-sample peak of ITU-R BS.1770, in dBTP.",
+          "text": {
+            "en": "The true peak."
+          }
+        },
+        "lufsM": {
+          "word": "lufs-m",
+          "group": "level",
+          "doc": "The momentary loudness of ITU-R BS.1770 (EBU R128, 400 ms), in LUFS.",
+          "text": {
+            "en": "The momentary loudness."
+          }
+        },
+        "lufsS": {
+          "word": "lufs-s",
+          "group": "level",
+          "doc": "The short-term loudness of ITU-R BS.1770 (EBU R128, 3 s), in LUFS.",
+          "text": {
+            "en": "The short-term loudness."
+          }
+        },
+        "lufsI": {
+          "word": "lufs-i",
+          "group": "level",
+          "doc": "The integrated loudness of ITU-R BS.1770 (EBU R128, gated), in LUFS.",
+          "text": {
+            "en": "The integrated loudness."
+          }
+        },
+        "lra": {
+          "word": "lra",
+          "group": "level",
+          "doc": "The loudness range of EBU Tech 3342, in LU.",
+          "text": {
+            "en": "The loudness range."
+          }
+        },
+        "gainReduction": {
+          "word": "gain-reduction",
+          "group": "gain-reduction",
+          "doc": "A gain reduction's own measurement: the gain taken off, in dB.",
+          "text": {
+            "en": "The gain taken off."
+          }
+        },
+        "rms": {
+          "word": "rms",
+          "group": "level",
+          "doc": "The root of the mean square over a window stated beside the word, in dBFS. An rms with the VU's 300 ms integration is vu and says vu.",
+          "text": {
+            "en": "The root mean square level."
+          }
+        },
+        "vu": {
+          "word": "vu",
+          "group": "level",
+          "doc": "IEC 60268-17: the 300 ms integration of the rectified signal, 99 % of a step in 300 ms, applied before the value is published, in dBFS.",
+          "text": {
+            "en": "The VU level."
+          }
+        },
+        "ppm": {
+          "word": "ppm",
+          "group": "level",
+          "doc": "IEC 60268-10 quasi-peak (type I: 5 ms integration, 20 dB fall in 1.5 s; type II: 10 ms, 24 dB in 2.8 s), applied before the value is published, in dBFS.",
+          "text": {
+            "en": "The quasi-peak programme level."
+          }
+        }
+      }
+    },
+    "ORACLE_TONE": {
+      "rel": "oracle/oracle.json",
+      "kind": "sheet",
+      "doc": "The sine a hosted-plugin oracle proof plays through a plugin and measures at its output. Hertz.",
+      "why": "The console wrote it as a literal; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).",
+      "since": "0.1.0",
+      "docs": {
+        "hz": "The frequency of the proof tone, in hertz."
+      },
+      "value": {
+        "hz": 1000
       }
     },
     "PARAM_SCALES": {
@@ -1779,6 +2410,61 @@
             "en": "A second-order all-pass filter."
           }
         }
+      }
+    },
+    "PARAM_TRAVELS": {
+      "rel": "param/param.json",
+      "kind": "travels",
+      "doc": "The standard travels a parameter written as a number takes when its plugin states none: `toggle`, a toggle as a number, 0 off and 1 on, coming up off when no default is stated (an LV2 toggled port, a plugin entry row).",
+      "why": "The console wrote a toggle row as 0..1 literals; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).",
+      "since": "0.2.0",
+      "shape": "table",
+      "value": {
+        "toggle": {
+          "min": 0,
+          "max": 1,
+          "unit": "none",
+          "default": 0,
+          "scale": "linear"
+        }
+      }
+    },
+    "RME_TOTALMIX": {
+      "rel": "rme/rme.json",
+      "kind": "sheet",
+      "doc": "The linear scale of a TotalMix crosspoint and Main-Out control as the kernel driver reads it: 0 is -inf, `unity` is 0 dB and `max` is the ceiling, +6 dB (a doubling of unity); raw = round(unity * 10^(dB/20)), clamped to max. Raw control values.",
+      "why": "The console wrote these as literals; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04). The domain's owner is metadata: it moves to the RME control package with no path or reference changing.",
+      "since": "0.1.0",
+      "docs": {
+        "unity": "The raw value of 0 dB.",
+        "max": "The raw ceiling, +6 dB: a gain above it is clamped to it."
+      },
+      "value": {
+        "unity": 32768,
+        "max": 65536
+      }
+    },
+    "TEMPO_CLOCK": {
+      "rel": "tempo/tempo.json",
+      "kind": "sheet",
+      "doc": "The one console BPM clock: the travel every writer of the BPM is clamped to (a tap, a PATCH of bpm, a MIDI clock) and the tempo it comes up at, how long a pause starts a fresh tap count, and how a MIDI clock's estimate is published (a hysteresis and a rounding step). BPM, milliseconds, BPM and BPM.",
+      "why": "The console kept these as literals in its tap-tempo module; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).",
+      "since": "0.1.0",
+      "docs": {
+        "bpmMin": "The lowest BPM the console clock accepts; a lower one is clamped to it.",
+        "bpmMax": "The highest BPM the console clock accepts; a higher one is clamped to it.",
+        "bpmDefault": "The BPM the console clock comes up at (x-since 0.1.0).",
+        "tapResetMs": "A tap arriving more than this many milliseconds after the previous one starts a fresh count.",
+        "midiClockHysteresisBpm": "A MIDI clock's published BPM moves only when its windowed estimate differs from it by at least this.",
+        "midiClockBpmStep": "A MIDI-clock-sourced BPM is published rounded to this step."
+      },
+      "value": {
+        "bpmMin": 30,
+        "bpmMax": 300,
+        "bpmDefault": 120,
+        "tapResetMs": 2000,
+        "midiClockHysteresisBpm": 0.5,
+        "midiClockBpmStep": 0.1
       }
     }
   },

@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 #
-# Installs the committed renders (include/, share/omx-contract/omx-contract.json), the hand-written C of
-# include/omx_json_write.h (hand-written, the one JSON string writer) beside them, the
+# Installs the committed renders (include/omx-contract/, share/omx-contract/omx-contract.json), the hand-written C of
+# include/omx-contract/json_write.h (hand-written, the one JSON string writer) beside them, the
 # schema, omx-contract.pc, and data/ as the package omx-contract of the contract directory
 # (CONTRACTDIR/omx-contract/, docs/contract-dir.md: no schema-major level) with tools/install-contract-dir.sh, which is
 # installed beside the schema for the packages that install their own definitions. No node runs here: a release build (RPM, deb) installs what
@@ -31,7 +31,7 @@ all:
 	@test -n "$(VERSION)" || { echo "no version in package.json" >&2; exit 1; }
 
 # the contract ratchet of this repository (tools/contract-ratchet.mjs, the one every OpenMixer repository runs as the
-# installed omx-contract-ratchet): its self-test, then every touched exported TS/JS, C and Python function against the
+# installed omx-contract-ratchet): its self-test, then every touched TS/JS, C and Python function, internal ones too, against the
 # merge base with origin/devel (CONTRACT_BASE to name another); red-first, a touched function without its contract fails. It
 # comes after all, which stays the default goal (a package build runs a bare make), and reads lib/, so it builds it first
 .PHONY: contract-ratchet
@@ -63,10 +63,10 @@ lib/codes.mjs: $(wildcard src/lib/*.mts) tsconfig.lib.json
 
 # The headers compile on their own, warnings as errors: the committed renders and the verbs fixture's (test/golden/verbs/).
 check: all
-	printf '#include <omx_contract.h>\n#include <omx_vocabulary.h>\n#include <omx_resource_hints.h>\n#include <omx_json_write.h>\nint main(void) { return OMX_STANDARD_SAMPLE_RATES_COUNT > 0u && OMX_DECLARED_RATE_COUNT > 0 && OMX_PARAM_SCALES_LINEAR < OMX_PARAM_SCALES_COUNT && OMX_RESOURCE_HINT_COUNT > 0u && omx_json_string(0, 0, "a") == 3 ? 0 : 1; }\n' > check-headers.c
+	printf '#include <omx-contract/numbers.h>\n#include <omx-contract/vocabulary.h>\n#include <omx-contract/resource_hints.h>\n#include <omx-contract/json_write.h>\nint main(void) { return OMX_STANDARD_SAMPLE_RATES_COUNT > 0u && OMX_DECLARED_RATE_COUNT > 0 && OMX_PARAM_SCALES_LINEAR < OMX_PARAM_SCALES_COUNT && OMX_RESOURCE_HINT_COUNT > 0u && omx_json_string(0, 0, "a") == 3 ? 0 : 1; }\n' > check-headers.c
 	$(CC) -std=c11 -Wall -Wextra -Werror -Wno-unused-function -Iinclude -Isrc check-headers.c -o check-headers
 	./check-headers
-	printf '#include "omx_host_verbs.h"\n#include "c/verbs-fixture/host.h"\n#include "c/verbs-fixture/vocabulary.h"\nint main(void) { return omx_host_verb_level(OMX_VERB_CHAIN, OMX_HOST_VERB_HOST_PLUGIN_HOSTD) == OMX_HOST_VERB_REQUIRED && verbs_fixture_host_verb_find(OMX_VERB_PARAM_INFO) != NULL ? 0 : 1; }\n' > check-headers.c
+	printf '#include "omx-contract/host_verbs.h"\n#include "c/verbs-fixture/host.h"\n#include "c/verbs-fixture/vocabulary.h"\nint main(void) { return omx_host_verb_level(OMX_VERB_CHAIN, OMX_HOST_VERB_HOST_PLUGIN_HOSTD) == OMX_HOST_VERB_REQUIRED && verbs_fixture_host_verb_find(OMX_VERB_PARAM_INFO) != NULL ? 0 : 1; }\n' > check-headers.c
 	$(CC) -std=c11 -Wall -Wextra -Werror -Wno-unused-function -Itest/golden/verbs check-headers.c -o check-headers
 	./check-headers
 	rm -f check-headers check-headers.c
@@ -87,8 +87,8 @@ install-python:
 	for f in share/omx-contract/omx_contract_*_shape.py; do n=$$(basename "$$f" _shape.py | sed 's/^omx_contract_//'); install -m 0644 "$$f" $(DESTDIR)$(PYTHONDIR)/omx_contract/shapes/$$n.py || exit 1; done
 
 install: all
-	install -d $(DESTDIR)$(INCLUDEDIR) $(DESTDIR)$(DATADIR)/omx-contract $(DESTDIR)$(PKGCONFIGDIR)
-	install -m 0644 $(filter-out $(DOMAIN_HEADERS),$(wildcard include/*.h)) $(DESTDIR)$(INCLUDEDIR)/
+	install -d $(DESTDIR)$(INCLUDEDIR)/omx-contract $(DESTDIR)$(DATADIR)/omx-contract $(DESTDIR)$(PKGCONFIGDIR)
+	install -m 0644 $(filter-out $(DOMAIN_HEADERS),$(wildcard include/omx-contract/*.h)) $(DESTDIR)$(INCLUDEDIR)/omx-contract/
 	install -m 0644 share/omx-contract/omx-contract.json share/omx-contract/omx-vocabulary.schema.json share/omx-contract/omx-resource-hints.ttl share/omx-contract/omx_contract_catalog.py share/omx-contract/omx_contract_scale.py share/omx-contract/languages.json share/omx-contract/clap-kind-vectors.json schema/omx-contract.schema.json schema/domain.schema.json data/scale-vectors.json $(DESTDIR)$(DATADIR)/omx-contract/
 	install -m 0755 tools/install-contract-dir.sh $(DESTDIR)$(DATADIR)/omx-contract/
 	# the kernel recipe a consumer's contract tools read (omx-contract#227): <datadir>/omx-contract/recipes/, the .pc's recipesdir
@@ -102,6 +102,13 @@ install: all
 	sh tools/install-contract-dir.sh --domain contract.d/contract $(DESTDIR)$(CONTRACTDIR) omx-contract
 	sh tools/install-contract-dir.sh --domain contract.d/param $(DESTDIR)$(CONTRACTDIR) omx-contract
 	sh tools/install-contract-dir.sh --domain contract.d/law $(DESTDIR)$(CONTRACTDIR) omx-contract
+	sh tools/install-contract-dir.sh --domain contract.d/meter $(DESTDIR)$(CONTRACTDIR) omx-contract
+	sh tools/install-contract-dir.sh --domain contract.d/tempo $(DESTDIR)$(CONTRACTDIR) omx-contract
+	sh tools/install-contract-dir.sh --domain contract.d/rme $(DESTDIR)$(CONTRACTDIR) omx-contract
+	sh tools/install-contract-dir.sh --domain contract.d/graph $(DESTDIR)$(CONTRACTDIR) omx-contract
+	sh tools/install-contract-dir.sh --domain contract.d/oracle $(DESTDIR)$(CONTRACTDIR) omx-contract
+	sh tools/install-contract-dir.sh --domain contract.d/engine $(DESTDIR)$(CONTRACTDIR) omx-contract
+	sh tools/install-contract-dir.sh --domain contract.d/console $(DESTDIR)$(CONTRACTDIR) omx-contract
 	sed -e 's|@PREFIX@|$(PREFIX)|' -e 's|@INCLUDEDIR@|$(INCLUDEDIR)|' -e 's|@DATADIR@|$(DATADIR)|' -e 's|@VERSION@|$(VERSION)|' \
 	  -e 's|@CONTRACTDIR@|$(CONTRACTDIR)|' -e 's|@CLIDIR@|$(CLIDIR)|' \
 	  omx-contract.pc.in > $(DESTDIR)$(PKGCONFIGDIR)/omx-contract.pc
@@ -116,7 +123,7 @@ install-rpm-macros: all
 
 install-cli: all build-lib
 	install -d $(DESTDIR)$(CLIDIR)/bin $(DESTDIR)$(CLIDIR)/lib $(DESTDIR)$(CLIDIR)/render/c $(DESTDIR)$(CLIDIR)/schema $(DESTDIR)$(CLIDIR)/tools \
-	  $(DESTDIR)$(CLIDIR)/data $(DESTDIR)$(CLIDIR)/contract.d/contract $(DESTDIR)$(CLIDIR)/contract.d/param $(DESTDIR)$(CLIDIR)/contract.d/law $(DESTDIR)$(BINDIR) $(DESTDIR)$(MANDIR)/man1
+	  $(DESTDIR)$(CLIDIR)/data $(DESTDIR)$(CLIDIR)/contract.d/contract $(DESTDIR)$(CLIDIR)/contract.d/param $(DESTDIR)$(CLIDIR)/contract.d/law $(DESTDIR)$(CLIDIR)/contract.d/meter $(DESTDIR)$(CLIDIR)/contract.d/tempo $(DESTDIR)$(CLIDIR)/contract.d/rme $(DESTDIR)$(CLIDIR)/contract.d/graph $(DESTDIR)$(CLIDIR)/contract.d/oracle $(DESTDIR)$(CLIDIR)/contract.d/engine $(DESTDIR)$(CLIDIR)/contract.d/console $(DESTDIR)$(BINDIR) $(DESTDIR)$(MANDIR)/man1
 	install -m 0755 bin/omx-contract.mjs $(DESTDIR)$(CLIDIR)/bin/
 	install -m 0644 lib/*.mjs lib/*.d.mts $(DESTDIR)$(CLIDIR)/lib/
 	install -m 0644 render/*.mjs $(DESTDIR)$(CLIDIR)/render/
@@ -138,6 +145,13 @@ install-cli: all build-lib
 	install -m 0644 contract.d/contract/contract.json $(DESTDIR)$(CLIDIR)/contract.d/contract/
 	install -m 0644 contract.d/param/param.json $(DESTDIR)$(CLIDIR)/contract.d/param/
 	install -m 0644 contract.d/law/law.json $(DESTDIR)$(CLIDIR)/contract.d/law/
+	install -m 0644 contract.d/meter/meter.json $(DESTDIR)$(CLIDIR)/contract.d/meter/
+	install -m 0644 contract.d/tempo/tempo.json $(DESTDIR)$(CLIDIR)/contract.d/tempo/
+	install -m 0644 contract.d/rme/rme.json $(DESTDIR)$(CLIDIR)/contract.d/rme/
+	install -m 0644 contract.d/graph/graph.json $(DESTDIR)$(CLIDIR)/contract.d/graph/
+	install -m 0644 contract.d/oracle/oracle.json $(DESTDIR)$(CLIDIR)/contract.d/oracle/
+	install -m 0644 contract.d/engine/engine.json $(DESTDIR)$(CLIDIR)/contract.d/engine/
+	install -m 0644 contract.d/console/console.json $(DESTDIR)$(CLIDIR)/contract.d/console/
 	install -m 0644 package.json $(DESTDIR)$(CLIDIR)/
 	# the example descriptors package.json exports (./examples/descriptors/*): a consumer's tests resolve them here
 	install -d $(DESTDIR)$(CLIDIR)/examples/descriptors
@@ -159,7 +173,7 @@ install-cli: all build-lib
 test:
 	npm test
 
-# The C domain loader (docs/runtime-data.md "The C loader"): libomx-contract-domain, its header include/omx_domain.h,
+# The C domain loader (docs/runtime-data.md "The C loader"): libomx-contract-domain, its header include/omx-contract/domain.h,
 # and the command omx-domain, on the distribution's jansson. A start-up library, never linked into an audio thread.
 # The library's exports are exactly abi/libomx-contract-domain.abi (abi/libomx-contract-domain.map is the linker's view of it); `make
 # check-abi` compares them. `make test-c` builds it against the fixtures of test/fixtures/domain/ (as the installed
@@ -173,7 +187,7 @@ CONTRACT_FORMAT_MAJOR := $(shell sed -n 's/^  "x-omx-schema-version": "\([0-9]*\
 DOMAIN_CFLAGS = -std=c11 -Wall -Wextra -Werror -Wpedantic -Iinclude $(JANSSON_CFLAGS)
 CBUILD ?= build/c
 
-$(CBUILD)/$(DOMAIN_SO): src/c/omx_domain.c include/omx_domain.h abi/libomx-contract-domain.map
+$(CBUILD)/$(DOMAIN_SO): src/c/omx_domain.c include/omx-contract/domain.h abi/libomx-contract-domain.map
 	@mkdir -p $(CBUILD)
 	$(CC) $(DOMAIN_CFLAGS) $(CFLAGS) -O2 -fPIC -shared -Wl,-soname,$(DOMAIN_SO) -Wl,--version-script=abi/libomx-contract-domain.map $(LDFLAGS) \
 	  -DOMX_CONTRACTDIR='"$(CONTRACTDIR)"' -DOMX_CONTRACT_FORMAT_MAJOR=$(CONTRACT_FORMAT_MAJOR) src/c/omx_domain.c -o $@ $(JANSSON_LIBS)
@@ -189,15 +203,15 @@ build-c: $(CBUILD)/omx-domain
 # loader (an arch-dependent package, its -devel beside it), apart from `install`, which installs what needs no compiler.
 # CONTRACTDIR is compiled into the library: the installed directory omx_domain_open reads. CFLAGS and LDFLAGS are the
 # package build's own.
-DOMAIN_HEADERS = include/omx_domain.h include/omx_contract_codes.h
+DOMAIN_HEADERS = include/omx-contract/domain.h include/omx-contract/codes.h
 CPKGCONFIGDIR ?= $(LIBDIR)/pkgconfig
 install-c: build-c
-	install -d $(DESTDIR)$(LIBDIR) $(DESTDIR)$(BINDIR) $(DESTDIR)$(INCLUDEDIR) $(DESTDIR)$(CPKGCONFIGDIR) $(DESTDIR)$(DATADIR)/omx-contract/abi $(DESTDIR)$(MANDIR)/man1
+	install -d $(DESTDIR)$(LIBDIR) $(DESTDIR)$(BINDIR) $(DESTDIR)$(INCLUDEDIR)/omx-contract $(DESTDIR)$(CPKGCONFIGDIR) $(DESTDIR)$(DATADIR)/omx-contract/abi $(DESTDIR)$(MANDIR)/man1
 	install -m 0755 $(CBUILD)/$(DOMAIN_SO) $(DESTDIR)$(LIBDIR)/
 	ln -sf $(DOMAIN_SO) $(DESTDIR)$(LIBDIR)/libomx-contract-domain.so
 	install -m 0755 $(CBUILD)/omx-domain $(DESTDIR)$(BINDIR)/
 	install -m 0644 man/omx-domain.1 $(DESTDIR)$(MANDIR)/man1/
-	install -m 0644 $(DOMAIN_HEADERS) $(DESTDIR)$(INCLUDEDIR)/
+	install -m 0644 $(DOMAIN_HEADERS) $(DESTDIR)$(INCLUDEDIR)/omx-contract/
 	install -m 0644 abi/libomx-contract-domain.abi $(DESTDIR)$(DATADIR)/omx-contract/abi/
 	sed -e 's|@PREFIX@|$(PREFIX)|' -e 's|@LIBDIR@|$(LIBDIR)|' -e 's|@INCLUDEDIR@|$(INCLUDEDIR)|' -e 's|@DATADIR@|$(DATADIR)|' \
 	  -e 's|@CONTRACTDIR@|$(CONTRACTDIR)|' -e 's|@VERSION@|$(VERSION)|' omx-contract-domain.pc.in > $(DESTDIR)$(CPKGCONFIGDIR)/omx-contract-domain.pc

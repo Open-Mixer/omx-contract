@@ -3,7 +3,7 @@
 /**
  * The split of a contract-limits render (render/c.mjs) by owner: the ONE render of a consumer's
  * declarations, cut by membership in the INSTALLED owners' C headers. Each owner header (omx-contract's own
- * `<omx_contract.h>`, omx-dsp's `<omx-dsp/definitions.h>`) is re-rendered unit by
+ * `<omx-contract/numbers.h>`, omx-dsp's `<omx-dsp/definitions.h>`) is re-rendered unit by
  * unit, and every unit no owner carries goes to the consumer's own header.
  *
  * A UNIT is what one definition spells: a `#define OMX_<NAME> <value>` line, a stage's law array, or a
@@ -20,8 +20,10 @@
  *                     refused.
  */
 
-/** omx-contract's header inside its include directory. */
-export const CONTRACT_HEADER = 'omx_contract.h';
+import { BASE_MODULE, headerPath } from '../../lib/naming.mjs';
+
+/** omx-contract's numbers header (every declared limit, scalar, list and set), by its include path: `omx-contract/numbers.h`. */
+export const CONTRACT_HEADER = headerPath(BASE_MODULE, ['numbers']);
 
 /** omx-dsp's definitions header inside its include directory. */
 export const DSP_DEFINITIONS_HEADER = 'omx-dsp/definitions.h';

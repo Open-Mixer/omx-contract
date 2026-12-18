@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openmixer.org/contract/tempo",
+  "x-omx-contract": "0.23",
+  "info": {
+    "title": "The tempo vocabulary: the console clock's BPM travel and how a tap or a MIDI clock writes it",
+    "version": "0.1.0",
+    "x-owner": "omx-contract",
+    "x-stability": "experimental"
+  },
+  "components": {
+    "schemas": {
+      "TEMPO_CLOCK": {
+        "description": "The one console BPM clock: the travel every writer of the BPM is clamped to (a tap, a PATCH of bpm, a MIDI clock) and the tempo it comes up at, how long a pause starts a fresh tap count, and how a MIDI clock's estimate is published (a hysteresis and a rounding step). BPM, milliseconds, BPM and BPM.",
+        "x-since": "0.1.0",
+        "x-why": "The console kept these as literals in its tap-tempo module; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).",
+        "x-kind": "sheet",
+        "x-file": "tempo.json",
+        "x-value": {
+          "bpmMin": 30,
+          "bpmMax": 300,
+          "bpmDefault": 120,
+          "tapResetMs": 2000,
+          "midiClockHysteresisBpm": 0.5,
+          "midiClockBpmStep": 0.1
+        },
+        "x-docs": {
+          "bpmMin": "The lowest BPM the console clock accepts; a lower one is clamped to it.",
+          "bpmMax": "The highest BPM the console clock accepts; a higher one is clamped to it.",
+          "bpmDefault": "The BPM the console clock comes up at (x-since 0.1.0).",
+          "tapResetMs": "A tap arriving more than this many milliseconds after the previous one starts a fresh count.",
+          "midiClockHysteresisBpm": "A MIDI clock's published BPM moves only when its windowed estimate differs from it by at least this.",
+          "midiClockBpmStep": "A MIDI-clock-sourced BPM is published rounded to this step."
+        }
+      }
+    }
+  }
+}

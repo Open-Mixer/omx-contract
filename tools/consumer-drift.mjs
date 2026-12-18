@@ -37,7 +37,7 @@ const SKIP = /(^|\/)(docs\/|CHANGELOG[^/]*$|changelog$|[^/]*\.md$|[^/]*\.mbox$)/
  * What this tree (or its state at a git ref) provides: the rpm macro names, each .pc file's variables, and whether
  * the installer refuses a schema major. At a ref, a pc file the naming table renamed since is read under the name it
  * had there (its migrate.pc row).
- * PRE: none (a file missing at the ref and renamed from none is git's error, thrown).
+ * PRE: a ref that resolves to a commit (else thrown by name); a pc file missing at the ref under both names provides nothing there.
  * POST: the macros, the variables of every pc file of PCS, and the installer's no-major word.
  */
 export function provided(root = ROOT, ref = '') {
@@ -47,8 +47,19 @@ export function provided(root = ROOT, ref = '') {
     const row = rows.find((r) => `${r.is}.pc.in` === f);
     return row ? `${row.was}.pc.in` : f;
   };
+  if (ref) {
+    // an unresolvable base is refused by name: it is never read as "the base has nothing" (exit 2, not a pass)
+    try { execFileSync('git', ['-C', root, 'rev-parse', '-q', '--verify', `${ref}^{commit}`], { stdio: 'ignore' }); } catch { throw new Error(`provided: the base ref ${ref} does not resolve to a commit`); }
+  }
+  const show = (name) => execFileSync('git', ['-C', root, 'show', `${ref}:${name}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
   const atRef = (f) => {
-    try { return execFileSync('git', ['-C', root, 'show', `${ref}:${f}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }); } catch { return execFileSync('git', ['-C', root, 'show', `${ref}:${renamedFrom(f)}`], { encoding: 'utf8' }); }
+    try { return show(f); } catch (e) {
+      try { return show(renamedFrom(f)); } catch (e2) {
+        // a pc file the base has under neither name is one the change brings: it provides nothing at the base
+        if (f.endsWith('.pc.in')) return '';
+        throw e2;
+      }
+    }
   };
   const read = (f) => (ref ? atRef(f) : readFileSync(join(root, f), 'utf8'));
   const macros = new Set();
@@ -64,6 +75,7 @@ export function provided(root = ROOT, ref = '') {
       if (m) pc[p].add(m[1]);
     }
   }
+  if (!PCS.every((p) => pc[p] instanceof Set && pc[p].has('prefix'))) throw new Error('provided: every pc file of PCS has its variables');
   return { macros, pc, noMajor: read('tools/install-contract-dir.sh').includes('no_major_argument') };
 }
 
@@ -141,6 +153,7 @@ export function scanText(text, { macros, pc, noMajor = true }) {
       }
     });
   }
+  if (!findings.every((f) => Number.isInteger(f.n) && f.n >= 1 && f.n <= text.split('\n').length && typeof f.what === 'string' && f.what !== '')) throw new Error('scanText: every finding names a line of the text and what is off');
   return findings;
 }
 

@@ -11,7 +11,7 @@ a C compiler to check the header, and jansson (`jansson-devel`, `libjansson-dev`
 | omx-contract-devel | libomx-contract-dev | what a build reads: the C render under `/usr/include`, `omx-contract.pc`, `install-contract-dir.sh` | omx-contract-data |
 | omx-contract | omx-contract | the command, its vendored npm packages and its man page | node, omx-contract-data |
 | libomx-contract-domain (arch) | libomx-contract-domain0 (Architecture: any) | the C loader of a contract domain, `libomx-contract-domain.so.0` | jansson |
-| libomx-contract-domain-devel (arch) | libomx-contract-domain-dev (Architecture: any) | what a build on the loader reads: `omx_domain.h`, `omx_contract_codes.h`, `omx-contract-domain.pc`, the ABI list `abi/libomx-contract-domain.abi`, the `omx-domain` command and its man page | the library at a floor, jansson-devel |
+| libomx-contract-domain-devel (arch) | libomx-contract-domain-dev (Architecture: any) | what a build on the loader reads: `omx-contract/domain.h`, `omx-contract/codes.h`, `omx-contract-domain.pc`, the ABI list `abi/libomx-contract-domain.abi`, the `omx-domain` command and its man page | the library at a floor, jansson-devel |
 
 The RPM omx-contract is arch-dependent because one spec builds the loader beside it; its content is the command and is the same on every architecture. The paths are the ones every release installed, so no reader changes. A program that reads the contract directory or
 the json render at run time requires omx-contract-data, never the development package; every other owner ships its

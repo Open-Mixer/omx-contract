@@ -26,7 +26,7 @@ let n = 0;
 const VERBS = join(ROOT, 'test/fixtures/package-verbs');
 const HOSTING = VERB_HOSTS_FIXTURE;
 const ITEM = 'HOSTING_VERB_HOSTS';
-const GOLDEN = join(ROOT, 'test/golden/verbs/omx_host_verbs.h');
+const GOLDEN = join(ROOT, 'test/golden/verbs/omx-contract/host_verbs.h');
 
 const HOSTS = ['plugin-hostd', 'omx-clap-host', 'mod-host'];
 /** The items of a data file `doc` that list the verb hosts: a words item holding the three host words. */
@@ -95,12 +95,12 @@ test('the verbs render refuses by name a read with verbs and no HOSTING_VERB_HOS
   assert.throws(() => renderVerbsHeader(resolvedOf(t)), /HOSTING_VERB_HOSTS/);
 });
 
-test('the fixture read takes the hosts from omx-clap\'s item and renders the committed omx_host_verbs.h', () => {
+test('the fixture read takes the hosts from omx-clap\'s item and renders the committed omx-contract/host_verbs.h', () => {
   const root = dir(HOSTING);
   assert.ok(existsSync(join(root, 'omx-clap/hosting/verb-hosts.json')), 'installed as 3/omx-clap/hosting/verb-hosts.json');
   const data = loadContractDir({ dir: root });
   assert.equal(data.items.get(ITEM).pkg, 'omx-clap');
-  const whole = renderC(resolveData(data)).find((f) => f.path === 'omx_host_verbs.h');
+  const whole = renderC(resolveData(data)).find((f) => f.path === 'omx-contract/host_verbs.h');
   assert.equal(whole.text, readFileSync(GOLDEN, 'utf8'));
 });
 

@@ -449,7 +449,7 @@ test('the codes are the contract domain\'s: its item holds every code once, vali
   assert.equal(new Set(codes).size, codes.length);
   assert.ok(codes.every((c) => /^contract\.[a-z]+\.[a-z-]+$/.test(c)));
   assert.equal(loadData(DATA).items.has('CONTRACT_CODES'), false);
-  assert.ok(!readFileSync(join(ROOT, 'include/omx_contract.h'), 'utf8').includes('contract.dir.absent'));
+  assert.ok(!readFileSync(join(ROOT, 'include/omx-contract/numbers.h'), 'utf8').includes('contract.dir.absent'));
 });
 
 test('a scanned plugin descriptor is no declaration: contract.origin.misplaced, the whole read', () => {
@@ -488,4 +488,52 @@ test('a duplicate item, an unresolved or undeclared ref and a faulty file drop a
   assert.ok(named.includes(`TEST_DEP:${CONTRACT_CODES.refUnresolved}`), 'the cascade names the dependant');
   assert.ok(named.includes(`*:${CONTRACT_CODES.manifestMismatch}`), 'the faulty file is named');
   assert.ok(read.items.has('STANDARD_QUANTA'), 'the first declaration of the duplicate stands');
+});
+
+/** A domain `probe` in `root` holding a range, a sheet and a scalar: what a consumer reads besides words. */
+function addProbeDomain(root) {
+  mkdirSync(join(root, 'probe'), { recursive: true });
+  writeFileSync(join(root, 'probe', 'probe.json'), `${JSON.stringify({
+    $schema: 'https://json-schema.org/draft/2020-12/schema', $id: 'https://openmixer.org/contract/probe', 'x-omx-contract': '0.23',
+    info: { title: 'A probe domain', version: '0.1.0', 'x-owner': 'omx-contract', 'x-stability': 'experimental' },
+    components: { schemas: {
+      PROBE_TRAVELS: { description: 'a probe range', 'x-since': '0.1.0', type: 'object', properties: {
+        gainDb: { minimum: -12, maximum: 12, default: 0, 'x-unit': 'dB' }, timeMs: { minimum: 1, maximum: 500, 'x-unit': 'ms', 'x-scale': 'log' } } },
+      PROBE_SHEET: { description: 'a probe sheet', 'x-since': '0.1.0', 'x-kind': 'sheet', 'x-file': 'probe.json', 'x-value': { bpmMin: 30, bpmMax: 300 } },
+      PROBE_LIMIT: { description: 'a probe scalar', 'x-since': '0.1.0', 'x-kind': 'scalar', 'x-file': 'probe.json', 'x-unit': 'ms', 'x-value': 250 },
+      PROBE_RUNTIME: { description: 'a run-time-only sheet: no x-file', 'x-since': '0.1.0', 'x-kind': 'sheet', 'x-value': { ANY_KEY: 1 } },
+      PROBE_HEAD: { description: 'a sheet with an x-file and no data form (a list of words, as gestures holds)', 'x-since': '0.1.0', 'x-kind': 'sheet', 'x-file': 'probe.json', 'x-value': { inputs: ['tap', 'drag'] } },
+    } },
+  }, null, 2)}\n`);
+}
+
+test('the default read of a domain carries its range, sheet and scalar: the TS module a consumer imports exports them (min, max, default, unit)', async () => {
+  const root = installed();
+  addProbeDomain(root);
+  const read = loadContractDir({ dir: root });
+  assert.deepEqual(read.items.get('PROBE_TRAVELS')?.item.fields, {
+    gainDb: { min: -12, max: 12, unit: 'dB', default: 0 }, timeMs: { min: 1, max: 500, unit: 'ms', scale: 'log' } });
+  const out = mkdtempSync(join(SCRATCH, 'probe-ts-'));
+  assert.equal(await main(['render', '--target', 'ts', '--contract-dir', root, '--out', out]), 0);
+  const mod = await import(join(out, 'omx-contract.js'));
+  assert.equal(mod.PROBE_TRAVELS.gainDb.min, -12, 'a consumer reads the range\'s min');
+  assert.equal(mod.PROBE_TRAVELS.gainDb.max, 12);
+  assert.equal(mod.PROBE_TRAVELS.gainDb.default, 0);
+  assert.equal(mod.PROBE_TRAVELS.gainDb.unit, 'dB');
+  assert.deepEqual(mod.PROBE_SHEET, { bpmMin: 30, bpmMax: 300 });
+  assert.equal(mod.PROBE_LIMIT, 250);
+  assert.equal(mod.PROBE_RUNTIME, undefined, 'a sheet with no x-file is read at run time only, never rendered');
+  assert.equal(mod.PROBE_HEAD, undefined, 'a sheet with no data form is read at run time only, never rendered');
+  assert.deepEqual(read.runtimeOnly.map((r) => r.entry), ['PROBE_HEAD'], 'and the read names it');
+  assert.deepEqual(read.refusals, [], 'never refused');
+  const json = mkdtempSync(join(SCRATCH, 'probe-json-'));
+  assert.equal(await main(['render', '--target', 'json', '--contract-dir', root, '--out', json]), 0);
+  assert.deepEqual(JSON.parse(readFileSync(join(json, 'omx-contract.json'), 'utf8')).items.PROBE_SHEET.value, { bpmMin: 30, bpmMax: 300 });
+});
+
+test('contract.item.duplicate: a domain sheet that a package also declares is refused, never declared twice', () => {
+  const root = installed();
+  addProbeDomain(root);
+  addPackage(root, 'omx-dsp', { 'x.json': owned({ PROBE_LIMIT: scalar(250) }) });
+  assert.equal(refusalOf({ dir: root }), CONTRACT_CODES.itemDuplicate);
 });

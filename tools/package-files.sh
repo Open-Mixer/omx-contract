@@ -9,9 +9,9 @@
 #   package-files.sh deb <dir of the debs>
 #
 # omx-contract-data holds data/ installed as contract.d/omx-contract/ (less scale-vectors.json, with its
-# MANIFEST.json), the contract, param and law domains (contract.d/contract/contract.json, contract.d/param/param.json, contract.d/law/law.json), the schema, the committed renders and languages.json under share/omx-contract; each language pack its one catalog
+# MANIFEST.json), the contract, param, law, meter, tempo, rme, graph, oracle, engine and console domains (contract.d/contract/contract.json, contract.d/param/param.json, contract.d/law/law.json, contract.d/meter/meter.json, contract.d/tempo/tempo.json, contract.d/rme/rme.json, contract.d/graph/graph.json, contract.d/oracle/oracle.json, contract.d/engine/engine.json, contract.d/console/console.json), the schema, the committed renders and languages.json under share/omx-contract; each language pack its one catalog
 # (share/omx-contract/catalogs/<lang>.json, a pack per language of languages.json); the development package the C
-# render, the hand-written C beside it (less omx_domain.h and omx_contract_codes.h), omx-contract.pc, install-contract-dir.sh, the kernel recipe (recipes/, #227) and (RPM) the rpm macros; the command package the command, its tree under
+# render, the hand-written C beside it (less omx-contract/domain.h and omx-contract/codes.h), omx-contract.pc, install-contract-dir.sh, the kernel recipe (recipes/, #227) and (RPM) the rpm macros; the command package the command, its tree under
 # /usr/lib/omx-contract and its man page; python3-omx-contract the package omx_contract (catalog and scale, the
 # share/omx-contract readers under their module names) in the interpreter's site-packages (RPM) or dist-packages (deb),
 # shown as /SITE with the bytecode left out; the C loader's two arch-dependent packages (libomx-contract-domain, libomx-contract-domain-devel; deb libomx-contract-domain0, libomx-contract-domain-dev) the library, and
@@ -52,7 +52,7 @@ cli=omx-contract py=python3-omx-contract
 # directory of the platform (/usr/lib64, or /usr/lib/<triplet>)
 if [ "$kind" = rpm ]; then dlib=libomx-contract-domain ddev=libomx-contract-domain-devel; else dlib=libomx-contract-domain0 ddev=libomx-contract-domain-dev; fi
 echo /LIB/libomx-contract-domain.so.0 > "$tmp/want-$dlib"
-{ for h in omx_domain.h omx_contract_codes.h; do echo "/usr/include/$h"; done
+{ for h in omx-contract/domain.h omx-contract/codes.h; do echo "/usr/include/$h"; done
   echo /LIB/libomx-contract-domain.so
   echo /LIB/pkgconfig/omx-contract-domain.pc
   echo /usr/share/omx-contract/abi/libomx-contract-domain.abi
@@ -71,14 +71,21 @@ for l in $langs; do packs="$packs $pack$l"; echo "/usr/share/omx-contract/catalo
   echo /usr/share/omx-contract/contract.d/contract/contract.json
   echo /usr/share/omx-contract/contract.d/param/param.json
   echo /usr/share/omx-contract/contract.d/law/law.json
+  echo /usr/share/omx-contract/contract.d/meter/meter.json
+  echo /usr/share/omx-contract/contract.d/tempo/tempo.json
+  echo /usr/share/omx-contract/contract.d/rme/rme.json
+  echo /usr/share/omx-contract/contract.d/graph/graph.json
+  echo /usr/share/omx-contract/contract.d/oracle/oracle.json
+  echo /usr/share/omx-contract/contract.d/engine/engine.json
+  echo /usr/share/omx-contract/contract.d/console/console.json
   for f in omx-contract.json omx-vocabulary.schema.json omx-resource-hints.ttl omx_contract_catalog.py omx_contract_scale.py scale-vectors.json clap-kind-vectors.json; do echo "/usr/share/omx-contract/$f"; done
   echo /usr/share/omx-contract/languages.json
   for f in ../shapes/*.schema.json; do echo "/usr/share/omx-contract/shapes/$(basename "$f")"; done
   echo /usr/share/omx-contract/omx-contract.schema.json; echo /usr/share/omx-contract/domain.schema.json) | LC_ALL=C sort > "$tmp/want-$data"
 # (the shapes' schemas, docs/shapes.md, beside the schema; the shapes' TypedDicts under omx_contract/shapes/)
-# the renders and the hand-written C (omx_json_write.h, omx_check.h) both live in include; the RPM macros of the
-# contract directory are the RPM's alone (a deb has no rpm macros directory)
-(for h in include/*.h; do case $(basename "$h") in omx_domain.h|omx_contract_codes.h) ;; *) echo "/usr/include/$(basename "$h")" ;; esac; done
+# the renders and the hand-written C (omx-contract/json_write.h, omx-contract/check.h) both live in include/omx-contract/; the RPM
+# macros of the contract directory are the RPM's alone (a deb has no rpm macros directory)
+(for h in include/omx-contract/*.h; do case $(basename "$h") in domain.h|codes.h) ;; *) echo "/usr/include/omx-contract/$(basename "$h")" ;; esac; done
   echo /usr/share/omx-contract/install-contract-dir.sh
   for r in recipes/*.json; do echo "/usr/share/omx-contract/recipes/$(basename "$r")"; done
   echo /usr/share/pkgconfig/omx-contract.pc

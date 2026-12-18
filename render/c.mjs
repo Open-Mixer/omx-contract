@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /**
- * The `c` target: `omx_contract.h`, and beside it the header each file's `render.c` word declares
+ * The `c` target: `omx-contract/numbers.h`, and beside it the header each file's `render.c` word declares
  * (docs/render.md); with a package named, only that package's declared headers, at their own paths. Every define of
- * omx_contract.h is spelled by the helpers of c/c-literals.mjs; the frame (banner, section
+ * omx-contract/numbers.h is spelled by the helpers of c/c-literals.mjs; the frame (banner, section
  * comments) is this file's. A plugin's parameter header is rendered by omx-plugins from its
  * declaration, by reference to the items here.
  */
@@ -16,9 +16,12 @@ import { doors, isNativeTable } from './doors.mjs';
 import { packageItems } from '../lib/data.mjs';
 import { renderCodesFile } from './codes.mjs';
 import { HINTS_HEADER, renderHintsHeader } from './hints.mjs';
-import { packageVocabularyC, renderVocabularyHeader } from './vocabulary.mjs';
+import { packageVocabularyC, renderVocabularyHeader, vocabularyHeader } from './vocabulary.mjs';
 import { VERBS_HEADER, packageVerbsC, renderVerbsHeader, verbCNames } from './verbs.mjs';
-import { assertHeaderPath } from '../lib/naming.mjs';
+import { assertHeaderPath, guardOf } from '../lib/naming.mjs';
+import { CONTRACT_HEADER } from './c/contract-limits-split.mjs';
+
+const CONTRACT_GUARD = guardOf(CONTRACT_HEADER);
 
 const defined = (text) => new Set([...text.matchAll(/^#define (OMX_\w+)/gm)].map((m) => m[1]));
 
@@ -162,10 +165,13 @@ export function cNamesOf(resolved) {
 }
 
 /**
- * The defines of omx_contract.h over `resolved`, its sections each under its comment: the native tables, the
+ * The defines of omx-contract/numbers.h over `resolved`, its sections each under its comment: the native tables, the
  * declared scalars, lists and sets, and the kernels' readouts. What omx-contract's own header holds, and what an owner's `limits` section holds of its own items.
+ * PRE: `resolved` is a resolved read (resolveData); anything else is a TypeError thrown.
+ * POST: a string, the sections joined by blank lines (empty when the read declares none); `resolved` is not changed.
  */
 export function limitsSections(resolved) {
+  if (resolved === null || typeof resolved !== 'object') throw new TypeError('limitsSections: resolved is a resolved read');
   const d = doors(resolved);
   const tables = d.NATIVE_LIMIT_TABLES.map(([prefix, table]) => genLimitBlock(prefix, table)).join('\n\n');
   const above = defined(tables);
@@ -186,20 +192,23 @@ export function limitsSections(resolved) {
  * \`OMX_<KERNEL>_READOUT_COUNT\`, and per readout its display range (_MIN, _MAX), _RATE_HZ, _SCALE (an OMX_PARAM_SCALES_*
  * member) and _UNIT. */`],
   ].filter(([body]) => body);
-  return sections.map(([body, comment]) => `${comment}\n${body}`).join('\n\n');
+  const out = sections.map(([body, comment]) => `${comment}\n${body}`).join('\n\n');
+  if (typeof out !== 'string') throw new Error('limitsSections: the sections are one string');
+  return out;
 }
 
 /**
- * The limits header of the resolved data: omx-contract's own omx_contract.h, guarded by its path, OMX_CONTRACT_H.
+ * The limits header of the resolved data: omx-contract's own `<omx-contract/numbers.h>` (CONTRACT_HEADER), guarded by its
+ * path, OMX_CONTRACT_NUMBERS_H.
  * PRE: none.
  * POST: the header's text; `resolved` is not changed.
  */
 export function renderLimitsHeader(resolved) {
   const d = doors(resolved);
-  return `// SPDX-License-Identifier: GPL-3.0-or-later
+  const text = `// SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
-#ifndef OMX_CONTRACT_H
-#define OMX_CONTRACT_H
+#ifndef ${CONTRACT_GUARD}
+#define ${CONTRACT_GUARD}
 #include <math.h>
 /*
  * GENERATED: DO NOT EDIT BY HAND.
@@ -216,8 +225,10 @@ export function renderLimitsHeader(resolved) {
 
 ${limitsSections(resolved)}
 
-#endif /* OMX_CONTRACT_H */
+#endif /* ${CONTRACT_GUARD} */
 ${d.STANDARD_SAMPLE_RATES ? ratesTail(d.STANDARD_SAMPLE_RATES) : ''}`;
+  if (!text.includes(`#ifndef ${CONTRACT_GUARD}\n#define ${CONTRACT_GUARD}\n`)) throw new Error(`renderLimitsHeader: the header is not guarded by ${CONTRACT_GUARD}`);
+  return text;
 }
 
 /** The OMX_ declared scalars of `resolved`, one block sorted by macro: an owner's `scalars` section. */
@@ -245,7 +256,7 @@ function stringsRead(resolved, pkg) {
 
 /**
  * The headers the `render.c` words of the data declare, `[{ path, text, pkg, omx }]`, `path` the word's `header`;
- * `omx` when a section spells OMX_ names (scalars, limits), which omx_contract.h of a whole read holds already.
+ * `omx` when a section spells OMX_ names (scalars, limits), which omx-contract/numbers.h of a whole read holds already.
  * A header reads the items of the file that declares it, or with `scope: package` every item of its package. Those of
  * one package when `pkg` is given (a data directory's files are the package named).
  * Each header's path follows the naming standard (docs/naming.md): under its owner's directory, no word repeated.
@@ -281,24 +292,30 @@ export function ownerHeaders(resolved, { pkg, all = false } = {}) {
 
 /**
  * Every file of the `c` target: `[{ path, text }]`, paths relative to the output directory. The whole data renders
- * omx_contract.h and, beside it at its own path, every declared header that spells no OMX_ name (the
- * layout omx-contract 2.14.0 installed), omx_vocabulary.h, the vocabulary's codes and words (render/vocabulary.mjs), and
- * omx_host_verbs.h when the read declares verbs (render/verbs.mjs); `{ pkg }` renders every header that package declares, each at its own path,
+ * omx-contract/numbers.h and, beside it at its own path, every declared header that spells no OMX_ name (the
+ * layout omx-contract 2.14.0 installed), omx-contract/vocabulary.h, the vocabulary's codes and words (render/vocabulary.mjs), and
+ * omx-contract/host_verbs.h when the read declares verbs (render/verbs.mjs); `{ pkg }` renders every header that package declares, each at its own path,
  * for the owner to commit, its vocabulary, `<package>/vocabulary.h` (render/vocabulary.mjs), and its verbs, `<package>/host_verbs.h`.
  * PRE: none.
  * POST: every file of the target, paths relative to the output directory; `resolved` is not changed.
  */
 export function renderC(resolved, { pkg } = {}) {
-  if (pkg !== undefined) return [...ownerHeaders(resolved, { pkg }).map(({ path, text }) => ({ path, text })), ...packageVocabularyC(resolved, pkg), ...packageVerbsC(resolved, pkg)];
-  const files = [{ path: 'omx_contract.h', text: renderLimitsHeader(resolved) }];
-  // a header of OMX_ names repeats lines of omx_contract.h, which the whole read holds once
+  const files = [];
+  if (pkg !== undefined) {
+    files.push(...ownerHeaders(resolved, { pkg }).map(({ path, text }) => ({ path, text })), ...packageVocabularyC(resolved, pkg), ...packageVerbsC(resolved, pkg));
+    if (!files.every((f) => typeof f.path === 'string' && f.path !== '' && typeof f.text === 'string')) throw new Error('renderC: every file of the target has a path and a text');
+    return files;
+  }
+  files.push({ path: CONTRACT_HEADER, text: renderLimitsHeader(resolved) });
+  // a header of OMX_ names repeats lines of the numbers header, which the whole read holds once
   for (const h of ownerHeaders(resolved, { all: true })) if (!h.omx) files.push({ path: `${h.path}`, text: h.text });
   const vocabulary = renderVocabularyHeader(resolved);
-  if (vocabulary) files.push({ path: 'omx_vocabulary.h', text: vocabulary });
+  if (vocabulary) files.push({ path: vocabularyHeader(undefined), text: vocabulary });
   const hints = renderHintsHeader(resolved);
   if (hints) files.push({ path: HINTS_HEADER, text: hints });
   const verbs = renderVerbsHeader(resolved);
   if (verbs) files.push({ path: VERBS_HEADER, text: verbs });
   files.push(renderCodesFile());
+  if (!files.every((f) => typeof f.path === 'string' && f.path !== '' && typeof f.text === 'string')) throw new Error('renderC: every file of the target has a path and a text');
   return files;
 }

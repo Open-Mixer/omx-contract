@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 Name: omx-contract
-Version: 0.29.3
+Version: 0.29.4
 Release: %{?omx_build}%{!?omx_build:1}%{?dist}
 # the command carries ajv and its dependencies (vendor/): MIT, and BSD-3-Clause for fast-uri
 License: GPL-3.0-or-later AND MIT AND BSD-3-Clause
@@ -317,6 +317,10 @@ the library at a floor, the lowest release whose functions it calls.
 %{_mandir}/man1/omx-domain.1*
 
 %changelog
+* Sat Dec 19 2026 Pau Aliagas <linuxnow@gmail.com> - 0.29.4-1
+- Release of the wave merged on devel, built and published on GitHub (0.29.3
+  was published for x86_64 alone by the local fallback).
+
 * Fri Dec 18 2026 Pau Aliagas <linuxnow@gmail.com> - 0.29.3-1
 - Release of the wave merged on devel.
 

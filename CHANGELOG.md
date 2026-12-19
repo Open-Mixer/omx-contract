@@ -4,6 +4,10 @@ The releases are in `debian/changelog` and `packaging/omx-contract.spec`. `Unrel
 
 ## Unreleased
 
+## 0.29.4
+
+- The 0.29.3 tree again, released on every architecture (0.29.3 reached x86_64 alone).
+
 ## 0.29.3
 
 - CHANGED: release.yml builds on the v* tag and only on the tag (ops#120 P2). A push of devel starts nothing, the

@@ -1,3 +1,10 @@
+omx-contract (0.29.4) unstable; urgency=medium
+
+  * Release of the wave merged on devel, built and published on GitHub
+    (0.29.3 was published for x86_64 alone by the local fallback).
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Sat, 19 Dec 2026 02:43:19 +0100
+
 omx-contract (0.29.3) unstable; urgency=medium
 
   * Release of the wave merged on devel.

@@ -9,7 +9,9 @@
  *
  * Layout: no hosting code (omx-clap-core's since 3.0.0, docs/hosting.md), no codes item (CONTRACT_CODES is the
  * `contract` domain's) and no format terms (the LV2 terms are plugin-db's `lv2` domain, the CLAP terms omx-clap's
- * `clap` domain: sorting pass V27a/V27b); the vocabulary files' items by their prefix.
+ * `clap` domain: sorting pass V27a/V27b). No file has its place at the top of data/ since its last two moved to their
+ * owners (W12: rates.json to omx-dsp, resource-profile.json to plugin-hostd-protocol's `resource`
+ * domain): a declaration file put back there is named.
  *
  * Exit 0 clean; 1 a problem, each named with its file; 2 usage.
  */
@@ -21,16 +23,19 @@ import { isMain } from '../lib/entry.mjs';
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
-/** The files at the top of data/ outside the domain directories, and the prefix their items carry. */
-export const TOP = {
-  'rates.json': null,
-  'resource-profile.json': 'RESOURCE_',
-};
+/** The files at the top of data/ outside the domain directories, and the prefix their items carry: none since W12. */
+export const TOP = {};
 
 const itemsOf = (doc) => Object.entries(doc).filter(([k]) => !k.startsWith('$') && !['requires', 'source', 'render', 'checks'].includes(k));
 
-/** The layout problems of `files` (`[{ rel, doc }]`, rel below data/): `[message]`. */
+/**
+ * The layout problems of `files` (`[{ rel, doc }]`, rel below data/): `[message]`.
+ * PRE: `files` is an array of `{ rel, doc }`, `doc` an object.
+ * POST: one message per problem, each starting with its file's rel; empty when every file is in its place (data/ holds
+ * none since W12, so any declaration file there is named); `files` is not changed.
+ */
 export function layoutProblems(files) {
+  if (!Array.isArray(files) || !files.every((f) => typeof f?.rel === 'string' && f.doc !== null && typeof f.doc === 'object')) throw new TypeError('layoutProblems: PRE: files is an array of { rel, doc }');
   const out = [];
   for (const { rel, doc } of files) {
     const items = itemsOf(doc);
@@ -43,11 +48,12 @@ export function layoutProblems(files) {
       say('the format terms are plugin-db\'s lv2 domain and omx-clap\'s clap domain (sorting pass V27a/V27b), never omx-contract\'s');
     } else if (Object.hasOwn(TOP, rel)) {
       for (const [n] of items) if (TOP[rel] && !n.startsWith(TOP[rel])) say(`${n}: an item of ${rel} is named ${TOP[rel]}...`);
-      if (codesItems.length) say(`${codesItems.map(([n]) => n).join(', ')}: a codes item in data/ (the refusal codes are the contract domain's)`);
     } else {
       say('no rule of docs/data-layout.md places this file');
     }
+    if (codesItems.length && !rel.startsWith('hosting/')) say(`${codesItems.map(([n]) => n).join(', ')}: a codes item in data/ (the refusal codes are the contract domain's)`);
   }
+  if (!out.every((m) => files.some((f) => m.startsWith(`${f.rel}: `)))) throw new Error('layoutProblems: POST: every problem names its file');
   return out;
 }
 

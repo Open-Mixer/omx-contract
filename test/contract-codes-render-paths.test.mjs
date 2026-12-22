@@ -12,7 +12,7 @@ import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { renderTarget } from '../bin/omx-contract.mjs';
 import { packageVersion } from '../lib/data.mjs';
-import { DATA, installTreeDomains, ROOT, domainOwner } from './helpers.mjs';
+import { DATA, installTreeDomains, ROOT, domainOwner, installOmxContract } from './helpers.mjs';
 
 const SCRATCH = mkdtempSync(join(tmpdir(), 'omx-codes-paths-'));
 after(() => rmSync(SCRATCH, { recursive: true, force: true }));
@@ -21,7 +21,7 @@ after(() => rmSync(SCRATCH, { recursive: true, force: true }));
 function installedWithDomain() {
   const root = join(SCRATCH, 'cd');
   const sh = join(ROOT, 'tools/install-contract-dir.sh');
-  execFileSync('sh', [sh, '-x', 'scale-vectors.json', 'omx-contract', packageVersion(ROOT), DATA, root, 'data'], { stdio: 'ignore' });
+  installOmxContract(root);
   execFileSync('sh', [sh, '--domain', join(ROOT, 'contract.d/contract'), root, domainOwner(join(ROOT, 'contract.d/contract'))], { stdio: 'ignore' });
   installTreeDomains(root);
   return root;
@@ -78,7 +78,7 @@ test('a second item of the contract domain renders on both paths, and the two pa
   const cli = join(tool, 'bin/omx-contract.mjs');
   const root = join(SCRATCH, 'copy-cd');
   const sh = join(tool, 'tools/install-contract-dir.sh');
-  execFileSync('sh', [sh, '-x', 'scale-vectors.json', 'omx-contract', packageVersion(ROOT), join(tool, 'data'), root, 'data'], { stdio: 'ignore' });
+  installOmxContract(root, tool);
   execFileSync('sh', [sh, '--domain', join(tool, 'contract.d/contract'), root, domainOwner(join(tool, 'contract.d/contract'))], { stdio: 'ignore' });
   installTreeDomains(root, tool);
   for (const target of ['c', 'json', 'ts']) {

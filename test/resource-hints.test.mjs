@@ -2,7 +2,9 @@
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /**
  * The resource hints (docs/resource-hints.md): each carrier held equal to the declaration, RESOURCE_HINTS of
- * data/resource-profile.json read as plain JSON, with a sabotage per carrier. A checker returns its problems; the
+ * data/resource-profile.json read as plain JSON, with a sabotage per carrier. The file is plugin-hostd-protocol's
+ * `resource` domain since W12, which commits the carriers; the renderer stays omx-contract's, so
+ * the declaration is the fixture of 0.29.4 and the carriers are the render of the test union that holds it. A checker returns its problems; the
  * carriers must give none, and the same checker must name the break in a carrier changed by one word, one type, one
  * bit or one property. The renderer was sabotaged too (a swapped bit, a wrong type, a lost property, each seen red,
  * restored); the committed files are held to a fresh render.
@@ -17,14 +19,19 @@ import { pathToFileURL } from 'node:url';
 import { loadData, resolveData } from '../lib/data.mjs';
 import { renderC } from '../render/c.mjs';
 import { renderLv2 } from '../render/hints.mjs';
-import { renderJson } from '../render/json.mjs';
-import { renderTs } from '../render/ts.mjs';
-import { DATA, ROOT, texts, scratchDir } from './helpers.mjs';
+import { DATA, MOVED_RESOURCES, RENDERS, ROOT, UNION, scratchDir, texts } from './helpers.mjs';
 import { validateData } from '../lib/validate.mjs';
 
 const read = (p) => readFileSync(join(ROOT, p), 'utf8');
 const R = 'data/resource-profile.json';
-const DECL = JSON.parse(read(R)).RESOURCE_HINTS;
+const DECL = JSON.parse(readFileSync(MOVED_RESOURCES, 'utf8')).RESOURCE_HINTS;
+/** The carriers as the union renders them: the header and the ts and json renders in RENDERS, the Turtle beside them. */
+const rendered = (p) => readFileSync(join(RENDERS, p), 'utf8');
+const TURTLE = (() => {
+  const p = join(RENDERS, 'share/omx-contract/omx-resource-hints.ttl');
+  if (!existsSync(p)) writeFileSync(p, renderLv2(resolveData(loadData(UNION)))[0].text);
+  return p;
+})();
 const HINTS = Object.entries(DECL.words);
 const dirs = [];
 // What the declaration's units mean in each carrier, written out here and not read from the renderer's table, so the
@@ -73,7 +80,7 @@ export function checkHeader(text) {
   return bad;
 }
 
-const headerText = () => read('include/omx-contract/resource_hints.h');
+const headerText = () => rendered('include/omx-contract/resource_hints.h');
 
 test('the CLAP header is the declaration', () => {
   assert.deepEqual(checkHeader(headerText()), []);
@@ -101,11 +108,11 @@ _Static_assert(OMX_RESOURCE_HINT_COUNT == ${HINTS.length}, "count");
 _Static_assert(OMX_RESOURCE_HINT_${constOf(HINTS[HINTS.length - 1][0])} == (1u << ${HINTS.length - 1}), "last bit");
 int main(void) { omx_resource_hints_t h = {0}; return (int)(h.declared + sizeof(omx_clap_plugin_resource_hints_t) * 0 + sizeof(omx_clap_resource_hints_factory_t) * 0); }
 `);
-  execFileSync('cc', ['-std=c11', '-Wall', '-Wextra', '-Werror', `-I${join(ROOT, 'include')}`, src, '-o', join(dir, 'h')]);
+  execFileSync('cc', ['-std=c11', '-Wall', '-Wextra', '-Werror', `-I${join(RENDERS, 'include')}`, src, '-o', join(dir, 'h')]);
   assert.equal(spawnSync(join(dir, 'h')).status, 0);
   // the negative control: a header with the count altered fails the same compile
   writeFileSync(join(dir, 'bad.c'), `#include <omx-contract/resource_hints.h>\n_Static_assert(OMX_RESOURCE_HINT_COUNT == ${HINTS.length + 1}, "count");\nint main(void) { return 0; }\n`);
-  assert.notEqual(spawnSync('cc', ['-std=c11', `-I${join(ROOT, 'include')}`, join(dir, 'bad.c'), '-o', join(dir, 'bad')]).status, 0);
+  assert.notEqual(spawnSync('cc', ['-std=c11', `-I${join(RENDERS, 'include')}`, join(dir, 'bad.c'), '-o', join(dir, 'bad')]).status, 0);
 });
 
 // ---- the LV2 Turtle
@@ -143,7 +150,7 @@ export function checkTurtle(text) {
   return bad;
 }
 
-const turtleText = () => read('share/omx-contract/omx-resource-hints.ttl');
+const turtleText = () => readFileSync(TURTLE, 'utf8');
 
 test('the LV2 Turtle is the declaration', () => {
   assert.deepEqual(checkTurtle(turtleText()), []);
@@ -183,7 +190,7 @@ test('sord_validate finds nothing to say about the hints vocabulary, where it is
   const probe = spawnSync('sord_validate', [], { encoding: 'utf8' });
   if (!lv2 || probe.error?.code === 'ENOENT') return;
   const files = [...readdirSync(join(lv2, 'schemas.lv2')).filter((f) => f.endsWith('.ttl') && f !== 'manifest.ttl').map((f) => join(lv2, 'schemas.lv2', f)),
-    ...readdirSync(join(lv2, 'core.lv2')).filter((f) => f.endsWith('.ttl') && f !== 'manifest.ttl').map((f) => join(lv2, 'core.lv2', f)), join(ROOT, 'share/omx-contract/omx-resource-hints.ttl')];
+    ...readdirSync(join(lv2, 'core.lv2')).filter((f) => f.endsWith('.ttl') && f !== 'manifest.ttl').map((f) => join(lv2, 'core.lv2', f)), TURTLE];
   const out = spawnSync('sord_validate', files, { encoding: 'utf8' });
   const ours = out.stderr.split(/\n(?=error|warning)/).filter((e) => e.includes('openmixer.org/ns/resource-hints'));
   assert.deepEqual(ours, []);
@@ -228,8 +235,8 @@ export function checkJson(resolvedJson, vocabularySchema) {
   return bad;
 }
 
-const tsModule = () => import(pathToFileURL(join(ROOT, 'test/golden/ts/omx-contract.js')).href);
-const jsonFiles = () => [JSON.parse(read('share/omx-contract/omx-contract.json')), JSON.parse(read('share/omx-contract/omx-vocabulary.schema.json'))];
+const tsModule = () => import(pathToFileURL(join(RENDERS, 'test/golden/ts/omx-contract.js')).href);
+const jsonFiles = () => [JSON.parse(rendered('share/omx-contract/omx-contract.json')), JSON.parse(rendered('share/omx-contract/omx-vocabulary.schema.json'))];
 
 test('the ts module and the json render are the declaration', async () => {
   assert.deepEqual(checkTs(await tsModule()), []);
@@ -252,13 +259,16 @@ test('sabotage: a changed word in the ts module or the json is named', async () 
 
 // ---- the committed files are the render; the validator's extension rule
 
-test('the committed header, Turtle, ts and json are a fresh render of the data', () => {
-  const resolved = resolveData(loadData(DATA));
-  const c = renderC(resolved).find((f) => f.path === 'omx-contract/resource_hints.h');
-  assert.equal(c.text, headerText());
-  assert.equal(renderLv2(resolved)[0].text, turtleText());
-  assert.equal(renderJson(resolved, JSON.parse(read('package.json')).version)[0].text, read('share/omx-contract/omx-contract.json'));
-  assert.equal(renderTs(resolved)[0].text, read('test/golden/ts/omx-contract.js'));
+test('omx-contract commits no carrier since W12: its own read renders none, the read that holds the hints renders them', () => {
+  for (const f of ['include/omx-contract/resource_hints.h', 'share/omx-contract/omx-resource-hints.ttl']) assert.ok(!existsSync(join(ROOT, f)), `${f} is plugin-hostd-protocol's`);
+  const own = resolveData(loadData(DATA));
+  assert.equal(renderC(own).find((f) => f.path === 'omx-contract/resource_hints.h'), undefined);
+  assert.deepEqual(renderLv2(own), []);
+  assert.doesNotMatch(read('share/omx-contract/omx-contract.json'), /RESOURCE_HINTS/);
+  assert.doesNotMatch(read('test/golden/ts/omx-contract.js'), /RESOURCE_HINTS/);
+  const union = resolveData(loadData(UNION));
+  assert.equal(renderC(union).find((f) => f.path === 'omx-contract/resource_hints.h').text, headerText(), 'positive control: the union renders the header');
+  assert.equal(renderLv2(union)[0].text, turtleText());
 });
 
 const problems = (t) => validateData(loadData(null, t));

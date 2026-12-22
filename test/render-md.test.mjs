@@ -5,12 +5,12 @@
 // doc refuses the render by page, item and word, and nothing is written; --check holds a directory to the render.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { cpSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { basename, join } from 'node:path';
 import { test } from 'node:test';
-import { loadData, resolveData } from '../lib/data.mjs';
+import { loadData, resolveData, TREE_DOMAINS } from '../lib/data.mjs';
 import { pageOf, renderMd } from '../render/md.mjs';
-import { ROOT, scratchData, scratchDir } from './helpers.mjs';
+import { MOVED_RATES, MOVED_RESOURCES, ROOT, scratchData, scratchDir } from './helpers.mjs';
 
 const cli = (...a) => spawnSync(process.execPath, [join(ROOT, 'bin/omx-contract.mjs'), ...a], { encoding: 'utf8' });
 
@@ -18,14 +18,23 @@ test('render --target md writes one page per domain and one for the package\'s c
   const out = scratchDir('omx-md-');
   const r = cli('render', '--target', 'md', '--out', out);
   assert.equal(r.status, 0, r.stderr);
-  assert.ok(existsSync(join(out, 'param.md')) && existsSync(join(out, 'omx-contract.md')));
+  assert.ok(existsSync(join(out, 'param.md')));
+  // omx-contract's data/ declares no classic item since W12: its package has no page of its own
+  assert.ok(!existsSync(join(out, 'omx-contract.md')), 'no page for a package of domains only');
   const param = readFileSync(join(out, 'param.md'), 'utf8');
   assert.match(param, /^# param$/m);
   assert.match(param, /^## PARAM_MEANINGS\n\nwords, since 0\.1\.0\. What a descriptor control does/m);
   assert.match(param, /^\| `bandwidth` \| bandwidth \|  \|  \| An EQ band's or a filter's width, in \{PARAM_UNITS\.oct\}; q is its quality factor\. \|$/m);
   assert.match(param, /^\| `dB` \| db \| param \| dB \| Decibels, a gain or a level relative to unity\. \|$/m, 'a unit word shows its symbol');
   assert.match(param, /^Ids: `linear`, `log`, `stepped`\. Default: `linear`\.$/m, 'a set lists its ids and default');
-  const own = readFileSync(join(out, 'omx-contract.md'), 'utf8');
+  // the classic items' page, from data/ holding the two files it held at 0.29.4 (the moved files, a fixture)
+  const tree = scratchDir('omx-md-data-');
+  cpSync(join(ROOT, 'schema'), join(tree, 'schema'), { recursive: true });
+  for (const f of [MOVED_RATES, MOVED_RESOURCES]) cpSync(f, join(tree, 'data', basename(f)));
+  for (const d of TREE_DOMAINS) cpSync(join(ROOT, 'contract.d', d), join(tree, 'contract.d', d), { recursive: true });
+  const classic = scratchDir('omx-md-');
+  assert.equal(cli('render', '--target', 'md', '--out', classic, '--data', join(tree, 'data')).status, 0);
+  const own = readFileSync(join(classic, 'omx-contract.md'), 'utf8');
   assert.match(own, /^## RESOURCE_HINTS$/m);
   assert.match(own, /^Values: .*\(Hz\)\.$/m, 'a list shows its values and unit');
   assert.equal(cli('render', '--target', 'md', '--out', out, '--check').status, 0, 'a fresh render passes --check');

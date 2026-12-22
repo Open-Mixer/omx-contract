@@ -11,9 +11,10 @@ import test from 'node:test';
 import Ajv2020 from 'ajv/dist/2020.js';
 import { CONTRACT_FORMAT, SCHEMA_MAJOR, installedSchemaUrl } from '../lib/contract-dir.mjs';
 import { domainDataFiles, readDomain } from '../lib/domain.mjs';
-import { ROOT } from './helpers.mjs';
+import { MOVED_RESOURCES, ROOT } from './helpers.mjs';
 
-const DATA = JSON.parse(readFileSync(join(ROOT, 'data/resource-profile.json'), 'utf8'));
+// data/resource-profile.json as 0.29.4 held it: plugin-hostd-protocol's resource domain since W12, a fixture here
+const DATA = JSON.parse(readFileSync(MOVED_RESOURCES, 'utf8'));
 const ITEMS = ['RESOURCE_KINDS', 'RESOURCE_UNITS', 'RESOURCE_BASES', 'RESOURCE_HINTS'];
 const read = (doc) => readDomain('resource', doc, installedSchemaUrl(SCHEMA_MAJOR), SCHEMA_MAJOR);
 

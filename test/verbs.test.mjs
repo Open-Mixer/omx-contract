@@ -20,7 +20,7 @@ import { fileProblems, validateData } from '../lib/validate.mjs';
 import { renderC } from '../render/c.mjs';
 import { renderJson } from '../render/json.mjs';
 import { renderTs } from '../render/ts.mjs';
-import { DATA, installTreeDomains, installVerbHosts, resolvedOf, ROOT, texts, VERB_HOSTS_FIXTURE } from './helpers.mjs';
+import { DATA, installTreeDomains, installVerbHosts, resolvedOf, ROOT, texts, VERB_HOSTS_FIXTURE, installOmxContract } from './helpers.mjs';
 
 const SCRATCH = mkdtempSync(join(tmpdir(), 'omx-contract-verbs-'));
 after(() => rmSync(SCRATCH, { recursive: true, force: true }));
@@ -42,7 +42,7 @@ const install = (pkg, from, root, version = '1.0.0') => execFileSync('sh', [join
 /** A contract directory holding omx-contract's data/ and the fixture package, each as its install writes it. */
 function installed() {
   const root = join(SCRATCH, `cd-${n++}`);
-  execFileSync('sh', [join(ROOT, 'tools/install-contract-dir.sh'), '-x', 'scale-vectors.json', 'omx-contract', packageVersion(ROOT), DATA, root, 'data'], { stdio: 'ignore' });
+  installOmxContract(root);
   installTreeDomains(root);
   installVerbHosts(root);
   install(PKG, FIXTURE, root);
@@ -79,7 +79,7 @@ function refusalOf(root) {
 /** The contract directory of omx-contract and the fixture with `edit` applied; `extra` installs more packages. */
 function brokenDir(edit, extra = () => {}) {
   const root = join(SCRATCH, `cd-${n++}`);
-  execFileSync('sh', [join(ROOT, 'tools/install-contract-dir.sh'), '-x', 'scale-vectors.json', 'omx-contract', packageVersion(ROOT), DATA, root, 'data'], { stdio: 'ignore' });
+  installOmxContract(root);
   installTreeDomains(root);
   installVerbHosts(root);
   install(PKG, fixtureWith(edit), root);
@@ -188,9 +188,9 @@ test('an unknown host word is refused: contract.verb.host-unknown', () => {
 
 test('an unknown code is refused by code: contract.verb.code-unknown for a name or an item that is no code, contract.ref.* for an item no file declares or requires', () => {
   assert.equal(refusalOf(brokenDir((f) => { f['host-verbs.json'].HOST_VERBS.verbs.chain.codes[0].ref = 'PLUGIN_HOSTD_REPLY_CODES.chainGone'; })), CONTRACT_CODES.verbCodeUnknown);
-  const words = brokenDir((f) => { f['host-verbs.json'].HOST_VERBS.verbs.chain.codes[0].ref = 'RESOURCE_BASES.declared'; });
+  const words = brokenDir((f) => { f['host-verbs.json'].HOST_VERBS.verbs.chain.codes[0].ref = 'LAW_KINDS.noGainAdded'; });
   assert.equal(refusalOf(words), CONTRACT_CODES.verbCodeUnknown);
-  assert.throws(() => loadContractDir({ dir: words }), /code RESOURCE_BASES\.declared: RESOURCE_BASES is a words item, no codes item/);
+  assert.throws(() => loadContractDir({ dir: words }), /code LAW_KINDS\.noGainAdded: LAW_KINDS is a words item, no codes item/);
   assert.equal(refusalOf(brokenDir((f) => { f['host-verbs.json'].HOST_VERBS.verbs.chain.codes[0].ref = 'NO_SUCH_CODES.chainDuplicate'; })), CONTRACT_CODES.refUnresolved);
   // the codes of another package, named without requiring it
   const root = brokenDir((f) => { delete f['errors.json'].PLUGIN_HOSTD_REPLY_CODES; }, (r) => {

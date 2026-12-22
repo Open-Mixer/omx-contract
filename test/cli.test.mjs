@@ -2,11 +2,11 @@
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { DATA, ROOT, scratchData } from './helpers.mjs';
+import { DATA, MOVED_RATES, ROOT, scratchData } from './helpers.mjs';
 
 const cli = (...a) => spawnSync(process.execPath, [join(ROOT, 'bin/omx-contract.mjs'), ...a], { encoding: 'utf8' });
 
@@ -41,7 +41,7 @@ test('fmt --check refuses a file out of the one formatting, fmt fixes it', () =>
   writeFileSync(p, JSON.stringify(JSON.parse(readFileSync(p, 'utf8'))));
   assert.equal(cli('fmt', '--check', '--data', dir).status, 1);
   assert.equal(cli('fmt', '--data', dir).status, 0);
-  assert.equal(readFileSync(p, 'utf8'), readFileSync(join(DATA, 'rates.json'), 'utf8'));
+  assert.equal(readFileSync(p, 'utf8'), readFileSync(MOVED_RATES, 'utf8'));
 });
 
 test('validate names file, item and rule', () => {
@@ -75,7 +75,9 @@ test('no render output carries an em dash, the committed renders and every targe
     for (const target of ['c', 'ts', 'json', 'lv2']) {
       const out = join(dir, target);
       assert.equal(cli('render', '--target', target, '--out', out).status, 0, target);
-      scan(out);
+      // omx-contract's own read renders no lv2 file since its hints moved to plugin-hostd-protocol (W12)
+      if (existsSync(out)) scan(out);
+      else assert.equal(target, 'lv2', `${target} wrote nothing`);
     }
     for (const d of ['include', 'share/omx-contract', 'test/golden']) scan(join(ROOT, d));
     assert.deepEqual(found, []);

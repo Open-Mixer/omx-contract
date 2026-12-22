@@ -42,6 +42,9 @@
     "freqHz",
     "on"
   ],
+  "CONSOLE_INSTRUMENT_LEVEL": [
+    "peakCeilingDbfs"
+  ],
   "CONSOLE_LAYOUT": [
     "bayBanksMax",
     "bayBanksMinDefault",
@@ -413,66 +416,9 @@
     "descriptor",
     "param"
   ],
-  "RESOURCE_BASES": [
-    "declared",
-    "measured",
-    "probe"
-  ],
-  "RESOURCE_HINTS": [
-    "activateTime",
-    "footprintAtRest",
-    "footprintPerVoice",
-    "opensSockets",
-    "sharedLoad",
-    "streamsFromDisk",
-    "threadsSpawned"
-  ],
-  "RESOURCE_KINDS": [
-    "blockLength",
-    "cpu",
-    "diskIo",
-    "latency",
-    "memory",
-    "network",
-    "openFiles",
-    "scratchMemory",
-    "startup",
-    "state",
-    "tail",
-    "threads",
-    "voices",
-    "worker"
-  ],
-  "RESOURCE_UNITS": [
-    "bytes",
-    "flag",
-    "frames",
-    "ms",
-    "nsPerSample",
-    "plainCount",
-    "ratio",
-    "s",
-    "us"
-  ],
   "RME_TOTALMIX": [
     "max",
     "unity"
-  ],
-  "STANDARD_QUANTA": [
-    "1024",
-    "128",
-    "256",
-    "32",
-    "512",
-    "64"
-  ],
-  "STANDARD_SAMPLE_RATES": [
-    "176400",
-    "192000",
-    "44100",
-    "48000",
-    "88200",
-    "96000"
   ],
   "TEMPO_CLOCK": [
     "bpmDefault",

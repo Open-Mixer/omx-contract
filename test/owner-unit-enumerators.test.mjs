@@ -12,7 +12,7 @@ import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { main } from '../bin/omx-contract.mjs';
 import { packageVersion } from '../lib/data.mjs';
-import { DATA, installTreeDomains, ROOT } from './helpers.mjs';
+import { DATA, installTreeDomains, ROOT, installOmxContract } from './helpers.mjs';
 
 const SCRATCH = mkdtempSync(join(tmpdir(), 'omx-contract-owner-units-'));
 after(() => rmSync(SCRATCH, { recursive: true, force: true }));
@@ -29,7 +29,7 @@ const quiet = (fn) => {
 function contractDir() {
   const root = join(SCRATCH, 'dir');
   const sh = (...a) => execFileSync('sh', [join(ROOT, 'tools/install-contract-dir.sh'), ...a], { stdio: 'ignore' });
-  sh('-x', 'scale-vectors.json', 'omx-contract', packageVersion(ROOT), DATA, root, 'data');
+  installOmxContract(root);
   installTreeDomains(root);
   sh('acme', '0.1.0', OWNER, root, 'data');
   return root;

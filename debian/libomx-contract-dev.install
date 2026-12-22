@@ -2,7 +2,6 @@
 usr/include/omx-contract/check.h
 usr/include/omx-contract/numbers.h
 usr/include/omx-contract/json_write.h
-usr/include/omx-contract/resource_hints.h
 usr/include/omx-contract/travel_shape.h
 usr/include/omx-contract/vocabulary.h
 usr/share/omx-contract/install-contract-dir.sh

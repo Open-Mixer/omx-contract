@@ -15,7 +15,7 @@ import { after, test } from 'node:test';
 import { CONTRACT_CODES } from '../lib/codes.mjs';
 import { CONTRACT_FORMAT, SCHEMA_MAJOR, installedSchemaUrl, sha256 } from '../lib/contract-dir.mjs';
 import { packageVersion } from '../lib/data.mjs';
-import { DATA, installTreeDomains, ROOT } from './helpers.mjs';
+import { DATA, installTreeDomains, ROOT, installOmxContract } from './helpers.mjs';
 
 const CLI = join(ROOT, 'bin', 'omx-contract.mjs');
 const SCRATCH = mkdtempSync(join(tmpdir(), 'omx-owner-requires-'));
@@ -31,7 +31,7 @@ const write = (root, rel, doc) => {
 /** A contract directory holding omx-contract's data and `omx-clap` 0.30.5 with HOST_REPLY_CODES, as an install writes them. */
 function contractDir({ clapCore = true } = {}) {
   const root = fresh('contract');
-  execFileSync('sh', [join(ROOT, 'tools/install-contract-dir.sh'), '-x', 'scale-vectors.json', 'omx-contract', packageVersion(ROOT), DATA, root, 'data'], { stdio: 'ignore' });
+  installOmxContract(root);
   installTreeDomains(root);
   if (!clapCore) return root;
   const pdir = join(root, 'omx-clap');

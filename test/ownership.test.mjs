@@ -12,8 +12,8 @@ import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:f
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
-import { ROOT } from './helpers.mjs';
-import { domainDocuments, foreignWordProblems } from '../tools/check-ownership.mjs';
+import { MOVED_RESOURCES, ROOT } from './helpers.mjs';
+import { MOVED_OUT, domainDocuments, foreignWordProblems, ownershipProblems } from '../tools/check-ownership.mjs';
 
 const TOOL = join(ROOT, 'tools', 'check-ownership.mjs');
 let dir;
@@ -44,26 +44,36 @@ test('the committed tree is clean', () => {
   assert.equal(r.status, 0, r.out);
 });
 
+// data/ declares no item since W12: a new item is planted in a file of its own, a words item as
+// data/resource-profile.json held one at 0.29.4 (the moved file, a fixture)
+const plant = (items) => write('data/fake.json', `${JSON.stringify({ $schema: '../schema/omx-contract.schema.json', ...items }, null, 2)}\n`);
+const KINDS = () => JSON.parse(readFileSync(MOVED_RESOURCES, 'utf8')).RESOURCE_KINDS;
+// a word of a domain item: a oneOf entry, keyed in ownership/words.json by its title
+const addWord = (domain, item, title) => editJson(`contract.d/${domain}/${domain}.json`, (d) => {
+  const one = d.components.schemas[item].oneOf;
+  one.push({ ...one[0], const: title.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`), title, 'x-code': Math.max(...one.map((w) => w['x-code'])) + 1 });
+});
+
 test('a new item in neither list is red, named with its repository-relative file', () => {
   reset();
-  editJson('data/resource-profile.json', (d) => { d.RESOURCE_FAKE_WORDS = d.RESOURCE_KINDS; });
+  plant({ FAKE_WORDS: KINDS() });
   const r = run();
   assert.equal(r.status, 1);
-  assert.match(r.out, /RESOURCE_FAKE_WORDS \(data\/resource-profile\.json\) is in neither/);
+  assert.match(r.out, /FAKE_WORDS \(data\/fake\.json\) is in neither/);
   assert.ok(!r.out.includes(dir), 'a message names a path relative to the repository');
 });
 
 test('a new word inside an existing item is red, named with the item and the word', () => {
   reset();
-  editJson('data/resource-profile.json', (d) => { d.RESOURCE_KINDS.words.utility_x = { ...Object.values(d.RESOURCE_KINDS.words)[0] }; });
+  addWord('law', 'LAW_KINDS', 'utilityX');
   let r = run();
   assert.equal(r.status, 1);
-  assert.match(r.out, /RESOURCE_KINDS.*utility_x/);
+  assert.match(r.out, /LAW_KINDS.*utilityX/);
   reset();
-  editJson('data/resource-profile.json', (d) => { d.RESOURCE_UNITS.words.time_response_x = { ...Object.values(d.RESOURCE_UNITS.words)[0] }; });
+  addWord('meter', 'METER_KINDS', 'timeResponseX');
   r = run();
   assert.equal(r.status, 1);
-  assert.match(r.out, /RESOURCE_UNITS.*time_response_x/);
+  assert.match(r.out, /METER_KINDS.*timeResponseX/);
 });
 
 test('a new word in a schema enum is red, named by file and pointer', () => {
@@ -92,40 +102,16 @@ test('the override family enum has left (Z1, #161), the side-file fields and ren
 
 test('a name added to moving-out is red, against the base', () => {
   reset();
-  editJson('data/resource-profile.json', (d) => { d.NEW_THING = d.RESOURCE_KINDS; });
+  plant({ NEW_THING: KINDS() });
   editList('ownership/moving-out.txt', (l) => [...l, 'NEW_THING']);
   const r = run();
   assert.equal(r.status, 1);
   assert.match(r.out, /NEW_THING is added to ownership\/moving-out\.txt/);
 });
 
-test('a moving-out item moved back to owned is red', () => {
-  reset();
-  editList('ownership/moving-out.txt', (l) => l.filter((n) => n !== 'RESOURCE_UNITS'));
-  editList('ownership/owned.txt', (l) => [...l, 'RESOURCE_UNITS']);
-  const r = run();
-  assert.equal(r.status, 1);
-  assert.match(r.out, /RESOURCE_UNITS stood on ownership\/moving-out\.txt at the base/);
-});
-
-test('a word added to a moving-out item in words.json is red, even with the data matching', () => {
-  reset();
-  editJson('data/resource-profile.json', (d) => { d.RESOURCE_KINDS.words.utility_x = { ...Object.values(d.RESOURCE_KINDS.words)[0] }; });
-  const u = spawnSync(process.execPath, [TOOL, '--root', dir, '--base', 'HEAD', '--update'], { encoding: 'utf8' });
-  assert.equal(u.status, 0, u.stderr);
-  const r = run();
-  assert.equal(r.status, 1);
-  assert.match(r.out, /RESOURCE_KINDS.*utility_x.*added.*moving out/);
-});
-
-test('a moved item and its words leave together: removing both is green', () => {
-  reset();
-  editJson('data/resource-profile.json', (d) => { delete d.RESOURCE_UNITS; });
-  editList('ownership/moving-out.txt', (l) => l.filter((n) => n !== 'RESOURCE_UNITS'));
-  editJson('ownership/words.json', (d) => { delete d.RESOURCE_UNITS; });
-  const r = run();
-  assert.equal(r.status, 0, r.out);
-});
+// The moving-out list is empty since W12 and refused when it is not (the W12 tests below): no item stands on it to
+// move back to owned, to grow a word or to leave with its words. An item that has moved is MOVED_OUT's, refused by its
+// owner's name wherever it comes back.
 
 // ownership/grow-exceptions.txt: a moving-out item grows only by the words a ruling names (GROW_RULED). The one ruled
 // growth, OMX_PARAM_CONTRACT_UNITS (coordinator 2026-11-21), went with the item when it moved to omx-clap (V23d), so
@@ -133,12 +119,12 @@ test('a moved item and its words leave together: removing both is green', () => 
 const EXC = 'ownership/grow-exceptions.txt';
 const MOVED = 'OMX_PARAM_CONTRACT_UNITS | dbPerOct dbPerS dbtp lu | coordinator 2026-11-21: V23d not in this pass; vendor codes 260-263 so the clap layer compiles';
 
-test('grow exception: an entry for a moving-out item with no ruled growth is refused by name', () => {
+test('grow exception: an entry is refused by name, no item standing on the moving-out list', () => {
   reset();
-  write(EXC, 'RESOURCE_KINDS | utility_x | coordinator 2026-11-21: planted\n');
+  write(EXC, 'LAW_KINDS | utility_x | coordinator 2026-11-21: planted\n');
   const r = run();
   assert.equal(r.status, 1);
-  assert.match(r.out, /grow-exceptions\.txt: RESOURCE_KINDS has no ruled growth/);
+  assert.match(r.out, /grow-exceptions\.txt: LAW_KINDS is not on ownership\/moving-out\.txt/);
 });
 
 test('grow exception: an entry with no ruling text is refused', () => {
@@ -205,6 +191,61 @@ test('make ownership refuses when the base cannot be fetched', () => {
   assert.match(r.stderr, /ownership: fetching the base from \/nonexistent-remote main failed/);
 });
 
+// W12 (owner ruling 2026-12-21): the last six items of omx-contract#81 moved to their
+// owners, so ownership/moving-out.txt is empty and stays empty, and a moved item never comes back: declared again here,
+// listed as owned or listed as moving out, it is refused by name with the owner that holds it now (MOVED_OUT).
+const W12 = { STANDARD_SAMPLE_RATES: 'omx-dsp', STANDARD_QUANTA: 'omx-dsp', RESOURCE_KINDS: 'plugin-hostd-protocol', RESOURCE_UNITS: 'plugin-hostd-protocol', RESOURCE_BASES: 'plugin-hostd-protocol', RESOURCE_HINTS: 'plugin-hostd-protocol' };
+const RE_LIST = (rel) => readFileSync(join(ROOT, rel), 'utf8').split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#'));
+const PARAM_SCALES_DOC = () => JSON.parse(read('contract.d/param/param.json')).components.schemas.PARAM_SCALES;
+// the scratch repository's first commit: a test above commits bases of its own, so HEAD is not the tree these start from
+const first = () => execFileSync('git', ['-C', dir, 'rev-list', '--max-parents=0', 'HEAD'], { encoding: 'utf8' }).trim();
+const resetFirst = () => { git('checkout', '-q', first(), '--', '.'); git('clean', '-qfd'); };
+const runFirst = () => run('--base', first());
+
+test('W12: the committed moving-out list is empty, and no moved item is declared or listed here', () => {
+  assert.deepEqual(RE_LIST('ownership/moving-out.txt'), []);
+  for (const n of Object.keys(W12)) assert.ok(!RE_LIST('ownership/owned.txt').includes(n), n);
+});
+
+test('W12: a moved item declared here again is refused, naming the owner that holds it', () => {
+  resetFirst();
+  write('data/rates.json', `${JSON.stringify({ $schema: '../schema/omx-contract.schema.json', STANDARD_QUANTA: { kind: 'list', doc: 'Back.', unit: 'none', values: [32, 64] } }, null, 2)}\n`);
+  const r = runFirst();
+  assert.equal(r.status, 1, r.out);
+  assert.match(r.out, /STANDARD_QUANTA \(data\/rates\.json\) moved to omx-dsp/);
+});
+
+test('W12: a moved item listed as owned, or as moving out, is refused by name with its owner', () => {
+  for (const rel of ['ownership/owned.txt', 'ownership/moving-out.txt']) {
+    resetFirst();
+    editList(rel, (l) => [...l, 'RESOURCE_HINTS']);
+    const r = runFirst();
+    assert.equal(r.status, 1, `${rel}: ${r.out}`);
+    assert.match(r.out, new RegExp(`${rel.replace(/[./]/g, '\\$&')}: RESOURCE_HINTS moved to plugin-hostd-protocol`), rel);
+  }
+});
+
+test('W12: any name on moving-out.txt is refused: every move of #81 is done and the list stays empty', () => {
+  resetFirst();
+  const s = PARAM_SCALES_DOC();
+  assert.ok(s, 'PARAM_SCALES is in the param domain');
+  editList('ownership/owned.txt', (l) => l.filter((n) => n !== 'PARAM_SCALES'));
+  editList('ownership/moving-out.txt', (l) => [...l, 'PARAM_SCALES']);
+  const r = runFirst();
+  assert.equal(r.status, 1, r.out);
+  assert.match(r.out, /ownership\/moving-out\.txt: PARAM_SCALES: the list stays empty/);
+});
+
+test('W12: ownershipProblems names a MOVED_OUT item declared or listed, with its owner, and any moving-out name', () => {
+  const decl = new Map([['STANDARD_SAMPLE_RATES', { file: 'data/x.json', words: [] }]]);
+  const p = ownershipProblems(decl, { owned: new Set(['RESOURCE_UNITS']), moving: new Set(['PARAM_SCALES']), words: {} }, null);
+  assert.ok(p.some((m) => m === 'STANDARD_SAMPLE_RATES (data/x.json) moved to omx-dsp: it is declared there, never here again'), p.join('\n'));
+  assert.ok(p.some((m) => m === 'ownership/owned.txt: RESOURCE_UNITS moved to plugin-hostd-protocol: an item moves out, never back'), p.join('\n'));
+  assert.ok(p.some((m) => m.startsWith('ownership/moving-out.txt: PARAM_SCALES: the list stays empty')), p.join('\n'));
+  assert.equal(MOVED_OUT.size, 6);
+  assert.throws(() => ownershipProblems([], { owned: new Set(), moving: new Set(), words: {} }, null), /decl is a Map/);
+});
+
 // One owner per word item (W5): an item that declares another domain's words again is refused, by
 // item and file; a word taken from a word, and an item built from its own domain's items, stay allowed.
 const PIN = 'https://openmixer.org/contract/pin#/components/schemas/PIN_VERDICTS';
@@ -214,8 +255,6 @@ const restating = (description = 'The verdicts, ours.') => ({
   oneOf: [['in-process', 'inProcess'], ['isolated', 'isolated'], ['refused', 'refused']].map(([w, t], i) => ({ const: w, title: t, 'x-code': i, 'x-from': [{ $ref: PIN, 'x-term': t }] })),
 });
 const ownWords = (description) => ({ description, 'x-since': '0.1.0', oneOf: [{ const: 'a', title: 'a', 'x-code': 0 }, { const: 'b', title: 'b', 'x-code': 1 }] });
-/** The scratch repository's first commit: earlier cases commit on top of it, and a base without the lists is refused. */
-const first = () => execFileSync('git', ['-C', dir, 'rev-list', '--max-parents=0', 'HEAD'], { encoding: 'utf8' }).trim();
 /** Lists the items the case adds as owned, and their words, so the only finding left is the one the case is about. */
 const listed = (...names) => {
   editList('ownership/owned.txt', (l) => [...l.filter((x) => x !== ''), ...names, '']);

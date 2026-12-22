@@ -1,8 +1,2 @@
 # one name per line (an item, or <file>#<pointer> of a schema enum); see docs/contract-dir.md, the ownership gate
-# omx-contract#81: only ever removed, with the item and its words, by the PR that moves it
-STANDARD_SAMPLE_RATES
-STANDARD_QUANTA
-RESOURCE_KINDS
-RESOURCE_UNITS
-RESOURCE_BASES
-RESOURCE_HINTS
+# empty since W12 (owner ruling 2026-12-21): every move of omx-contract#81 is done; tools/check-ownership.mjs refuses any name here and MOVED_OUT names where each went

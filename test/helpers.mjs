@@ -40,6 +40,10 @@ export const TOOL_KERNELS = join(ROOT, 'test/fixtures/tool-kernels');
 export const HOSTING = join(TOOL_KERNELS, 'hosting.json');
 /** The LV2 terms as omx-contract's lv2 formats directory held them before plugin-db's `lv2` domain took them (V27a): a fixture. */
 export const LV2_TERMS = join(ROOT, 'test/fixtures/lv2-terms');
+/** data/rates.json as omx-contract 0.29.4 held it, before omx-dsp took its items (W12): a fixture. */
+export const MOVED_RATES = join(ROOT, 'test/fixtures/moved-words/rates.json');
+/** data/resource-profile.json as omx-contract 0.29.4 held it, before plugin-hostd-protocol's resource domain took it (W12): a fixture. */
+export const MOVED_RESOURCES = join(ROOT, 'test/fixtures/moved-words/resource-profile.json');
 /** The CLAP terms as data/formats/clap held them before omx-clap's `clap` domain took them (V27b): a fixture. */
 export const CLAP_TERMS = join(ROOT, 'test/fixtures/clap-terms');
 
@@ -62,6 +66,10 @@ export function scratchUnion() {
   // the measurement words are plugin-qualify's domain now (omx-contract#81); the tests that read a words item with
   // groups, text and args take this copy of them as their fixture
   cpSync(join(ROOT, 'test/fixtures/moved-words/measurement.json'), join(dir, 'data/measurement.json'));
+  // the rates are omx-dsp's and the resource profile plugin-hostd-protocol's now (W12); the tests of the
+  // list, set, words and hint machinery take these copies, as data/ held them at 0.29.4, as their fixture
+  cpSync(MOVED_RATES, join(dir, 'data/rates.json'));
+  cpSync(MOVED_RESOURCES, join(dir, 'data/resource-profile.json'));
   // the LV2 terms are plugin-db's `lv2` domain now (sorting pass V27a); the tests of the terms, formatMap and formats
   // machinery take this copy of them, as the lv2 formats directory held them, as their fixture
   cpSync(LV2_TERMS, join(dir, 'data', 'formats', 'lv2'), { recursive: true });
@@ -183,6 +191,15 @@ export const domainOwner = (dir) => JSON.parse(readFileSync(join(dir, `${dir.rep
  * POST: every TREE_DOMAINS domain of `tool` is installed under `root` as omx-contract's (install-contract-dir.sh --domain;
  * its non-zero exit throws).
  */
+/**
+ * Installs omx-contract into the contract directory `root` as its Makefile does (W12): data/ declares no item since its
+ * last two files moved to their owners, so omx-contract is a package of domains only, its manifest naming its
+ * TREE_DOMAINS (install-contract-dir.sh --owner). The domains themselves are installedTreeDomains' to install.
+ */
+export function installOmxContract(root, tool = ROOT) {
+  execFileSync('sh', [join(tool, 'tools/install-contract-dir.sh'), '--owner', 'omx-contract', packageVersion(tool), root, ...TREE_DOMAINS], { stdio: 'ignore' });
+}
+
 export function installTreeDomains(root, tool = ROOT) {
   for (const d of TREE_DOMAINS) execFileSync('sh', [join(tool, 'tools/install-contract-dir.sh'), '--domain', join(tool, 'contract.d', d), root, 'omx-contract'], { stdio: 'ignore' });
 }

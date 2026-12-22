@@ -4,7 +4,7 @@
   "x-omx-contract": "0.23",
   "info": {
     "title": "The console vocabulary: the console server's watch cadences, request limits and measurement constants",
-    "version": "0.2.0",
+    "version": "0.3.0",
     "x-owner": "omx-contract",
     "x-stability": "experimental"
   },
@@ -238,6 +238,19 @@
         },
         "x-docs": {
           "unityDb": "Unity gain in dB, on any curve: the wire's level for no change."
+        }
+      },
+      "CONSOLE_INSTRUMENT_LEVEL": {
+        "description": "The level fact the console stages a channel that carries an instrument preset against, when it proposes a trim from a recorded soundcheck.",
+        "x-since": "0.3.0",
+        "x-why": "The console would write this as a literal; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).",
+        "x-kind": "sheet",
+        "x-file": "console.json",
+        "x-value": {
+          "peakCeilingDbfs": -3
+        },
+        "x-docs": {
+          "peakCeilingDbfs": "The highest true peak in dBFS a proposed trim may stage such a channel's recording to. Not a limiter's ceiling, and not the lower ceiling a channel without an instrument is held to."
         }
       },
       "CONSOLE_LAYOUT": {

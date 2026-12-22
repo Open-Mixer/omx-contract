@@ -14,7 +14,7 @@ import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { CONTRACT_FORMAT, SCHEMA_MAJOR, installedSchemaUrl, sha256 } from '../lib/contract-dir.mjs';
 import { packageVersion } from '../lib/data.mjs';
-import { DATA, installTreeDomains, installVerbHosts, ROOT, domainOwner } from './helpers.mjs';
+import { DATA, installTreeDomains, installVerbHosts, ROOT, domainOwner, installOmxContract } from './helpers.mjs';
 
 const SCRATCH = mkdtempSync(join(tmpdir(), 'omx-domain-named-'));
 after(() => rmSync(SCRATCH, { recursive: true, force: true }));
@@ -33,7 +33,7 @@ const domain = (owner = 'owned', since = '1.0.0') => ({
 /** A contract directory holding omx-contract as `make install` writes it, and the domain `owned` given; its root. */
 function contractDir(doc) {
   const root = join(SCRATCH, `cd-${n++}`);
-  execFileSync('sh', [SH, '-x', 'scale-vectors.json', 'omx-contract', packageVersion(ROOT), DATA, root, 'data'], { stdio: 'ignore' });
+  installOmxContract(root);
   execFileSync('sh', [SH, '--domain', join(ROOT, 'contract.d/contract'), root, domainOwner(join(ROOT, 'contract.d/contract'))], { stdio: 'ignore' });
   installTreeDomains(root);
   installVerbHosts(root);

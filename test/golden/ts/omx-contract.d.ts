@@ -160,6 +160,16 @@ export declare const CONSOLE_LEVEL: {
 };
 
 /**
+ * The level fact the console stages a channel that carries an instrument preset against, when it proposes a trim from a recorded soundcheck.
+ *
+ * Why: The console would write this as a literal; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).
+ * @see contract.d/console/console.json
+ */
+export declare const CONSOLE_INSTRUMENT_LEVEL: {
+  readonly peakCeilingDbfs: -3;
+};
+
+/**
  * The console web UI's layout limits and steps: the fader bay's banks, the floating windows, the dock's splits, the strip head's chips, the default step of a pane splitter, an encoder row and a nudge field, and the EQ band an encoder bank selects first. Counts, fractions and steps.
  *
  * Why: The console's web UI wrote these as literals; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).
@@ -351,298 +361,6 @@ export declare const CONSOLE_AUTOMIX_GROUP_MODES: {
     readonly doc: "Gating, for a section (horns, choir, strings): a member that plays stays at unity, a member that rests falls to the group's floor with the group's attack, release and hold; no gain is shared between members.";
     readonly text: {
       readonly en: "A playing microphone stays open, a resting one is turned down.";
-    };
-  };
-};
-
-/**
- * The standard sample rates (Hz) the desk recognises, the pro-audio superset. One source of truth for the clock controller's `clock.allowed-rates` seed, the force row's validation ceiling and the device-rate probe fallback. What the operator is OFFERED is always the DEVICE's own `supportedRates`; this is the ceiling a write is refused by, never a menu.
- * @see data/rates.json
- */
-export declare const STANDARD_SAMPLE_RATES: readonly [44100, 48000, 88200, 96000, 176400, 192000];
-
-/**
- * The quanta (buffer sizes, in frames, a count with no unit of its own) the console offers: the set a measurement grid or a probe takes its quanta from, beside the rates STANDARD_SAMPLE_RATES lists. A consumer that measures at fewer quanta takes a subset of this list and states it; it never keeps a list of its own. What the operator is OFFERED is still the engine's own choice, this is the ceiling a request is refused by.
- * @see data/rates.json
- */
-export declare const STANDARD_QUANTA: readonly [32, 64, 128, 256, 512, 1024];
-
-/**
- * Every resource a host plans a plugin for: each measured per machine class, judged per host profile, and unknown, never a pass, when it has no figure.
- * @see data/resource-profile.json
- */
-export declare const RESOURCE_KINDS: {
-  readonly cpu: {
-    readonly word: "cpu";
-    readonly doc: "The cost per sample at a rate and quantum, its percentile and its tail (plugin-qualification#115).";
-    readonly text: {
-      readonly en: "The cost per sample at a rate and quantum, its percentile and its tail.";
-    };
-  };
-  readonly memory: {
-    readonly word: "memory";
-    readonly doc: "The footprint per instance and its growth over a soak (plugin-qualification#114).";
-    readonly text: {
-      readonly en: "The footprint per instance and its growth over a soak.";
-    };
-  };
-  readonly scratchMemory: {
-    readonly word: "scratch-memory";
-    readonly doc: "The memory a plugin asks of its host for its process call.";
-    readonly text: {
-      readonly en: "The memory a plugin asks of its host for its process call.";
-    };
-  };
-  readonly latency: {
-    readonly word: "latency";
-    readonly doc: "The frames a plugin delays its output by, per rate and quantum.";
-    readonly text: {
-      readonly en: "The frames a plugin delays its output by, per rate and quantum.";
-    };
-  };
-  readonly tail: {
-    readonly word: "tail";
-    readonly doc: "How long a plugin keeps sounding once its input goes silent.";
-    readonly text: {
-      readonly en: "How long a plugin keeps sounding once its input goes silent.";
-    };
-  };
-  readonly voices: {
-    readonly word: "voices";
-    readonly doc: "The notes an instrument plays at once.";
-    readonly text: {
-      readonly en: "The notes an instrument plays at once.";
-    };
-  };
-  readonly startup: {
-    readonly word: "startup";
-    readonly doc: "The wall time of instantiate, activate and the first block.";
-    readonly text: {
-      readonly en: "The wall time of instantiate, activate and the first block.";
-    };
-  };
-  readonly threads: {
-    readonly word: "threads";
-    readonly doc: "The threads a plugin starts and their scheduling class, or the host thread pool it asks for.";
-    readonly text: {
-      readonly en: "The threads a plugin starts and their scheduling class, or the host thread pool it asks for.";
-    };
-  };
-  readonly worker: {
-    readonly word: "worker";
-    readonly doc: "The work a plugin hands to a non-real-time thread of the host.";
-    readonly text: {
-      readonly en: "The work a plugin hands to a non-real-time thread of the host.";
-    };
-  };
-  readonly blockLength: {
-    readonly word: "block-length";
-    readonly doc: "The block lengths a plugin accepts.";
-    readonly text: {
-      readonly en: "The block lengths a plugin accepts.";
-    };
-  };
-  readonly openFiles: {
-    readonly word: "open-files";
-    readonly doc: "The file descriptors a plugin holds after activate, and their growth.";
-    readonly text: {
-      readonly en: "The file descriptors a plugin holds after activate, and their growth.";
-    };
-  };
-  readonly diskIo: {
-    readonly word: "disk-io";
-    readonly doc: "The bytes a plugin reads at load and while it processes.";
-    readonly text: {
-      readonly en: "The bytes a plugin reads at load and while it processes.";
-    };
-  };
-  readonly network: {
-    readonly word: "network";
-    readonly doc: "Any socket a plugin opens.";
-    readonly text: {
-      readonly en: "Any socket a plugin opens.";
-    };
-  };
-  readonly state: {
-    readonly word: "state";
-    readonly doc: "The size of a plugin's saved state, its save and restore time, and its round trip.";
-    readonly text: {
-      readonly en: "The size of a plugin's saved state, its save and restore time, and its round trip.";
-    };
-  };
-};
-
-/**
- * The units a resource figure is given in; an LV2 unit's name where LV2 has one.
- * @see data/resource-profile.json
- */
-export declare const RESOURCE_UNITS: {
-  readonly nsPerSample: {
-    readonly word: "nsPerSample";
-    readonly doc: "Nanoseconds per sample.";
-    readonly text: {
-      readonly en: "Nanoseconds per sample.";
-    };
-  };
-  readonly frames: {
-    readonly word: "frames";
-    readonly doc: "A count of audio frames.";
-    readonly text: {
-      readonly en: "A count of audio frames.";
-    };
-  };
-  readonly ms: {
-    readonly word: "ms";
-    readonly doc: "Milliseconds.";
-    readonly text: {
-      readonly en: "Milliseconds.";
-    };
-  };
-  readonly us: {
-    readonly word: "us";
-    readonly doc: "Microseconds.";
-    readonly text: {
-      readonly en: "Microseconds.";
-    };
-  };
-  readonly s: {
-    readonly word: "s";
-    readonly doc: "Seconds.";
-    readonly text: {
-      readonly en: "Seconds.";
-    };
-  };
-  readonly bytes: {
-    readonly word: "bytes";
-    readonly doc: "Bytes.";
-    readonly text: {
-      readonly en: "Bytes.";
-    };
-  };
-  readonly plainCount: {
-    readonly word: "count";
-    readonly doc: "A plain count, with no unit.";
-    readonly text: {
-      readonly en: "A plain count, with no unit.";
-    };
-  };
-  readonly ratio: {
-    readonly word: "ratio";
-    readonly doc: "A ratio, with no unit.";
-    readonly text: {
-      readonly en: "A ratio, with no unit.";
-    };
-  };
-  readonly flag: {
-    readonly word: "flag";
-    readonly doc: "A yes or a no: one when the plugin does the thing, zero when it does not.";
-    readonly text: {
-      readonly en: "A yes or a no: one when the plugin does the thing, zero when it does not.";
-    };
-  };
-};
-
-/**
- * How a resource figure was known: what the plugin declares, what a run measured, or a count the caller gave the probe.
- * @see data/resource-profile.json
- */
-export declare const RESOURCE_BASES: {
-  readonly declared: {
-    readonly word: "declared";
-    readonly doc: "What the plugin declares about itself.";
-    readonly text: {
-      readonly en: "What the plugin declares about itself.";
-    };
-  };
-  readonly measured: {
-    readonly word: "measured";
-    readonly doc: "What a run measured.";
-    readonly text: {
-      readonly en: "What a run measured.";
-    };
-  };
-  readonly probe: {
-    readonly word: "probe";
-    readonly doc: "A count the caller gave the probe.";
-    readonly text: {
-      readonly en: "A count the caller gave the probe.";
-    };
-  };
-};
-
-/**
- * What a plugin declares about its own footprint, in openmixer's own hints: each a claim plugin-qualify measures and checks, carried by the extension below, as the CLAP draft and as LV2 properties. A hint a plugin does not state is unknown, never zero.
- * @see data/resource-profile.json
- */
-export declare const RESOURCE_HINTS: {
-  readonly footprintAtRest: {
-    readonly word: "footprint-at-rest";
-    readonly group: "memory";
-    readonly figureUnit: "bytes";
-    readonly basis: "declared";
-    readonly doc: "The memory one instance holds at rest, once activated and idle, with no note playing.";
-    readonly text: {
-      readonly en: "The memory one instance holds at rest, once activated and idle, with no note playing.";
-    };
-  };
-  readonly footprintPerVoice: {
-    readonly word: "footprint-per-voice";
-    readonly group: "memory";
-    readonly figureUnit: "bytes";
-    readonly basis: "declared";
-    readonly doc: "The memory each voice adds while it plays, for an instrument.";
-    readonly text: {
-      readonly en: "The memory each voice adds while it plays, for an instrument.";
-    };
-  };
-  readonly sharedLoad: {
-    readonly word: "shared-load";
-    readonly group: "memory";
-    readonly figureUnit: "bytes";
-    readonly basis: "declared";
-    readonly doc: "The one-time load every instance of the plugin shares, counted once however many are instantiated.";
-    readonly text: {
-      readonly en: "The one-time load every instance of the plugin shares, counted once however many are instantiated.";
-    };
-  };
-  readonly threadsSpawned: {
-    readonly word: "threads-spawned";
-    readonly group: "threads";
-    readonly figureUnit: "count";
-    readonly basis: "declared";
-    readonly doc: "The threads the plugin starts itself, apart from any it asks the host pool for.";
-    readonly text: {
-      readonly en: "The threads the plugin starts itself, apart from any it asks the host pool for.";
-    };
-  };
-  readonly streamsFromDisk: {
-    readonly word: "streams-from-disk";
-    readonly group: "disk-io";
-    readonly figureUnit: "flag";
-    readonly basis: "declared";
-    readonly doc: "Whether the plugin reads from disk while it processes.";
-    readonly text: {
-      readonly en: "Whether the plugin reads from disk while it processes.";
-    };
-  };
-  readonly opensSockets: {
-    readonly word: "opens-sockets";
-    readonly group: "network";
-    readonly figureUnit: "flag";
-    readonly basis: "declared";
-    readonly doc: "Whether the plugin opens any socket.";
-    readonly text: {
-      readonly en: "Whether the plugin opens any socket.";
-    };
-  };
-  readonly activateTime: {
-    readonly word: "activate-time";
-    readonly group: "startup";
-    readonly figureUnit: "ms";
-    readonly basis: "declared";
-    readonly doc: "The wall time of activate and the first block the plugin expects.";
-    readonly text: {
-      readonly en: "The wall time of activate and the first block the plugin expects.";
     };
   };
 };
@@ -2148,7 +1866,7 @@ export declare const PARAM_MEANINGS: {
 export declare const PARAM_FILTER_RESPONSES: {
   readonly peaking: {
     readonly word: "peaking";
-    readonly doc: "A peaking response, a bell: a boost or a cut around a centre frequency.";
+    readonly doc: "A peaking response: a boost or a cut around a centre frequency.";
     readonly text: {
       readonly en: "A peaking filter.";
     };
@@ -2276,30 +1994,6 @@ export declare const CONSOLE_EQ_FILTER_GESTURE_FIELDS_WORDS: readonly ["freqHz",
  * @see contract.d/console/console.json
  */
 export declare const CONSOLE_AUTOMIX_GROUP_MODES_WORDS: readonly ["share", "gate"];
-
-/**
- * The words of RESOURCE_KINDS, in their declared order.
- * @see data/resource-profile.json
- */
-export declare const RESOURCE_KINDS_WORDS: readonly ["cpu", "memory", "scratch-memory", "latency", "tail", "voices", "startup", "threads", "worker", "block-length", "open-files", "disk-io", "network", "state"];
-
-/**
- * The words of RESOURCE_UNITS, in their declared order.
- * @see data/resource-profile.json
- */
-export declare const RESOURCE_UNITS_WORDS: readonly ["nsPerSample", "frames", "ms", "us", "s", "bytes", "count", "ratio", "flag"];
-
-/**
- * The words of RESOURCE_BASES, in their declared order.
- * @see data/resource-profile.json
- */
-export declare const RESOURCE_BASES_WORDS: readonly ["declared", "measured", "probe"];
-
-/**
- * The words of RESOURCE_HINTS, in their declared order.
- * @see data/resource-profile.json
- */
-export declare const RESOURCE_HINTS_WORDS: readonly ["footprint-at-rest", "footprint-per-voice", "shared-load", "threads-spawned", "streams-from-disk", "opens-sockets", "activate-time"];
 
 /**
  * The words of LAW_KINDS, in their declared order.

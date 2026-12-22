@@ -1,6 +1,6 @@
 {
   "name": "@openmixer/omx-contract",
-  "version": "0.30.1",
+  "version": "0.31.1",
   "items": {
     "CONSOLE_WATCH": {
       "rel": "console/console.json",
@@ -232,6 +232,19 @@
         "unityDb": 0
       }
     },
+    "CONSOLE_INSTRUMENT_LEVEL": {
+      "rel": "console/console.json",
+      "kind": "sheet",
+      "doc": "The level fact the console stages a channel that carries an instrument preset against, when it proposes a trim from a recorded soundcheck.",
+      "why": "The console would write this as a literal; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).",
+      "since": "0.3.0",
+      "docs": {
+        "peakCeilingDbfs": "The highest true peak in dBFS a proposed trim may stage such a channel's recording to. Not a limiter's ceiling, and not the lower ceiling a channel without an instrument is held to."
+      },
+      "value": {
+        "peakCeilingDbfs": -3
+      }
+    },
     "CONSOLE_LAYOUT": {
       "rel": "console/console.json",
       "kind": "sheet",
@@ -451,330 +464,6 @@
           "doc": "Gating, for a section (horns, choir, strings): a member that plays stays at unity, a member that rests falls to the group's floor with the group's attack, release and hold; no gain is shared between members.",
           "text": {
             "en": "A playing microphone stays open, a resting one is turned down."
-          }
-        }
-      }
-    },
-    "STANDARD_SAMPLE_RATES": {
-      "rel": "data/rates.json",
-      "kind": "list",
-      "doc": "The standard sample rates (Hz) the desk recognises, the pro-audio superset. One source of truth for the clock controller's `clock.allowed-rates` seed, the force row's validation ceiling and the device-rate probe fallback. What the operator is OFFERED is always the DEVICE's own `supportedRates`; this is the ceiling a write is refused by, never a menu.",
-      "unit": "Hz",
-      "value": [
-        44100,
-        48000,
-        88200,
-        96000,
-        176400,
-        192000
-      ]
-    },
-    "STANDARD_QUANTA": {
-      "rel": "data/rates.json",
-      "kind": "list",
-      "doc": "The quanta (buffer sizes, in frames, a count with no unit of its own) the console offers: the set a measurement grid or a probe takes its quanta from, beside the rates STANDARD_SAMPLE_RATES lists. A consumer that measures at fewer quanta takes a subset of this list and states it; it never keeps a list of its own. What the operator is OFFERED is still the engine's own choice, this is the ceiling a request is refused by.",
-      "since": "3.5.0",
-      "unit": "none",
-      "value": [
-        32,
-        64,
-        128,
-        256,
-        512,
-        1024
-      ]
-    },
-    "RESOURCE_KINDS": {
-      "rel": "data/resource-profile.json",
-      "kind": "words",
-      "doc": "Every resource a host plans a plugin for: each measured per machine class, judged per host profile, and unknown, never a pass, when it has no figure.",
-      "since": "2.18.0",
-      "value": {
-        "cpu": {
-          "word": "cpu",
-          "doc": "The cost per sample at a rate and quantum, its percentile and its tail (plugin-qualification#115).",
-          "text": {
-            "en": "The cost per sample at a rate and quantum, its percentile and its tail."
-          }
-        },
-        "memory": {
-          "word": "memory",
-          "doc": "The footprint per instance and its growth over a soak (plugin-qualification#114).",
-          "text": {
-            "en": "The footprint per instance and its growth over a soak."
-          }
-        },
-        "scratchMemory": {
-          "word": "scratch-memory",
-          "doc": "The memory a plugin asks of its host for its process call.",
-          "text": {
-            "en": "The memory a plugin asks of its host for its process call."
-          }
-        },
-        "latency": {
-          "word": "latency",
-          "doc": "The frames a plugin delays its output by, per rate and quantum.",
-          "text": {
-            "en": "The frames a plugin delays its output by, per rate and quantum."
-          }
-        },
-        "tail": {
-          "word": "tail",
-          "doc": "How long a plugin keeps sounding once its input goes silent.",
-          "text": {
-            "en": "How long a plugin keeps sounding once its input goes silent."
-          }
-        },
-        "voices": {
-          "word": "voices",
-          "doc": "The notes an instrument plays at once.",
-          "text": {
-            "en": "The notes an instrument plays at once."
-          }
-        },
-        "startup": {
-          "word": "startup",
-          "doc": "The wall time of instantiate, activate and the first block.",
-          "text": {
-            "en": "The wall time of instantiate, activate and the first block."
-          }
-        },
-        "threads": {
-          "word": "threads",
-          "doc": "The threads a plugin starts and their scheduling class, or the host thread pool it asks for.",
-          "text": {
-            "en": "The threads a plugin starts and their scheduling class, or the host thread pool it asks for."
-          }
-        },
-        "worker": {
-          "word": "worker",
-          "doc": "The work a plugin hands to a non-real-time thread of the host.",
-          "text": {
-            "en": "The work a plugin hands to a non-real-time thread of the host."
-          }
-        },
-        "blockLength": {
-          "word": "block-length",
-          "doc": "The block lengths a plugin accepts.",
-          "text": {
-            "en": "The block lengths a plugin accepts."
-          }
-        },
-        "openFiles": {
-          "word": "open-files",
-          "doc": "The file descriptors a plugin holds after activate, and their growth.",
-          "text": {
-            "en": "The file descriptors a plugin holds after activate, and their growth."
-          }
-        },
-        "diskIo": {
-          "word": "disk-io",
-          "doc": "The bytes a plugin reads at load and while it processes.",
-          "text": {
-            "en": "The bytes a plugin reads at load and while it processes."
-          }
-        },
-        "network": {
-          "word": "network",
-          "doc": "Any socket a plugin opens.",
-          "text": {
-            "en": "Any socket a plugin opens."
-          }
-        },
-        "state": {
-          "word": "state",
-          "doc": "The size of a plugin's saved state, its save and restore time, and its round trip.",
-          "text": {
-            "en": "The size of a plugin's saved state, its save and restore time, and its round trip."
-          }
-        }
-      }
-    },
-    "RESOURCE_UNITS": {
-      "rel": "data/resource-profile.json",
-      "kind": "words",
-      "doc": "The units a resource figure is given in; an LV2 unit's name where LV2 has one.",
-      "since": "2.18.0",
-      "value": {
-        "nsPerSample": {
-          "word": "nsPerSample",
-          "doc": "Nanoseconds per sample.",
-          "text": {
-            "en": "Nanoseconds per sample."
-          }
-        },
-        "frames": {
-          "word": "frames",
-          "doc": "A count of audio frames.",
-          "text": {
-            "en": "A count of audio frames."
-          }
-        },
-        "ms": {
-          "word": "ms",
-          "doc": "Milliseconds.",
-          "text": {
-            "en": "Milliseconds."
-          }
-        },
-        "us": {
-          "word": "us",
-          "doc": "Microseconds.",
-          "text": {
-            "en": "Microseconds."
-          }
-        },
-        "s": {
-          "word": "s",
-          "doc": "Seconds.",
-          "text": {
-            "en": "Seconds."
-          }
-        },
-        "bytes": {
-          "word": "bytes",
-          "doc": "Bytes.",
-          "text": {
-            "en": "Bytes."
-          }
-        },
-        "plainCount": {
-          "word": "count",
-          "doc": "A plain count, with no unit.",
-          "text": {
-            "en": "A plain count, with no unit."
-          }
-        },
-        "ratio": {
-          "word": "ratio",
-          "doc": "A ratio, with no unit.",
-          "text": {
-            "en": "A ratio, with no unit."
-          }
-        },
-        "flag": {
-          "word": "flag",
-          "doc": "A yes or a no: one when the plugin does the thing, zero when it does not.",
-          "text": {
-            "en": "A yes or a no: one when the plugin does the thing, zero when it does not."
-          }
-        }
-      }
-    },
-    "RESOURCE_BASES": {
-      "rel": "data/resource-profile.json",
-      "kind": "words",
-      "doc": "How a resource figure was known: what the plugin declares, what a run measured, or a count the caller gave the probe.",
-      "since": "2.18.0",
-      "value": {
-        "declared": {
-          "word": "declared",
-          "doc": "What the plugin declares about itself.",
-          "text": {
-            "en": "What the plugin declares about itself."
-          }
-        },
-        "measured": {
-          "word": "measured",
-          "doc": "What a run measured.",
-          "text": {
-            "en": "What a run measured."
-          }
-        },
-        "probe": {
-          "word": "probe",
-          "doc": "A count the caller gave the probe.",
-          "text": {
-            "en": "A count the caller gave the probe."
-          }
-        }
-      }
-    },
-    "RESOURCE_HINTS": {
-      "rel": "data/resource-profile.json",
-      "kind": "words",
-      "doc": "What a plugin declares about its own footprint, in openmixer's own hints: each a claim plugin-qualify measures and checks, carried by the extension below, as the CLAP draft and as LV2 properties. A hint a plugin does not state is unknown, never zero.",
-      "since": "3.1.0",
-      "groups": "RESOURCE_KINDS",
-      "units": "RESOURCE_UNITS",
-      "bases": "RESOURCE_BASES",
-      "extension": {
-        "clap": "org.openmixer.resource-hints.draft/0",
-        "clapFactory": "org.openmixer.resource-hints-factory.draft/0",
-        "lv2": {
-          "prefix": "omxres",
-          "namespace": "https://www.openmixer.org/ns/resource-hints#"
-        }
-      },
-      "value": {
-        "footprintAtRest": {
-          "word": "footprint-at-rest",
-          "group": "memory",
-          "figureUnit": "bytes",
-          "basis": "declared",
-          "doc": "The memory one instance holds at rest, once activated and idle, with no note playing.",
-          "text": {
-            "en": "The memory one instance holds at rest, once activated and idle, with no note playing."
-          }
-        },
-        "footprintPerVoice": {
-          "word": "footprint-per-voice",
-          "group": "memory",
-          "figureUnit": "bytes",
-          "basis": "declared",
-          "doc": "The memory each voice adds while it plays, for an instrument.",
-          "text": {
-            "en": "The memory each voice adds while it plays, for an instrument."
-          }
-        },
-        "sharedLoad": {
-          "word": "shared-load",
-          "group": "memory",
-          "figureUnit": "bytes",
-          "basis": "declared",
-          "doc": "The one-time load every instance of the plugin shares, counted once however many are instantiated.",
-          "text": {
-            "en": "The one-time load every instance of the plugin shares, counted once however many are instantiated."
-          }
-        },
-        "threadsSpawned": {
-          "word": "threads-spawned",
-          "group": "threads",
-          "figureUnit": "count",
-          "basis": "declared",
-          "doc": "The threads the plugin starts itself, apart from any it asks the host pool for.",
-          "text": {
-            "en": "The threads the plugin starts itself, apart from any it asks the host pool for."
-          }
-        },
-        "streamsFromDisk": {
-          "word": "streams-from-disk",
-          "group": "disk-io",
-          "figureUnit": "flag",
-          "basis": "declared",
-          "doc": "Whether the plugin reads from disk while it processes.",
-          "text": {
-            "en": "Whether the plugin reads from disk while it processes."
-          }
-        },
-        "opensSockets": {
-          "word": "opens-sockets",
-          "group": "network",
-          "figureUnit": "flag",
-          "basis": "declared",
-          "doc": "Whether the plugin opens any socket.",
-          "text": {
-            "en": "Whether the plugin opens any socket."
-          }
-        },
-        "activateTime": {
-          "word": "activate-time",
-          "group": "startup",
-          "figureUnit": "ms",
-          "basis": "declared",
-          "doc": "The wall time of activate and the first block the plugin expects.",
-          "text": {
-            "en": "The wall time of activate and the first block the plugin expects."
           }
         }
       }
@@ -2382,7 +2071,7 @@
       "value": {
         "peaking": {
           "word": "peaking",
-          "doc": "A peaking response, a bell: a boost or a cut around a centre frequency.",
+          "doc": "A peaking response: a boost or a cut around a centre frequency.",
           "text": {
             "en": "A peaking filter."
           }

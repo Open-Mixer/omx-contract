@@ -4,6 +4,33 @@ The releases are in `debian/changelog` and `packaging/omx-contract.spec`. `Unrel
 
 ## Unreleased
 
+## 0.31.1
+
+- `tools/package-files.sh` reads the modules of `python3-omx-contract` from `python/omx_contract`, so a new module needs
+  no second line there, and no longer expects `omx-resource-hints.ttl`, which is plugin-hostd-protocol's. The packages
+  hold the files of 0.31.0.
+
+## 0.31.0
+
+- REMOVED: `data/rates.json` and `data/resource-profile.json` are at their owners, an incompatible change.
+  `STANDARD_SAMPLE_RATES` and `STANDARD_QUANTA` are omx-dsp's: `OMX_DECLARED_RATES`, `OMX_DECLARED_RATE_COUNT` and
+  `omx_declared_rates_multiple_of()` come from `<omx-dsp/definitions.h>`. `RESOURCE_KINDS`, `RESOURCE_UNITS`,
+  `RESOURCE_BASES` and `RESOURCE_HINTS` are plugin-hostd-protocol's domain `resource`: the CLAP draft and the words
+  `OMX_RESOURCE_*` come from `<plugin-hostd-protocol/resource_hints.h>`, and `omx-resource-hints.ttl` from that package.
+- ADDED: the console domain 0.3.0 declares `CONSOLE_INSTRUMENT_LEVEL`: `peakCeilingDbfs` (-3), the highest true peak a
+  proposed trim may stage a channel with an instrument preset to.
+- `render --package <owner>` renders both carriers for the package that declares the items (docs/render.md); the header
+  of hints a domain declares carries the domain's words.
+- `PARAM_FILTER_RESPONSES.peaking` says peaking, never bell, in every language (owner ruling 2026-12-21: "use peaking as
+  the standard says, no 2 words"): its English description drops "a bell", and the de, fr and it sentences, which
+  said a bell (Glockenfilter, en cloche, a campana), are Ein Peak-Filter, Un filtre de crête, Un filtro di picco.
+- ADDED: the descriptor word `scan`, `{ scanner, version }`: the scanner that wrote a `scanned` descriptor, the two
+  words `omx-clap-scan --json` prints as its preamble, read from the scanner, never typed. A consumer that holds
+  descriptors (plugin-hostd's lookup) treats a file whose `scan` is not the installed scanner's, or that has none, as
+  absent and rescans, so a descriptor a broken scanner wrote never outlives the scanner's fix (plugin-hostd#506,
+  omx-contract#348). Only on an `origin: scanned` descriptor: the schema refuses it on an authored or built file.
+  Schema 0.31.0, a minor.
+
 ## 0.30.1
 
 - ADDED: the console domain 0.2.0 declares `CONSOLE_AUTOMIX_GROUP_MODES`, the automix group's law as one closed list:

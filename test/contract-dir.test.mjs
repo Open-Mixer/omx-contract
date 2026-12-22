@@ -12,12 +12,12 @@ import { after, test } from 'node:test';
 import { main } from '../bin/omx-contract.mjs';
 import { CONTRACT_CODES, ContractRefusal } from '../lib/codes.mjs';
 import { CONTRACT_FORMAT, SCHEMA_MAJOR, contractRoots, contractVersion, installedSchemaUrl, loadContractDir, sha256 } from '../lib/contract-dir.mjs';
-import { dataFiles, loadData, packageVersion, resolveData } from '../lib/data.mjs';
+import { dataFiles, loadData, packageVersion, resolveData, TREE_DOMAINS } from '../lib/data.mjs';
 import { SCHEMA_VERSION, fileProblems } from '../lib/validate.mjs';
 import { renderC } from '../render/c.mjs';
 import { renderJson } from '../render/json.mjs';
 import { renderTs } from '../render/ts.mjs';
-import { contractCodesDoc, DATA, DATA_ITEMS, installTreeDomains, ROOT } from './helpers.mjs';
+import { contractCodesDoc, DATA, DATA_ITEMS, installOmxContract, installTreeDomains, MOVED_RATES, ROOT } from './helpers.mjs';
 
 const SCRATCH = mkdtempSync(join(tmpdir(), 'omx-contract-dir-'));
 after(() => rmSync(SCRATCH, { recursive: true, force: true }));
@@ -28,8 +28,19 @@ const URL3 = installedSchemaUrl(SCHEMA_MAJOR);
 /** A fresh contract directory holding omx-contract's data/ as the install writes it; returns its root. */
 function installed() {
   const root = join(SCRATCH, `cd-${n++}`);
-  execFileSync('sh', [join(ROOT, 'tools/install-contract-dir.sh'), '-x', 'scale-vectors.json', 'omx-contract', VERSION, DATA, root, 'data'], { stdio: 'ignore' });
+  installOmxContract(root);
   installTreeDomains(root);
+  return root;
+}
+
+/**
+ * The package of classic data files these reader tests perturb: omx-contract installs none since W12 (its last two
+ * files moved to their owners), so a fixture package `acme` holds them, data/rates.json and
+ * data/resource-profile.json as omx-contract 0.29.4 installed them. Returns `root`.
+ */
+const DATA_PKG = 'acme';
+function withData(root) {
+  execFileSync('sh', [join(ROOT, 'tools/install-contract-dir.sh'), '-x', 'measurement.json', DATA_PKG, '1.0.0', dirname(MOVED_RATES), root, 'data'], { stdio: 'ignore' });
   return root;
 }
 
@@ -82,29 +93,29 @@ function refusalOf(opts) {
   assert.fail('the read was not refused');
 }
 
-test('the install writes omx-contract\'s data/ with its manifest: every file, its hash, the installed $schema', () => {
-  const root = installed();
-  const dir = pkgDir(root, 'omx-contract');
+test('the install writes omx-contract\'s manifest, domains only, and a package\'s data/ with every file, its hash, the installed $schema', () => {
+  const root = withData(installed());
+  const own = JSON.parse(readFileSync(join(pkgDir(root, 'omx-contract'), 'MANIFEST.json'), 'utf8'));
+  assert.equal(own.package, 'omx-contract');
+  assert.equal(own.version, VERSION);
+  assert.equal(own['x-omx-contract'], CONTRACT_FORMAT, 'the manifest states the format, MAJOR.MINOR of the schema');
+  assert.ok(!('schemaMajor' in own), 'and no schemaMajor beside it');
+  // data/ declares no item since W12: omx-contract is a package of domains only (install-contract-dir.sh --owner)
+  assert.deepEqual(own.files, {});
+  assert.deepEqual(own.domains, TREE_DOMAINS);
+  assert.deepEqual(dataFiles(DATA), [], 'data/ holds no declaration file');
+  const from = dirname(MOVED_RATES);
+  const dir = pkgDir(root, DATA_PKG);
   const m = JSON.parse(readFileSync(join(dir, 'MANIFEST.json'), 'utf8'));
-  assert.equal(m.package, 'omx-contract');
-  assert.equal(m.version, VERSION);
-  assert.equal(m['x-omx-contract'], CONTRACT_FORMAT, 'the manifest states the format, MAJOR.MINOR of the schema');
-  assert.ok(!('schemaMajor' in m), 'and no schemaMajor beside it');
   assert.equal(m.tree, 'data');
-  const want = dataFiles(DATA).map((p) => p.slice(DATA.length + 1)).sort();
+  const want = ['rates.json', 'resource-profile.json'];
   assert.deepEqual(Object.keys(m.files).sort(), want);
-  assert.ok(!want.includes('codes.json'), 'no codes file is in data/ any more');
-  assert.equal(want.length, dataFiles(DATA).length);
-  assert.ok(want.includes('rates.json') && want.includes('resource-profile.json'), 'the shared facts and the vocabulary files');
-  assert.ok(!want.includes('verbs.json'), 'no host list: the verb hosts are omx-clap\'s HOSTING_VERB_HOSTS (V29)');
-  assert.ok(!want.some((r) => r.startsWith('formats/')), 'no format terms: their owners\' domains hold them (V27a/V27b)');
-  assert.ok(!want.some((r) => r.startsWith('hosting/')), 'the hosting codes are omx-clap-core\'s (docs/hosting.md)');
   for (const rel of want) {
     const bytes = readFileSync(join(dir, rel));
     assert.equal(m.files[rel], sha256(bytes), `${rel}: the manifest lists its hash`);
     const doc = JSON.parse(bytes);
     assert.equal(doc.$schema, URL3);
-    const { $schema, ...items } = JSON.parse(readFileSync(join(DATA, rel), 'utf8'));
+    const { $schema, ...items } = JSON.parse(readFileSync(join(from, rel), 'utf8'));
     const { $schema: s2, ...got } = doc;
     assert.deepEqual(got, items, `${rel}: only $schema differs`);
   }
@@ -136,23 +147,28 @@ test('read back through the reader, omx-contract renders c, ts and json byte for
 });
 
 test('a perturbed installed value moves every render: the reader reads the directory, not data/', () => {
-  const root = installed();
-  const p = join(pkgDir(root, 'omx-contract'), 'rates.json');
+  const ref = withData(installed());
+  const outs = {};
+  for (const target of ['c', 'ts', 'json']) {
+    outs[target] = join(SCRATCH, `perturb-${n}-${target}`);
+    assert.equal(main(['render', '--target', target, '--out', outs[target], '--contract-dir', ref]), 0, target);
+  }
+  const root = withData(installed());
+  for (const target of ['c', 'ts', 'json']) assert.equal(main(['render', '--target', target, '--out', outs[target], '--check', '--contract-dir', root]), 0, `positive control: ${target}`);
+  const p = join(pkgDir(root, DATA_PKG), 'rates.json');
   const doc = JSON.parse(readFileSync(p, 'utf8'));
   doc.STANDARD_SAMPLE_RATES.values.push(384000);
   writeFileSync(p, `${JSON.stringify(doc, null, 2)}\n`);
-  rehash(root, 'omx-contract');
+  rehash(root, DATA_PKG);
   const r = resolveData(loadContractDir({ dir: root }));
   assert.ok(JSON.stringify(r.get('STANDARD_SAMPLE_RATES')).includes('384000'));
-  assert.equal(main(['render', '--target', 'c', '--out', join(ROOT, 'include'), '--check', '--contract-dir', root]), 1);
-  assert.equal(main(['render', '--target', 'ts', '--out', join(ROOT, 'test/golden/ts'), '--check', '--contract-dir', root]), 1);
-  assert.equal(main(['render', '--target', 'json', '--out', join(ROOT, 'share/omx-contract'), '--check', '--contract-dir', root]), 1);
+  for (const target of ['c', 'ts', 'json']) assert.equal(main(['render', '--target', target, '--out', outs[target], '--check', '--contract-dir', root]), 1, target);
 });
 
 test('discovery: --contract-dir, else OMX_CONTRACT_PATH (first directory wins a package), else pkg-config', () => {
   const a = installed();
   const b = installed();
-  addPackage(b, 'omx-contract', { 'rates.json': readFileSync(join(pkgDir(b, 'omx-contract'), 'rates.json'), 'utf8') }, '9.9.9');
+  rehash(b, 'omx-contract', (m) => { m.version = '9.9.9'; });
   assert.deepEqual(contractRoots({ dir: a }), [a]);
   assert.deepEqual(contractRoots({ env: { OMX_CONTRACT_PATH: `${a}::${b}` } }), [a, b]);
   assert.equal(loadContractDir({ env: { OMX_CONTRACT_PATH: `${a}:${b}` } }).packages.get('omx-contract').manifest.version, VERSION);
@@ -214,8 +230,9 @@ test('contract.manifest.absent and contract.manifest.invalid', () => {
     (m) => { m.files['../x.json'] = m.files['rates.json']; },
     (m) => { m.files['rates.json'] = 'abc'; },
   ]) {
-    root = installed();
-    rehash(root, 'omx-contract', edit);
+    // a package of files (omx-contract's own manifest lists none since W12)
+    root = withData(installed());
+    rehash(root, DATA_PKG, edit);
     assert.equal(refusalOf({ dir: root }), CONTRACT_CODES.manifestInvalid, edit.toString());
   }
   root = installed();
@@ -227,11 +244,11 @@ test('contract.manifest.mismatch: an unlisted file, a listed file missing, a has
   let root = installed();
   writeFileSync(join(pkgDir(root, 'omx-contract'), 'stray.json'), '{}\n');
   assert.equal(refusalOf({ dir: root }), CONTRACT_CODES.manifestMismatch);
-  root = installed();
-  rmSync(join(pkgDir(root, 'omx-contract'), 'resource-profile.json'));
+  root = withData(installed());
+  rmSync(join(pkgDir(root, DATA_PKG), 'resource-profile.json'));
   assert.equal(refusalOf({ dir: root }), CONTRACT_CODES.manifestMismatch);
-  root = installed();
-  const p = join(pkgDir(root, 'omx-contract'), 'rates.json');
+  root = withData(installed());
+  const p = join(pkgDir(root, DATA_PKG), 'rates.json');
   const text = readFileSync(p, 'utf8');
   assert.ok(text.includes('192000'));
   writeFileSync(p, text.replace('192000', '176400'));
@@ -339,7 +356,7 @@ test('a bad code of a codes item is dropped alone, the item\'s other codes are r
 });
 
 test('contract.item.duplicate: two packages declare one name', () => {
-  const root = installed();
+  const root = withData(installed());
   addPackage(root, 'omx-dsp', { 'x.json': owned({ STANDARD_QUANTA: scalar(1) }) });
   assert.equal(refusalOf({ dir: root }), CONTRACT_CODES.itemDuplicate);
 });
@@ -373,10 +390,10 @@ test('contract.ref.unresolved and contract.ref.undeclared, and a reference its r
   assert.equal(refusalOf({ dir: root }), CONTRACT_CODES.refUndeclared);
   root = installed();
   addPackage(root, 'omx-dsp', { 'x.json': owned({ TEST_A: scalar(3) }) }, '0.21.0');
-  addPackage(root, 'omx-plugins', { 'y.json': owned({ TEST_B: scalar({ ref: 'TEST_A' }), TEST_C: scalar({ ref: 'STANDARD_QUANTA' }) }, ['omx-dsp']) });
+  addPackage(root, 'omx-plugins', { 'y.json': owned({ TEST_B: scalar({ ref: 'TEST_A' }), TEST_C: scalar({ ref: 'ORACLE_TONE.hz' }) }, ['omx-dsp']) });
   const r = resolveData(loadContractDir({ dir: root }));
   assert.equal(r.get('TEST_B').value, 3);
-  assert.deepEqual(r.get('TEST_C').value, r.get('STANDARD_QUANTA').value, 'an item of omx-contract needs no requires');
+  assert.equal(r.get('TEST_C').value, r.get('ORACLE_TONE').value.hz, 'an item of omx-contract needs no requires');
 });
 
 test('contract.package.absent from a file\'s requires (a name, no version: any installed omx-dsp is read), and from the consumer\'s needs', () => {
@@ -394,7 +411,7 @@ test('contract.package.absent from a file\'s requires (a name, no version: any i
 });
 
 test('a refusal stops the whole read: the CLI prints the code first, as JSON with --json, and renders nothing', () => {
-  const root = installed();
+  const root = withData(installed());
   addPackage(root, 'omx-dsp', { 'x.json': owned({ STANDARD_QUANTA: scalar(1) }) });
   const out = join(SCRATCH, 'render-out');
   const r = spawnSync(process.execPath, [join(ROOT, 'bin/omx-contract.mjs'), 'render', '--target', 'c', '--out', out, '--contract-dir', root, '--json'], { encoding: 'utf8' });
@@ -435,7 +452,7 @@ test('the schema states its version, its major is the package\'s', () => {
   assert.equal(SCHEMA_MAJOR, Number(VERSION.split('.')[0]));
   // no directory carries it (owner ruling 2026-11-25): the install has no major, the .pc only the contract directory
   const makefile = spawnSync('make', ['-s', '-C', ROOT, '-pn', 'install'], { encoding: 'utf8' }).stdout;
-  assert.match(makefile, /install-contract-dir\.sh -x scale-vectors\.json omx-contract \S+ data \S+ data$/m, 'the install of data/ names no major');
+  assert.match(makefile, /install-contract-dir\.sh --owner omx-contract \S+ \S+ contract( [a-z]+)+$/m, 'the install of omx-contract names no major');
   assert.doesNotMatch(makefile, /^SCHEMA_MAJOR :?=/m, 'the Makefile holds no schema major');
   const pc = readFileSync(join(ROOT, 'omx-contract.pc.in'), 'utf8');
   assert.match(pc, /^contractdir=@CONTRACTDIR@$/m);
@@ -473,7 +490,7 @@ test('every reader refusal code was raised by an arm above (a code with no arm i
 });
 
 test('a duplicate item, an unresolved or undeclared ref and a faulty file drop alone, cascading; the rest of the read goes on (owner ruling 2026-12-06)', () => {
-  const root = installed();
+  const root = withData(installed());
   // the duplicate: the first declaration stands, the later one is dropped by name
   addPackage(root, 'omx-dsp', { 'x.json': owned({ STANDARD_QUANTA: scalar(1), TEST_OK: scalar(5), TEST_BAD: scalar({ ref: 'NO_SUCH_ITEM' }), TEST_DEP: scalar({ ref: 'TEST_BAD' }) }) });
   // a file whose own hash lies: that file is dropped, the other files are read

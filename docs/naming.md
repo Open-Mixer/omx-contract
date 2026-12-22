@@ -234,7 +234,7 @@ removed it: omx-contract's headers sit under `include/omx-contract/`, in the sou
 | `<omx_check.h>` | `<omx-contract/check.h>` |
 | `<omx_vocabulary.h>` | `<omx-contract/vocabulary.h>` |
 | `<omx_json_write.h>` | `<omx-contract/json_write.h>` |
-| `<omx_resource_hints.h>` | `<omx-contract/resource_hints.h>` |
+| `<omx_resource_hints.h>` | `<omx-contract/resource_hints.h>`, `<plugin-hostd-protocol/resource_hints.h>` since W12 |
 | `<omx_travel_shape.h>` | `<omx-contract/travel_shape.h>` |
 | `<omx_host_verbs.h>` (a whole read's verbs render) | `<omx-contract/host_verbs.h>` |
 

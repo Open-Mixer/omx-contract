@@ -15,41 +15,71 @@ import { ownerNames, renderOwnerHeader } from './c/owner-headers.mjs';
 import { doors, isNativeTable } from './doors.mjs';
 import { packageItems } from '../lib/data.mjs';
 import { renderCodesFile } from './codes.mjs';
-import { HINTS_HEADER, renderHintsHeader } from './hints.mjs';
+import { hintsHeader, renderHintsHeader } from './hints.mjs';
 import { packageVocabularyC, renderVocabularyHeader, vocabularyHeader } from './vocabulary.mjs';
 import { VERBS_HEADER, packageVerbsC, renderVerbsHeader, verbCNames } from './verbs.mjs';
-import { assertHeaderPath, guardOf } from '../lib/naming.mjs';
+import { assertHeaderPath, BASE_MODULE, guardOf } from '../lib/naming.mjs';
 import { CONTRACT_HEADER } from './c/contract-limits-split.mjs';
 
 const CONTRACT_GUARD = guardOf(CONTRACT_HEADER);
 
 const defined = (text) => new Set([...text.matchAll(/^#define (OMX_\w+)/gm)].map((m) => m[1]));
 
-/** The rate tail of the header, outside the include guard. */
-function ratesTail(rates) {
-  return `
-/* The standard sample rates (STANDARD_SAMPLE_RATES, declared in omx-contract's rates.json): the set
+/**
+ * Where the rate tail says STANDARD_SAMPLE_RATES is declared: `<package>'s <file>`, the file below its package's tree
+ * (omx-contract's rates.json while omx-contract declared it, omx-dsp's primitives/rates.json since W12).
+ * PRE: none (a read without the item names rates.json).
+ * POST: `<package>'s <file>`.
+ */
+function ratesSource(resolved) {
+  const r = resolved.get('STANDARD_SAMPLE_RATES');
+  const pkg = resolved.packageOf?.get('STANDARD_SAMPLE_RATES');
+  const owner = pkg === undefined ? BASE_MODULE : (resolved.ownerOf?.get(pkg) ?? pkg);
+  const source = `${owner}'s ${String(r?.rel ?? 'rates.json').split('/').slice(1).join('/') || 'rates.json'}`;
+  if (!source.endsWith('.json')) throw new Error(`ratesSource: POST: ${source} names a file`);
+  return source;
+}
+
+/**
+ * The rate tail of a header, outside its include guard: STANDARD_SAMPLE_RATES as OMX_DECLARED_RATES, `source` its file.
+ * PRE: `rates` is a non-empty list of rates (genDeclaredRates refuses any other).
+ * POST: the tail, guarded on its own by OMX_DECLARED_RATE_COUNT.
+ */
+function ratesTail(rates, source) {
+  if (!Array.isArray(rates) || !rates.length) throw new TypeError('ratesTail: PRE: rates is a non-empty list');
+  const tail = `
+/* The standard sample rates (STANDARD_SAMPLE_RATES, declared in ${source}): the set
  * a rate is checked against and the grid a native tool iterates. Guarded on its own, outside the
  * include guard, so a tool built against an older copy of this header can include this one after
  * it and gain the rates without mixing the two copies' limits. */
 #ifndef OMX_DECLARED_RATE_COUNT
+#include <assert.h>
 ${genDeclaredRates(rates)}
 /**
  * The declared rates that are whole multiples of \`base\` (a tool's default grid: the 48 kHz family), in declaration
  * order, at most \`cap\` of them.
- * @param base the rate (Hz) every written rate is a whole multiple of; 0 is undefined behaviour (a division by zero)
+ *
+ * PRE: \`base\` is above 0; \`out\` is not NULL when \`cap\` is above 0.
+ * POST: the count is at most OMX_DECLARED_RATE_COUNT, and at most \`cap\` or 0.
+ * @param base the rate (Hz) every written rate is a whole multiple of, above 0
  * @param out the caller's array of at least \`cap\` ints, filled from its start; the caller owns it
  * @param cap the most rates written; 0 or less writes none
  * @return how many rates were written to \`out\`, 0 to \`cap\`
  */
 static inline int omx_declared_rates_multiple_of(unsigned base, int *out, int cap) {
+  assert(base > 0u);
+  assert(cap <= 0 || out);
   int n = 0;
   for (unsigned k = 0; k < OMX_DECLARED_RATE_COUNT && n < cap; k++)
     if ((unsigned)OMX_DECLARED_RATES[k] % base == 0) out[n++] = (int)OMX_DECLARED_RATES[k];
+  assert(n <= (int)OMX_DECLARED_RATE_COUNT);
+  assert(n == 0 || n <= cap);
   return n;
 }
 #endif
 `;
+  if (!tail.includes('#ifndef OMX_DECLARED_RATE_COUNT\n')) throw new Error('ratesTail: POST: the tail is guarded on its own');
+  return tail;
 }
 
 
@@ -226,7 +256,7 @@ export function renderLimitsHeader(resolved) {
 ${limitsSections(resolved)}
 
 #endif /* ${CONTRACT_GUARD} */
-${d.STANDARD_SAMPLE_RATES ? ratesTail(d.STANDARD_SAMPLE_RATES) : ''}`;
+${d.STANDARD_SAMPLE_RATES ? ratesTail(d.STANDARD_SAMPLE_RATES, ratesSource(resolved)) : ''}`;
   if (!text.includes(`#ifndef ${CONTRACT_GUARD}\n#define ${CONTRACT_GUARD}\n`)) throw new Error(`renderLimitsHeader: the header is not guarded by ${CONTRACT_GUARD}`);
   return text;
 }
@@ -268,6 +298,7 @@ export function ownerHeaders(resolved, { pkg, all = false } = {}) {
   const out = [];
   const seen = new Map();
   const titles = unitTitles(resolved);
+  let tailed = false;
   for (const f of resolved.renders ?? []) {
     if (!Array.isArray(f.render.c) || (!all && f.pkg !== undefined && f.pkg !== pkg)) continue;
     for (const h of f.render.c) {
@@ -283,8 +314,15 @@ export function ownerHeaders(resolved, { pkg, all = false } = {}) {
       }
       // a unit set is named by the PARAM_UNITS titles of the whole read (dB _DB, never _D_B), whatever items the header holds
       items.unitTitles = titles;
-      const text = renderOwnerHeader(h, items, { scalars: scalarsBlock, limits: limitsSections }, h.strings ? stringsRead(resolved, f.pkg) : undefined);
-      out.push({ path: h.header, text, pkg: f.pkg, omx: Boolean(h.scalars || h.limits) });
+      let text = renderOwnerHeader(h, items, { scalars: scalarsBlock, limits: limitsSections }, h.strings ? stringsRead(resolved, f.pkg) : undefined);
+      const omx = Boolean(h.scalars || h.limits);
+      // the rate tail follows STANDARD_SAMPLE_RATES to the first header of OMX_ names that holds it (W12 D1): omx-dsp's
+      // definitions.h since the rates left omx-contract, as numbers.h carried it while omx-contract declared them
+      if (omx && !tailed && items.has('STANDARD_SAMPLE_RATES')) {
+        text += ratesTail(doors(resolved).STANDARD_SAMPLE_RATES, ratesSource(resolved));
+        tailed = true;
+      }
+      out.push({ path: h.header, text, pkg: f.pkg, omx });
     }
   }
   return out;
@@ -299,10 +337,13 @@ export function ownerHeaders(resolved, { pkg, all = false } = {}) {
  * PRE: none.
  * POST: every file of the target, paths relative to the output directory; `resolved` is not changed.
  */
-export function renderC(resolved, { pkg } = {}) {
+export function renderC(resolved, { pkg, ownerOf } = {}) {
   const files = [];
   if (pkg !== undefined) {
     files.push(...ownerHeaders(resolved, { pkg }).map(({ path, text }) => ({ path, text })), ...packageVocabularyC(resolved, pkg), ...packageVerbsC(resolved, pkg));
+    // the hint carrier of the hints this package owns (W12 D2): <package>/resource_hints.h
+    const hints = renderHintsHeader(resolved, { pkg, ownerOf });
+    if (hints) files.push({ path: hintsHeader(pkg), text: hints });
     if (!files.every((f) => typeof f.path === 'string' && f.path !== '' && typeof f.text === 'string')) throw new Error('renderC: every file of the target has a path and a text');
     return files;
   }
@@ -311,8 +352,9 @@ export function renderC(resolved, { pkg } = {}) {
   for (const h of ownerHeaders(resolved, { all: true })) if (!h.omx) files.push({ path: `${h.path}`, text: h.text });
   const vocabulary = renderVocabularyHeader(resolved);
   if (vocabulary) files.push({ path: vocabularyHeader(undefined), text: vocabulary });
+  // the hints omx-contract's own read declares (none since W12: plugin-hostd-protocol's resource domain holds them)
   const hints = renderHintsHeader(resolved);
-  if (hints) files.push({ path: HINTS_HEADER, text: hints });
+  if (hints) files.push({ path: hintsHeader(undefined), text: hints });
   const verbs = renderVerbsHeader(resolved);
   if (verbs) files.push({ path: VERBS_HEADER, text: verbs });
   files.push(renderCodesFile());

@@ -11,7 +11,7 @@ import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { main } from '../bin/omx-contract.mjs';
 import { packageVersion } from '../lib/data.mjs';
-import { DATA, installTreeDomains, ROOT } from './helpers.mjs';
+import { DATA, installTreeDomains, ROOT, installOmxContract } from './helpers.mjs';
 
 const SCRATCH = mkdtempSync(join(tmpdir(), 'omx-contract-vocabulary-'));
 after(() => rmSync(SCRATCH, { recursive: true, force: true }));
@@ -53,7 +53,7 @@ const PACKAGE_CODES = join(ROOT, 'test/fixtures/package-codes');
 function withPackage(pkg, dir) {
   const root = join(SCRATCH, `cd-${n++}`);
   const sh = (...a) => execFileSync('sh', [join(ROOT, 'tools/install-contract-dir.sh'), ...a], { stdio: 'ignore' });
-  sh('-x', 'scale-vectors.json', 'omx-contract', packageVersion(ROOT), DATA, root, 'data');
+  installOmxContract(root);
   installTreeDomains(root);
   sh(pkg, '0.13.0', dir, root, 'data');
   return root;

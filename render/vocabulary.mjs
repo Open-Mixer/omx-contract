@@ -67,6 +67,56 @@ export const vocabularyStem = (pkg) => {
 };
 
 /**
+ * The C defines of one codes or words item, under a comment naming the item and its file: the one spelling of a
+ * vocabulary item, in a vocabulary header and in the hint carrier (render/hints.mjs).
+ * PRE: `r` is a codes or a words item of the resolved read `resolved` (a Map of items); anything else is a TypeError thrown.
+ * POST: the block's text, opening with the item's comment line; neither argument is changed.
+ */
+export function itemBlock(r, resolved) {
+  if (!(resolved instanceof Map) || (r?.kind !== 'codes' && r?.kind !== 'words')) throw new TypeError('itemBlock: a codes or words item of a resolved read');
+  const lines = [`/* ${r.name} (${sourceOf(r)}) */`];
+  if (r.kind === 'codes') {
+    for (const c of Object.values(r.value)) {
+      lines.push(documented(`#define ${codeMacro(c.code)} ${cStringLiteral(c.code)}`, c.doc && doxyLine(c.doc)));
+      if (Number.isInteger(c.resp)) lines.push(`#define ${respMacro(c.code)} (${c.resp})`);
+      if (c.transient === true) lines.push(`#define ${codeMacro(c.code)}_TRANSIENT 1`);
+      if (c.leavesNoMark === true) lines.push(`#define ${codeMacro(c.code)}_LEAVES_NO_MARK 1`);
+      lines.push(...codeTextDefines(codeMacro(c.code), c, cStringLiteral));
+    }
+  } else {
+    for (const [n, w] of Object.entries(r.value)) {
+      lines.push(documented(`#define ${wordMacro(r.name, n)} ${cStringLiteral(w.word)}`, w.doc && doxyLine(w.doc)));
+      lines.push(...codeTextDefines(wordMacro(r.name, n), w, cStringLiteral));
+    }
+    lines.push(described(`#define OMX_${r.name}_COUNT ${Object.keys(r.value).length}u`, `The number of words of ${r.name}.`));
+    lines.push(described(`#define OMX_${r.name}_INIT { ${wordsOf(r).map(cStringLiteral).join(', ')} }`, `The words of ${r.name} in their declared order, as a C initializer list.`));
+    // X(<code>u, "<word>", <NAME>) per word, the code its place in the order: a consumer's tables follow the item
+    const xs = Object.entries(r.value).map(([n, w], i) => `X(${i}u, ${cStringLiteral(w.word)}, ${constCase(n)})`);
+    const rows = [];
+    for (let i = 0; i < xs.length; i += 4) rows.push(`    ${xs.slice(i, i + 4).join(' ')}`);
+    // OMX_<ITEM>(X), or OMX_<ITEM>_WORDS(X) where a released sheet header defines that name
+    const xname = RELEASED_SHEET_TABLES.has(`OMX_${r.name}`) ? `OMX_${r.name}_WORDS` : `OMX_${r.name}`;
+    const doc = `Expands \`X(code, "word", NAME)\` once per word of ${r.name}, in order, the code being its place in the order.${r.doc ? ` ${doxyLine(r.doc)}` : ''}`;
+    lines.push(`/** ${doc} */`, `#define ${xname}(X) \\`, ...rows.map((row, i) => (i < rows.length - 1 ? `${row} \\` : row)));
+    // W4 (owner ruling 2026-12-21): an item whose every word states its unit (x-unit, the data form's valueUnit) also
+    // renders X(<code>u, <NAME>, <UNIT>) per word, UNIT the upper snake case of the PARAM_UNITS word's title (DBFS,
+    // DBTP, LUFS, LU, DB: the names a PARAM_UNITS set's enumerators carry), so a consumer's switch is an expansion
+    const words = Object.entries(r.value);
+    if (words.length && words.every(([, w]) => typeof w.valueUnit === 'string')) {
+      const titles = unitTitles(resolved);
+      const us = words.map(([n, w], i) => `X(${i}u, ${constCase(n)}, ${constCase(titles.get(w.valueUnit) ?? w.valueUnit)})`);
+      const urows = [];
+      for (let i = 0; i < us.length; i += 4) urows.push(`    ${us.slice(i, i + 4).join(' ')}`);
+      const udoc = `Expands \`X(code, NAME, UNIT)\` once per word of ${r.name}, in order: UNIT the word's x-unit, a PARAM_UNITS id in upper snake case of its title.`;
+      lines.push(`/** ${udoc} */`, `#define OMX_${r.name}_UNITS(X) \\`, ...urows.map((row, i) => (i < urows.length - 1 ? `${row} \\` : row)));
+    }
+  }
+  const block = lines.join('\n');
+  if (!block.startsWith(`/* ${r.name} (`)) throw new Error(`itemBlock: POST: the block of ${r.name} opens with its name`);
+  return block;
+}
+
+/**
  * The C header of the vocabulary, or undefined when there is none: of the whole read, or with `pkg` of that package's
  * items only, at the path vocabularyHeader(pkg) names. Both spell an item the same way, by kind.
  * PRE: none.
@@ -76,46 +126,7 @@ export function renderVocabularyHeader(resolved, pkg) {
   const items = vocabularyItems(pkg === undefined ? resolved : packageItems(resolved, pkg));
   if (!items.length) return undefined;
   const guard = guardOf(vocabularyHeader(pkg));
-  const blocks = items.map((r) => {
-    const lines = [`/* ${r.name} (${sourceOf(r)}) */`];
-    if (r.kind === 'codes') {
-      for (const c of Object.values(r.value)) {
-        lines.push(documented(`#define ${codeMacro(c.code)} ${cStringLiteral(c.code)}`, c.doc && doxyLine(c.doc)));
-        if (Number.isInteger(c.resp)) lines.push(`#define ${respMacro(c.code)} (${c.resp})`);
-        if (c.transient === true) lines.push(`#define ${codeMacro(c.code)}_TRANSIENT 1`);
-        if (c.leavesNoMark === true) lines.push(`#define ${codeMacro(c.code)}_LEAVES_NO_MARK 1`);
-        lines.push(...codeTextDefines(codeMacro(c.code), c, cStringLiteral));
-      }
-    } else {
-      for (const [n, w] of Object.entries(r.value)) {
-        lines.push(documented(`#define ${wordMacro(r.name, n)} ${cStringLiteral(w.word)}`, w.doc && doxyLine(w.doc)));
-        lines.push(...codeTextDefines(wordMacro(r.name, n), w, cStringLiteral));
-      }
-      lines.push(described(`#define OMX_${r.name}_COUNT ${Object.keys(r.value).length}u`, `The number of words of ${r.name}.`));
-      lines.push(described(`#define OMX_${r.name}_INIT { ${wordsOf(r).map(cStringLiteral).join(', ')} }`, `The words of ${r.name} in their declared order, as a C initializer list.`));
-      // X(<code>u, "<word>", <NAME>) per word, the code its place in the order: a consumer's tables follow the item
-      const xs = Object.entries(r.value).map(([n, w], i) => `X(${i}u, ${cStringLiteral(w.word)}, ${constCase(n)})`);
-      const rows = [];
-      for (let i = 0; i < xs.length; i += 4) rows.push(`    ${xs.slice(i, i + 4).join(' ')}`);
-      // OMX_<ITEM>(X), or OMX_<ITEM>_WORDS(X) where a released sheet header defines that name
-      const xname = RELEASED_SHEET_TABLES.has(`OMX_${r.name}`) ? `OMX_${r.name}_WORDS` : `OMX_${r.name}`;
-      const doc = `Expands \`X(code, "word", NAME)\` once per word of ${r.name}, in order, the code being its place in the order.${r.doc ? ` ${doxyLine(r.doc)}` : ''}`;
-      lines.push(`/** ${doc} */`, `#define ${xname}(X) \\`, ...rows.map((row, i) => (i < rows.length - 1 ? `${row} \\` : row)));
-      // W4 (owner ruling 2026-12-21): an item whose every word states its unit (x-unit, the data form's valueUnit) also
-      // renders X(<code>u, <NAME>, <UNIT>) per word, UNIT the upper snake case of the PARAM_UNITS word's title (DBFS,
-      // DBTP, LUFS, LU, DB: the names a PARAM_UNITS set's enumerators carry), so a consumer's switch is an expansion
-      const words = Object.entries(r.value);
-      if (words.length && words.every(([, w]) => typeof w.valueUnit === 'string')) {
-        const titles = unitTitles(resolved);
-        const us = words.map(([n, w], i) => `X(${i}u, ${constCase(n)}, ${constCase(titles.get(w.valueUnit) ?? w.valueUnit)})`);
-        const urows = [];
-        for (let i = 0; i < us.length; i += 4) urows.push(`    ${us.slice(i, i + 4).join(' ')}`);
-        const udoc = `Expands \`X(code, NAME, UNIT)\` once per word of ${r.name}, in order: UNIT the word's x-unit, a PARAM_UNITS id in upper snake case of its title.`;
-        lines.push(`/** ${udoc} */`, `#define OMX_${r.name}_UNITS(X) \\`, ...urows.map((row, i) => (i < urows.length - 1 ? `${row} \\` : row)));
-      }
-    }
-    return lines.join('\n');
-  });
+  const blocks = items.map((r) => itemBlock(r, resolved));
   const text = `// SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 #ifndef ${guard}

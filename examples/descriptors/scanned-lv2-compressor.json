@@ -72,5 +72,6 @@
     "tempo": true,
     "extensions": { "required": ["http://lv2plug.in/ns/ext/urid#map"] }
   },
-  "latency": { "reports": false }
+  "latency": { "reports": false },
+  "scan": { "scanner": "omx-clap-scan", "version": "0.42.3" }
 }

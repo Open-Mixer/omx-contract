@@ -43,7 +43,7 @@ and one section or more, in this order:
 
 | Section | What it renders |
 |---|---|
-| `numbers` `{ comment, prefix, omit?, levels?, table? }` | Every sheet: field `f` as `<prefix><F>`, `F` in upper snake case; a field matching `levels` (a glob) is a level, a float literal, every other a non-negative integer, an unsigned literal; fields matching `omit` are left out. Each define carries the field's `docs` line as a trailing `///<` comment. With `table`, the same fields once more as the X-macro `<table>(X)`, one `X(<value>, "<field>")` per field in the sheet's order: a consumer that names a value at run time (omx-clap-core's unit words) expands it instead of typing the table again. |
+| `numbers` `{ comment, prefix, omit?, levels?, table? }` | Every sheet: field `f` as `<prefix><F>`, `F` in upper snake case; a field matching `levels` (a glob) is a level, a float literal, every other a non-negative integer, an unsigned literal; fields matching `omit` are left out. Each define carries the field's `docs` line as a trailing `///<` comment. With `table`, the same fields once more as the X-macro `<table>(X)`, one `X(<value>, "<field>")` per field in the sheet's order: a consumer that names a value at run time (omx-clap's unit words) expands it instead of typing the table again. |
 | `codes` `{ comment, prefix }` | Every codes item: code `n` as `<prefix><N>`, a string literal, with its `doc`. |
 | `strings` `{ comment, prefix, table }` | Every sheet of strings (every field a string, none nested: the schema's `$defs.sheetValue`), as the X-macro `<table>(X)`, one `X(<prefix><F>, "<f>", "<value>")` per field in the sheet's order, `<prefix><F>` the very name the `numbers` section defines for the field (`F` its `constCase`: `dbPerOct` is `DB_PER_OCT`) and the value quoted (a standard unit id carries `-`). `prefix` is the `numbers.prefix` of a sibling header of the package, so the first argument is a define that header renders; this header does not include it. It refuses by name, naming the header, the item and the field, a field the sibling sheet does not name (a field its `omit` leaves out included) and a value that is no `const` of `PARAM_UNITS` (a key such as `db`, a symbol such as `%`), and a read that lacks the sibling header or `PARAM_UNITS`. A field of the sibling with no row is not refused here: that is the owner's map check ([units.md](units.md), question 21). The section reads those two items read-only, beside its own file's ([units.md](units.md), the render shape). omx-clap's `omx_param_unit_ids.h` (`OMX_PARAM_UNIT_IDS(X)`, the CLAP unit code to the standard id) is its first header; test/fixtures/package-strings is the fixture, test/golden/strings its golden. In a domain, whose one root `x-render` is the render block of the root's `x-file` (the units sheet's), the strings header takes `scope: package` to reach the string sheet in its own `x-file`; the units header keeps the default scope and meets no string. The scope names no item: every string sheet of the package joins the table, so a package that ships a strings header this way holds one string sheet (omx-clap's map check holds it to that). |
 | `scalars` `{ comment }` | Every number spelled `OMX_<macro>` as `omx-contract/numbers.h` spells it, sorted by macro. |
@@ -79,7 +79,7 @@ its key; a word is `OMX_<ITEM>_<NAME>`, each words item with its `_COUNT` and `_
 `<package>/vocabulary.h` (guard `<PACKAGE>_VOCABULARY_H`, its path: docs/naming.md), the ts target `<stem>-vocabulary.js`
 and `.d.ts` (each item exported under its name, and `<ITEM>_WORDS`), under `--out`. omx-contract's is
 `omx-contract/vocabulary.h`: `render --target c --package omx-contract --out include` is `omx-contract/vocabulary.h` byte for byte, and
-omx-clap-core's is `omx-clap/vocabulary.h`, guard `OMX_CLAP_VOCABULARY_H`, so the two include together.
+omx-clap's is `omx-clap/vocabulary.h`, guard `OMX_CLAP_VOCABULARY_H`, so the two include together.
 A package with no such item renders no vocabulary file.
 
 A set (`"kind": "set"`) may carry `standard` (3.21.0): the standard unit each id stands for, one PARAM_UNITS const
@@ -215,20 +215,29 @@ both packages). A
 domain without these words renders as above (index macros and `_COUNT`): `scan` and every domain today are unchanged.
 The data form stays what it is.
 
-Byte identity is held by three checks. omx-contract's own test converts omx-clap-core's `data/hosting*.json` into a
+Byte identity is held by three checks. omx-contract's own test converts omx-clap's `data/hosting*.json` into a
 domain and `cmp`s the five outputs of the combined read against the pure data render, every provenance line of a
 rebuilt file read with the domain document for its `data/<x-file>` and held to name it (a changed `x-text`, `x-value`
 or `x-file` is red). test/domain-kinds.test.mjs holds one item of each kind (codes with `x-args`, words with groups,
 `from`, args and a catalog in a second language, scalars, codes without args and a sheet) to golden data files byte for
 byte, and the c and ts renders of `--with-domain` to those of the golden data, the provenance lines held to the domain
 document the same way. The owner commits the rendered files and runs `render --check` with `--with-domain` at its own
-build and in its CI (omx-clap-core: `make check-domain`), so a domain edit that is not re-rendered is red there. The owner commits its codes header and runs `render --check` on it at its own build, so a code
+build and in its CI (omx-clap: `make check-domain`), so a domain edit that is not re-rendered is red there. The owner commits its codes header and runs `render --check` on it at its own build, so a code
 added to a domain needs no omx-contract release.
 
 `--package` renders the package's verbs the same way, by kind (docs/contract-dir.md "A package's verbs"): every verb of
-its `verbs` items as `<package>/host_verbs.h` (guarded by its path), omx-clap-core's `omx-clap/host_verbs.h`.
+its `verbs` items as `<package>/host_verbs.h` (guarded by its path), omx-clap's `omx-clap/host_verbs.h`.
 A verb is `OMX_VERB_<VERB>` and `OMX_VERB_<VERB>_FMT`, spelled alike in every header, so the whole read's header and a
 package's include together; the table is `<stem>_host_verbs()`. A package that declares no verb renders no verbs file.
+
+Two carriers follow their item to the package that declares it (owner ruling 2026-12-21, W12 D1 and D2). The rate tail, `OMX_DECLARED_RATES`, `OMX_DECLARED_RATE_COUNT` and
+`omx_declared_rates_multiple_of()`, comes after the include guard of the first header of `OMX_` names (`scalars` or
+`limits`) that holds `STANDARD_SAMPLE_RATES`, guarded on its own: omx-dsp's `omx-dsp/definitions.h`, and
+`omx-contract/numbers.h` of a whole read that holds the rates. The resource hint carriers are rendered for the
+package that owns the domain declaring the hints: `--package plugin-hostd-protocol` writes
+`plugin-hostd-protocol/resource_hints.h` (with the words of that domain, `OMX_RESOURCE_{KINDS,UNITS,BASES,HINTS}_*`, which no
+vocabulary header spells) with `--target c` and `omx-resource-hints.ttl` with `--target lv2` (docs/resource-hints.md);
+`--target lv2` with `--package` is a usage refusal for a package that owns no hints.
 
 The render of a whole read (no `--package`) writes `omx-contract/numbers.h` and, beside it at its own path, every declared header that spells no `OMX_` name (no `scalars`, no `limits`): the layout
 omx-contract 2.14.0 installed. Beside them it writes `omx-contract/vocabulary.h`, and the json render

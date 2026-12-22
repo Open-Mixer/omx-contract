@@ -14,7 +14,7 @@ import { CONTRACT_FORMAT, SCHEMA_MAJOR, installedSchemaUrl, sha256 } from '../li
 import { loadData, packageVersion, resolveData } from '../lib/data.mjs';
 import { validateData } from '../lib/validate.mjs';
 import { renderC } from '../render/c.mjs';
-import { DATA, installTreeDomains, ROOT } from './helpers.mjs';
+import { DATA, installTreeDomains, ROOT, installOmxContract } from './helpers.mjs';
 
 const SCRATCH = mkdtempSync(join(tmpdir(), 'omx-contract-render-'));
 after(() => rmSync(SCRATCH, { recursive: true, force: true }));
@@ -171,7 +171,7 @@ test('two files that declare one header are refused, naming both', () => {
 /** A contract directory: omx-contract's data/ as installed, and the package acme holding the fixture file. */
 function directory() {
   const root = join(SCRATCH, `cd-${n++}`);
-  execFileSync('sh', [join(ROOT, 'tools/install-contract-dir.sh'), '-x', 'scale-vectors.json', 'omx-contract', packageVersion(ROOT), DATA, root, 'data'], { stdio: 'ignore' });
+  installOmxContract(root);
   installTreeDomains(root);
   const dir = join(root, 'acme');
   const doc = { ...acme(), $schema: installedSchemaUrl(SCHEMA_MAJOR) };
@@ -275,7 +275,7 @@ test('a package-scope limits header frames the OMX_* defines of every item of it
 
 test('a package-scope header is cut to its package in a contract directory', () => {
   const root = join(SCRATCH, `cd-${n++}`);
-  execFileSync('sh', [join(ROOT, 'tools/install-contract-dir.sh'), '-x', 'scale-vectors.json', 'omx-contract', packageVersion(ROOT), DATA, root, 'data'], { stdio: 'ignore' });
+  installOmxContract(root);
   installTreeDomains(root);
   const dir = join(root, 'acme');
   const files = {};

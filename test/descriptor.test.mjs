@@ -18,7 +18,7 @@ import { fileProblems } from '../lib/validate.mjs';
 import { renderC } from '../render/c.mjs';
 import { renderJson } from '../render/json.mjs';
 import { renderTs } from '../render/ts.mjs';
-import { DATA, installTreeDomains, ROOT } from './helpers.mjs';
+import { DATA, installTreeDomains, ROOT, installOmxContract } from './helpers.mjs';
 
 const FIXTURES = join(ROOT, 'examples/descriptors');
 const SCHEMA = JSON.parse(readFileSync(join(ROOT, 'schema/omx-contract.schema.json'), 'utf8'));
@@ -45,7 +45,7 @@ let n = 0;
 /** A contract directory holding omx-contract's data/ as the install writes it and the package `pkg` holding `files`. */
 function directory(files, pkg = 'omx-plugins') {
   const root = join(SCRATCH, `cd-${n++}`);
-  execFileSync('sh', [join(ROOT, 'tools/install-contract-dir.sh'), '-x', 'scale-vectors.json', 'omx-contract', packageVersion(ROOT), DATA, root, 'data'], { stdio: 'ignore' });
+  installOmxContract(root);
   installTreeDomains(root);
   const dir = join(root, pkg);
   const listed = {};
@@ -91,6 +91,10 @@ test('the five example descriptors, one per origin, one stating unknown and an E
     assert.deepEqual(entriesOf(`descriptors/${name}.json`, doc), [], `${name}: a descriptor declares no item`);
   }
   assert.deepEqual([AUTHORED, AUTHORED_EQ, BUILT, SCANNED_LV2, SCANNED_CLAP].map((x) => fixture(x).origin), ['authored', 'authored', 'built', 'scanned', 'scanned']);
+  // a scanned descriptor is marked with the scanner that wrote it, the two words omx-clap-scan --json prints as its
+  // preamble; an authored or built one is its owner's build, named by integrity (plugin-hostd#506)
+  for (const name of [SCANNED_LV2, SCANNED_CLAP]) assert.deepEqual(fixture(name).scan, { scanner: 'omx-clap-scan', version: '0.42.3' }, name);
+  for (const name of [AUTHORED, AUTHORED_EQ, BUILT]) assert.equal(fixture(name).scan, undefined, name);
 });
 
 // The example states travels of its own: the delay kernel's values are omx-dsp's, held by its own tests.
@@ -159,9 +163,15 @@ test('the words are the closed lists of docs/descriptors.md', () => {
   assert.deepEqual($.port.properties.layout.enum, ['mono', 'stereo', 'surround']);
   assert.deepEqual($.port.properties.dialects.items.enum, ['clap', 'midi', 'midiMpe', 'midi2']);
   assert.deepEqual($.plugin.properties.features.items.enum, ['audio-effect', 'instrument', 'note-effect', 'analyzer']);
-  assert.deepEqual(Object.keys($.descriptor.properties), ['$schema', 'requires', 'origin', 'plugin', 'controls', 'ports', 'instrument', 'needs', 'latency', 'easy', 'meters', 'choiceUnits', 'units', 'integrity', 'extensions', 'source']);
+  assert.deepEqual(Object.keys($.descriptor.properties), ['$schema', 'requires', 'origin', 'plugin', 'controls', 'ports', 'instrument', 'needs', 'latency', 'easy', 'meters', 'choiceUnits', 'units', 'integrity', 'scan', 'extensions', 'source']);
   assert.deepEqual($.descriptorIntegrity.required, ['version', 'commit']);
   assert.deepEqual(Object.keys($.descriptorIntegrity.properties), ['version', 'commit']);
+  assert.deepEqual($.descriptorScan.required, ['scanner', 'version']);
+  assert.deepEqual(Object.keys($.descriptorScan.properties), ['scanner', 'version']);
+  assert.equal($.descriptorScan.additionalProperties, false);
+  // the mark stands only on a scanned descriptor: the schema says so, no reader keeps the rule
+  assert.deepEqual($.descriptor.if, { required: ['scan'] });
+  assert.deepEqual($.descriptor.then, { properties: { origin: { const: 'scanned' } } });
   assert.deepEqual(PARAM_SCALE_IDS, ['linear', 'log', 'stepped']);
   assert.deepEqual($.descriptorMeter.properties.kind.enum, ['level', 'gain-reduction']);
   const doc = readFileSync(join(ROOT, 'docs/descriptors.md'), 'utf8');
@@ -190,12 +200,30 @@ test('a word the schema does not have is contract.file.invalid, never skipped', 
     ['an integrity commit in capitals', (d) => { d.integrity = { version: d.plugin.version, commit: COMMIT.toUpperCase() }; }],
     ['an integrity without its commit', (d) => { d.integrity = { version: d.plugin.version }; }],
     ['an integrity with a key it does not have', (d) => { d.integrity = { version: d.plugin.version, commit: COMMIT, sha256: COMMIT }; }],
+    ['a scan on an authored descriptor (its owner\'s build wrote it; integrity names the build)', (d) => { d.scan = { scanner: 'omx-clap-scan', version: '0.42.3' }; }],
   ];
   for (const [what, fn] of arms) {
     const d = broken(AUTHORED, fn);
     assert.deepEqual(codesOf(d), ['schema'], what);
     assert.equal(readerRefusal(d), CONTRACT_CODES.fileInvalid, what);
   }
+  // the scan word's shape, on the scanned fixture that carries it well formed (plugin-hostd#506)
+  const scanArms = [
+    ['a scan without its version', (d) => { delete d.scan.version; }],
+    ['a scan without its scanner', (d) => { delete d.scan.scanner; }],
+    ['a scan with a key it does not have', (d) => { d.scan.sha256 = COMMIT; }],
+    ['a scan whose version is no string', (d) => { d.scan.version = 42; }],
+    ['a scan whose scanner is empty', (d) => { d.scan.scanner = ''; }],
+    ['a scan that is a bare string', (d) => { d.scan = 'omx-clap-scan 0.42.3'; }],
+  ];
+  for (const [what, fn] of scanArms) {
+    const d = broken(SCANNED_CLAP, fn);
+    assert.deepEqual(codesOf(d), ['schema'], what);
+  }
+  const builtScan = broken(BUILT, (d) => { d.scan = { scanner: 'omx-clap-scan', version: '0.42.3' }; });
+  assert.deepEqual(codesOf(builtScan), ['schema'], 'a scan on a built descriptor');
+  const noScan = broken(SCANNED_CLAP, (d) => { delete d.scan; });
+  assert.deepEqual(codesOf(noScan), [], 'a scanned descriptor before the word is valid: a consumer treats it as absent and rescans, the schema refuses nothing');
   const midi1 = broken(BUILT, (d) => { d.ports[0].dialects = ['midi1']; });
   assert.deepEqual(codesOf(midi1), ['schema'], 'midi1 is CLAP\'s midi');
 });
@@ -258,8 +286,10 @@ for (const [what, name, fn, code] of ARMS) {
     const problems = problemsOf(d);
     assert.deepEqual([...new Set(problems.map((p) => p.code))], [CONTRACT_CODES[code]], `${what}: ${JSON.stringify(problems)}`);
     assert.ok(problems.every((p) => p.name === code && p.file === 'descriptors/x.json'));
-    // the reader refuses a scanned file for its origin before its rules, so a scanned fixture is read as built
-    assert.equal(readerRefusal(d.origin === 'scanned' ? { ...d, origin: 'built' } : d), CONTRACT_CODES[code]);
+    // the reader refuses a scanned file for its origin before its rules, so a scanned fixture is read as built, and
+    // without its scan word: the schema allows that only on a scanned descriptor
+    const { scan: _scan, ...asBuilt } = d;
+    assert.equal(readerRefusal(d.origin === 'scanned' ? { ...asBuilt, origin: 'built' } : d), CONTRACT_CODES[code]);
   });
 }
 

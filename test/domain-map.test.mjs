@@ -26,7 +26,7 @@ import { CONTRACT_FORMAT, SCHEMA_MAJOR, installedSchemaUrl } from '../lib/contra
 import { domainDataFiles, readDomain } from '../lib/domain.mjs';
 import { openDomainAt } from '../lib/domain-reader.mjs';
 import { packageVersion } from '../lib/data.mjs';
-import { CLAP_TERMS, DATA, installTreeDomains, LV2_TERMS, ROOT, scratchUnion, domainOwner } from './helpers.mjs';
+import { CLAP_TERMS, DATA, installTreeDomains, LV2_TERMS, ROOT, scratchUnion, domainOwner, installOmxContract } from './helpers.mjs';
 
 const FIX = join(ROOT, 'test/fixtures/domain-map');
 const SCRATCH = mkdtempSync(join(tmpdir(), 'omx-domain-map-'));
@@ -88,7 +88,7 @@ function termsDomain(dir, name, owner) {
 const CONTRACT_DIR = join(SCRATCH, 'contract-dir');
 {
   const sh = join(ROOT, 'tools/install-contract-dir.sh');
-  execFileSync('sh', [sh, '-x', 'scale-vectors.json', 'omx-contract', packageVersion(ROOT), DATA, CONTRACT_DIR, 'data'], { stdio: 'ignore' });
+  installOmxContract(CONTRACT_DIR);
   execFileSync('sh', [sh, '--domain', join(ROOT, 'contract.d/contract'), CONTRACT_DIR, domainOwner(join(ROOT, 'contract.d/contract'))], { stdio: 'ignore' });
   installTreeDomains(CONTRACT_DIR);
   for (const d of [termsDomain(LV2_TERMS, 'lv2', 'plugin-db'), termsDomain(CLAP_TERMS, 'clap', 'omx-clap')]) execFileSync('sh', [sh, '--domain', d, CONTRACT_DIR, domainOwner(d)], { stdio: 'ignore' });

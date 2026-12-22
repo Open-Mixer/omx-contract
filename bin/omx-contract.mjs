@@ -48,7 +48,7 @@ import { allWordItems, restatedFindingsOf, wordItems } from '../lib/restated-wor
 import { migrateNames, migrateTableProblems, rowProblems } from '../lib/naming-migrate.mjs';
 import { renderC } from '../render/c.mjs';
 import { domainCodesC } from '../render/codes.mjs';
-import { renderLv2 } from '../render/hints.mjs';
+import { hintsHeader, renderHintsHeader, renderLv2 } from '../render/hints.mjs';
 import { renderMd } from '../render/md.mjs';
 import { renderJson } from '../render/json.mjs';
 import { renderOwnerTs, renderTs } from '../render/ts.mjs';
@@ -328,17 +328,27 @@ export function renderTarget(target, argv) {
     // the reference pages of the package's items (docs/render.md, #202)
     if (target === 'md') { resolved.delete(TOOL_TABLE); return renderMd(resolved, { pkg, fallback: pkg, sources: mdSources(data) }); }
     const files = data.files.filter((f) => (f.pkg ?? pkg) === pkg);
-    // A domain is read at run time: its one render is its codes header (docs/render.md)
+    // a domain's owner, as its info.x-owner names it: the hint carriers render for the package that owns the domain
+    // declaring the hints (W12 D2), plugin-hostd-protocol's resource domain
+    const ownerOf = (p) => data.packages?.get(p)?.manifest?.owner;
+    const hintsC = () => { const h = renderHintsHeader(resolved, { pkg, ownerOf }); return h ? [{ path: hintsHeader(pkg), text: h }] : []; };
+    if (target === 'lv2') {
+      const ttl = renderLv2(resolved, { pkg, ownerOf });
+      if (ttl.length) return ttl;
+      throw new Usage(`${pkg} owns no resource hints: --package renders lv2 for the package whose domain declares them`);
+    }
+    // A domain is read at run time: its one render is its codes header (docs/render.md), and the hint carriers of the
+    // hints it owns
     const marked = data.packages?.get(pkg)?.codes;
     if (marked !== undefined) {
-      if (target === 'c') return domainCodesC(resolved, pkg, marked, data.packages.get(pkg).manifest?.owner);
+      if (target === 'c') return [...domainCodesC(resolved, pkg, marked, data.packages.get(pkg).manifest?.owner), ...hintsC()];
       throw new Usage(`${pkg} is a domain: it renders its codes header only (--target c), its words are read at run time`);
     }
     // the reader's own table renders only as the contract domain's codes header (above), never in its owner's
     resolved.delete(TOOL_TABLE);
-    if (target === 'c') return renderC(resolved, { pkg });
+    if (target === 'c') return renderC(resolved, { pkg, ownerOf });
     if (target === 'ts') return renderOwnerTs(resolved, pkg, files);
-    throw new Usage('the json and lv2 renders are the whole read, named @openmixer/omx-contract: --package renders c and ts');
+    throw new Usage('the json render is the whole read, named @openmixer/omx-contract: --package renders c, ts and, for the owner of the resource hints, lv2');
   }
   // The reader's own table is no declaration: the installed `contract` domain holds it (docs/contract-dir.md, "The refusal codes"),
   // and no whole-read render carries it, as the render of data/ never reads it (its one render is omx-contract/codes.h).
@@ -398,8 +408,10 @@ function finishRender(target, out, files, argv, shapes) {
     const named = new Set(files.map((f) => f.path));
     // include/ also holds the hand-written C of the package (not rendered), which the npm tarball and the -devel packages ship beside the renders
     if (target === 'c') for (const h of ['json_write', 'domain', 'check']) named.add(`${BASE_MODULE}/${h}.h`);
-    // the json, lv2 and py renders are committed side by side (share/omx-contract/): each knows the others' files
-    if (['json', 'lv2', 'py'].includes(target) || (shapes && target === 'py')) {
+    // the json, lv2 and py renders are committed side by side (share/omx-contract/): each knows the others' files. A
+    // package's render owns no directory (no extra file is named below), and has no json render to ask (W12 D2: an
+    // owner's lv2 is its hints' Turtle alone)
+    if (opt(argv, '--package') === undefined && (['json', 'lv2', 'py'].includes(target) || (shapes && target === 'py'))) {
       for (const t of ['json', 'lv2']) for (const f of renderTarget(t, argv)) named.add(f.path);
       // share/omx-contract/ also holds the hand-written Python catalog and position-law readers (not rendered)
       named.add('omx_contract_catalog.py');

@@ -16,7 +16,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { loadData } from '../lib/data.mjs';
-import { DATA, ROOT } from './helpers.mjs';
+import { DATA, MOVED_RESOURCES, ROOT } from './helpers.mjs';
 
 const ROWS = {
   V22: ['READOUT_RATE_HZ'],
@@ -40,8 +40,8 @@ const inRead = (data) => GONE.filter((n) => loadData(data).items.has(n));
 test('the leaving items are in no file of data/, read through the loader', () => {
   assert.deepEqual(inRead(DATA), []);
   for (const f of ['primitives.json', 'curves.json', 'plugin-features.json', 'panel.json', 'param-contract.json']) assert.ok(!existsSync(join(DATA, f)), `data/${f} held only leaving items`);
-  const rates = JSON.parse(readFileSync(join(DATA, 'rates.json'), 'utf8'));
-  assert.ok(rates.STANDARD_SAMPLE_RATES && rates.STANDARD_QUANTA, 'the standard rates and quanta stay (V25)');
+  // the standard rates and quanta stayed in V25, and went to omx-dsp in W12 with the resource profile
+  assert.ok(!existsSync(join(DATA, 'rates.json')) && !existsSync(join(DATA, 'resource-profile.json')), 'the last two files moved to their owners (W12)');
 });
 
 test('no committed render, catalog or ownership list names a leaving item', () => {
@@ -88,9 +88,11 @@ test('V27b: no CLAP terms item in the read, no data/formats/clap, and no RESOURC
   const data = loadData(DATA);
   assert.deepEqual([...data.items.keys()].filter((n) => /^CLAP_.*_TERMS$/.test(n)), []);
   assert.ok(!existsSync(join(DATA, 'formats')));
-  const resource = [...data.items.values()].filter((i) => i.name.startsWith('RESOURCE_'));
-  assert.ok(resource.length > 0, 'positive control: the RESOURCE_ items stay this pass');
-  assert.deepEqual(resource.flatMap((i) => Object.values(i.item.words ?? {}).flatMap((w) => w.from ?? [])), []);
+  // the RESOURCE_ items are plugin-hostd-protocol's since W12: the file as they left, a fixture, takes no format term either
+  assert.ok(![...data.items.keys()].some((n) => n.startsWith('RESOURCE_')), 'no RESOURCE_ item in omx-contract\'s read (W12)');
+  const resource = Object.entries(JSON.parse(readFileSync(MOVED_RESOURCES, 'utf8'))).filter(([n]) => n.startsWith('RESOURCE_'));
+  assert.ok(resource.length > 0, 'positive control: the RESOURCE_ items of the fixture');
+  assert.deepEqual(resource.flatMap(([, i]) => Object.values(i.words ?? {}).flatMap((w) => w.from ?? [])), []);
 });
 
 // The CLAP core's packages are omx-clap (coordinator, 2026-11-20): omx-clap-contract, omx-clap-devel and

@@ -3,7 +3,7 @@
   "$id": "https://openmixer.org/schema/omx-contract/v0/omx-contract.schema.json",
   "title": "omx-contract data file",
   "description": "A map from an export name to one item: a scalar, a travels table or travel, a sheet, a list, a set, codes, words, a format's terms or a host's verbs. GPL-3.0-or-later.",
-  "x-omx-schema-version": "0.30.0",
+  "x-omx-schema-version": "0.31.0",
   "type": "object",
   "if": { "required": ["origin"] },
   "then": { "$ref": "#/$defs/descriptor" },
@@ -71,11 +71,14 @@
           "items": { "$ref": "#/$defs/descriptorOwnUnit" }
         },
         "integrity": { "$ref": "#/$defs/descriptorIntegrity" },
+        "scan": { "$ref": "#/$defs/descriptorScan" },
         "extensions": { "$ref": "#/$defs/extensions" },
         "source": { "$ref": "#/$defs/source" }
       },
       "required": ["origin", "plugin", "controls", "ports"],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "if": { "required": ["scan"] },
+      "then": { "properties": { "origin": { "const": "scanned" } } }
     },
     "extensions": {
       "type": "object",
@@ -279,6 +282,16 @@
         "commit": { "type": "string", "pattern": "^[0-9a-f]{40}$" }
       },
       "required": ["version", "commit"],
+      "additionalProperties": false
+    },
+    "descriptorScan": {
+      "type": "object",
+      "description": "The scanner that wrote a scanned descriptor (docs/descriptors.md): scanner, its name, and version, its own, the two words omx-clap-scan prints as the preamble of its --json run, read from the scanner, never typed. A consumer that holds descriptors treats a file whose scan is not the installed scanner's, or that has none, as absent and rescans on the next add, so a descriptor a broken scanner wrote never outlives the scanner's fix. Only on an origin: scanned descriptor; an authored or built file names its build in integrity.",
+      "properties": {
+        "scanner": { "$ref": "#/$defs/text" },
+        "version": { "$ref": "#/$defs/text" }
+      },
+      "required": ["scanner", "version"],
       "additionalProperties": false
     },
     "descriptorMeter": {

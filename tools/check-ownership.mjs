@@ -38,6 +38,16 @@ const SCHEMAS = ['schema/omx-contract.schema.json', 'shapes/travel.schema.json']
  * 2026-11-21) went with the item, which moved to omx-clap (V23d). Nothing may grow a moving-out item.
  */
 export const GROW_RULED = new Map();
+/**
+ * The items that moved out of omx-contract, each with the owner that declares it now: never declared here again, never
+ * listed as owned or as moving out (W12, owner ruling 2026-12-21: the last six of
+ * #81). A name on this map comes back only by a ruling that edits it.
+ */
+export const MOVED_OUT = new Map([
+  ['STANDARD_SAMPLE_RATES', 'omx-dsp'], ['STANDARD_QUANTA', 'omx-dsp'],
+  ['RESOURCE_KINDS', 'plugin-hostd-protocol'], ['RESOURCE_UNITS', 'plugin-hostd-protocol'],
+  ['RESOURCE_BASES', 'plugin-hostd-protocol'], ['RESOURCE_HINTS', 'plugin-hostd-protocol'],
+]);
 const NAME = /^([A-Z][A-Za-z0-9_]*|[a-z][a-z0-9/.-]*\.json#(\/[^\s#]*)?)$/;
 
 /** The words of an item: the keys of what it enumerates, or the members of its list. */
@@ -106,8 +116,12 @@ export function parseExceptions(text, file, problems) {
 /**
  * The findings. `decl` is declared(); `lists` and `base` are `{ owned, moving, words }` (sets and the words object), `base`
  * null when the base predates the gate.
+ * PRE: `decl` is a Map, `lists.owned` and `lists.moving` are Sets, `lists.words` an object.
+ * POST: one message per finding, empty when the tree is clean: among them every name on the moving-out list (it stays
+ * empty, W12) and every MOVED_OUT item declared or listed here, named with its owner; nothing is changed.
  */
 export function ownershipProblems(decl, lists, base) {
+  if (!(decl instanceof Map) || !(lists?.owned instanceof Set) || !(lists?.moving instanceof Set)) throw new TypeError('ownershipProblems: decl is a Map, lists.owned and lists.moving are Sets');
   const problems = [];
   const { owned, moving, words } = lists;
   const grow = new Map();
@@ -119,7 +133,13 @@ export function ownershipProblems(decl, lists, base) {
     for (const w of bad) problems.push(`ownership/grow-exceptions.txt: ${name}: the word "${w}" is no word its ruling names`);
     if (!bad.length) grow.set(name, ws);
   }
+  // every move of #81 is done (W12): the list stays empty, and a moved item is refused wherever it comes back
+  for (const name of moving) problems.push(`ownership/moving-out.txt: ${name}: the list stays empty: every move of omx-contract#81 is done, and a vocabulary that leaves goes to its owner in one change`);
+  for (const [rel, names] of [['ownership/owned.txt', owned], ['ownership/moving-out.txt', moving]]) {
+    for (const name of names) if (MOVED_OUT.has(name)) problems.push(`${rel}: ${name} moved to ${MOVED_OUT.get(name)}: an item moves out, never back`);
+  }
   for (const [name, { file }] of decl) {
+    if (MOVED_OUT.has(name)) { problems.push(`${name} (${file}) moved to ${MOVED_OUT.get(name)}: it is declared there, never here again`); continue; }
     if (!owned.has(name) && !moving.has(name)) problems.push(`${name} (${file}) is in neither ownership/owned.txt nor ownership/moving-out.txt: a new vocabulary lives with its owner, not here`);
   }
   for (const name of [...owned, ...moving]) {
@@ -140,6 +160,7 @@ export function ownershipProblems(decl, lists, base) {
       for (const w of words[name] ?? []) if (base.moving.has(name) && !was.has(w) && !grow.get(name)?.has(w)) problems.push(`${name}: the word "${w}" is added to a moving out item in ownership/words.json: it only shrinks`);
     }
   }
+  if (!problems.every((m) => typeof m === 'string')) throw new Error('ownershipProblems: POST: every finding is a message');
   return problems;
 }
 

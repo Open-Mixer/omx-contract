@@ -13,7 +13,7 @@ import { loadData, resolveData } from '../lib/data.mjs';
 import { renderC } from '../render/c.mjs';
 import { renderJson } from '../render/json.mjs';
 import { renderTs } from '../render/ts.mjs';
-import { DATA, RENDERS, ROOT, UNION, editData, scratchData } from './helpers.mjs';
+import { DATA, MOVED_RATES, RENDERS, ROOT, UNION, editData, scratchData } from './helpers.mjs';
 
 const all = (dir) => {
   const r = resolveData(loadData(dir));
@@ -54,7 +54,7 @@ test('move the sample rates: the list, the rate block and RT target readers foll
 });
 
 test('declare the quanta: the console set is the contract\'s, and the readers follow a moved one', () => {
-  const quanta = JSON.parse(readFileSync(`${DATA}/rates.json`, 'utf8')).STANDARD_QUANTA.values;
+  const quanta = JSON.parse(readFileSync(MOVED_RATES, 'utf8')).STANDARD_QUANTA.values;
   assert.deepEqual(quanta, [32, 64, 128, 256, 512, 1024], 'the quanta decided on omx-contract#94');
   const dir = scratchData();
   editData(dir, 'rates.json', (d) => { d.STANDARD_QUANTA.values.push(2048); });

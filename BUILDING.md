@@ -61,9 +61,9 @@ render/                      the c, ts and json renderers
 include/         the committed c render (what omx-contract-devel installs)
 share/omx-contract/          the committed json render (resolved data, what omx-contract-data installs)
 test/                        schema, semantic checks, goldens, perturbation, semver, round trip
-  fixtures/owners-2.14.0/    omx-clap-core's hosting file at its 2.14.0 bytes, less the two codes 3.0.0 removed, until omx-clap-core carries its own proof (#192)
+  fixtures/owners-2.14.0/    omx-clap's hosting file at its 2.14.0 bytes, less the two codes 3.0.0 removed
   fixtures/tool-kernels/     invented kernels, primitives and answers: every shape the tool's tests read and break (no owner's data)
-  fixtures/package-codes/    omx-clap-core's hosting/cost.json as omx-contract held it until 2.20.0: the codes kind's fixture
+  fixtures/package-codes/    omx-clap's hosting/cost.json as omx-contract held it until 2.20.0: the codes kind's fixture
 recipes/kernel.recipe.json   what a complete kernel has; an owner's recipes/answers/ records where each value comes from
 tools/omx-new-kernel.mjs     the kernel wizard and importer; tools/kernel-recipe.mjs the completeness check an owner runs
                              over its own tree (omx-dsp: make contract-proof, with the round-trip over its definitions)

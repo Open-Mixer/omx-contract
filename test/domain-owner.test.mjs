@@ -19,7 +19,7 @@ import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { CONTRACT_FORMAT } from '../lib/contract-dir.mjs';
 import { packageVersion } from '../lib/data.mjs';
-import { DATA, installTreeDomains, installVerbHosts, ROOT, domainOwner } from './helpers.mjs';
+import { DATA, domainOwner, installOmxContract, installTreeDomains, installVerbHosts, RENDERS, ROOT } from './helpers.mjs';
 
 const SCRATCH = mkdtempSync(join(tmpdir(), 'omx-domain-owner-'));
 after(() => rmSync(SCRATCH, { recursive: true, force: true }));
@@ -60,7 +60,7 @@ function tree() {
 /** A contract directory holding omx-contract as `make install` writes it; its root. */
 function contractDir() {
   const root = join(SCRATCH, `cd-${n++}`);
-  execFileSync('sh', [SH, '-x', 'scale-vectors.json', 'omx-contract', packageVersion(ROOT), DATA, root, 'data'], { stdio: 'ignore' });
+  installOmxContract(root);
   execFileSync('sh', [SH, '--domain', join(ROOT, 'contract.d/contract'), root, domainOwner(join(ROOT, 'contract.d/contract'))], { stdio: 'ignore' });
   installTreeDomains(root);
   installVerbHosts(root);
@@ -150,7 +150,8 @@ test('a domain item\'s banner names its domain\'s document, contract.d/<domain>/
   const ts = readFileSync(join(ROOT, 'test/golden/ts/omx-contract.js'), 'utf8');
   assert.match(ts, /@see contract\.d\/param\/param\.json/);
   assert.doesNotMatch(ts, /@see param\/param\.json/);
-  assert.match(ts, /@see data\/rates\.json/, 'a data item keeps its data/<file>');
+  // omx-contract's own data/ declares no item since W12: a data item of the union (the moved files as a fixture) keeps its data/<file>
+  assert.match(readFileSync(join(RENDERS, 'test/golden/ts/omx-contract.js'), 'utf8'), /@see data\/rates\.json/, 'a data item keeps its data/<file>');
 });
 
 // A nested domain (plugin-hostd/grouping) is named by its path after the last contract.d/, as

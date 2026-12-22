@@ -1430,7 +1430,7 @@
           {
             "const": "peaking",
             "title": "peaking",
-            "description": "A peaking response, a bell: a boost or a cut around a centre frequency.",
+            "description": "A peaking response: a boost or a cut around a centre frequency.",
             "x-code": 0,
             "x-text": "A peaking filter."
           },

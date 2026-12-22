@@ -6,23 +6,22 @@
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { test } from 'node:test';
 import { layoutProblems, readFiles } from '../tools/data-layout.mjs';
-import { CLAP_TERMS, DATA, LV2_TERMS, ROOT } from './helpers.mjs';
+import { CLAP_TERMS, DATA, LV2_TERMS, MOVED_RATES, MOVED_RESOURCES, ROOT } from './helpers.mjs';
 
 const files = () => structuredClone(readFiles(DATA));
-const doc = (fs, rel) => fs.find((f) => f.rel === rel).doc;
 
 test('every file of data/ sits where its rule places it', () => {
   assert.deepEqual(layoutProblems(files()), []);
+  assert.throws(() => layoutProblems([{ rel: 'x.json' }]), /PRE: files is an array/);
 });
 
 test('data/ holds no hosting code: they are omx-clap-core\'s, and no codes item at all: the refusal codes are the contract domain\'s', () => {
-  const fs = files();
-  assert.ok(fs.length > 1, 'positive control: the files');
-  assert.deepEqual(fs.filter((f) => f.rel.startsWith('hosting/')).map((f) => f.rel), []);
-  assert.deepEqual(fs.filter((f) => Object.values(f.doc).some((v) => v?.kind === 'codes')).map((f) => f.rel), []);
+  // data/ declares no item since W12: its last two files moved to their owners
+  assert.deepEqual(files(), []);
+  assert.deepEqual(layoutProblems(files()), []);
 });
 
 test('sabotage: an owner\'s hosting file put back into data/ is named', () => {
@@ -33,8 +32,11 @@ test('sabotage: an owner\'s hosting file put back into data/ is named', () => {
 
 test('sabotage: a codes item in data/ is named', () => {
   const fs = files();
-  doc(fs, 'resource-profile.json').RESOURCE_STRAY_CODES = { kind: 'codes', doc: 'd', codes: { stray: { code: 'hosting.cost.stray' } } };
-  assert.deepEqual(layoutProblems(fs), ['resource-profile.json: RESOURCE_STRAY_CODES: a codes item in data/ (the refusal codes are the contract domain\'s)']);
+  fs.push({ rel: 'kernels/stray.json', doc: { RESOURCE_STRAY_CODES: { kind: 'codes', doc: 'd', codes: { stray: { code: 'hosting.cost.stray' } } } } });
+  assert.deepEqual(layoutProblems(fs), [
+    'kernels/stray.json: no rule of docs/data-layout.md places this file',
+    'kernels/stray.json: RESOURCE_STRAY_CODES: a codes item in data/ (the refusal codes are the contract domain\'s)',
+  ]);
 });
 
 test('sabotage: a format terms file put back into data/ is named, by its place and by its kind', () => {
@@ -48,11 +50,10 @@ test('sabotage: a format terms file put back into data/ is named, by its place a
   }
 });
 
-test('sabotage: a word file\'s item without its prefix is named', () => {
+test('sabotage: a file moved to its owner put back into data/ is named (W12)', () => {
   const fs = files();
-  const m = doc(fs, 'resource-profile.json');
-  m.BASES = m.RESOURCE_BASES;
-  assert.deepEqual(layoutProblems(fs), ['resource-profile.json: BASES: an item of resource-profile.json is named RESOURCE_...']);
+  for (const f of [MOVED_RATES, MOVED_RESOURCES]) fs.push({ rel: basename(f), doc: JSON.parse(readFileSync(f, 'utf8')) });
+  assert.deepEqual(layoutProblems(fs), ['rates.json: no rule of docs/data-layout.md places this file', 'resource-profile.json: no rule of docs/data-layout.md places this file']);
 });
 
 test('sabotage: a file no rule places is named', () => {

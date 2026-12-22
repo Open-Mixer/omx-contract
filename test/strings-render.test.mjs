@@ -19,7 +19,7 @@ import { test } from 'node:test';
 import { loadData, packageVersion, resolveData } from '../lib/data.mjs';
 import { validateData } from '../lib/validate.mjs';
 import { renderC } from '../render/c.mjs';
-import { DATA, installTreeDomains, ROOT, domainOwner } from './helpers.mjs';
+import { DATA, installTreeDomains, ROOT, domainOwner, installOmxContract } from './helpers.mjs';
 import { CONTRACT_FORMAT } from '../lib/contract-dir.mjs';
 
 const FIX = join(ROOT, 'test/fixtures/package-strings');
@@ -109,7 +109,7 @@ test('the root form: one domain, its root x-render declaring both headers (the i
   try {
     // a contract directory holding omx-contract as make install writes it (the param domain, PARAM_UNITS, with it)
     const root = join(dir, 'cd');
-    execFileSync('sh', [SH, '-x', 'scale-vectors.json', 'omx-contract', packageVersion(ROOT), DATA, root, 'data'], { stdio: 'ignore' });
+    installOmxContract(root);
     execFileSync('sh', [SH, '--domain', join(ROOT, 'contract.d/contract'), root, domainOwner(join(ROOT, 'contract.d/contract'))], { stdio: 'ignore' });
     installTreeDomains(root);
     const dom = join(dir, 'contract.d', 'acme-param');

@@ -63,7 +63,7 @@ lib/codes.mjs: $(wildcard src/lib/*.mts) tsconfig.lib.json
 
 # The headers compile on their own, warnings as errors: the committed renders and the verbs fixture's (test/golden/verbs/).
 check: all
-	printf '#include <omx-contract/numbers.h>\n#include <omx-contract/vocabulary.h>\n#include <omx-contract/resource_hints.h>\n#include <omx-contract/json_write.h>\nint main(void) { return OMX_STANDARD_SAMPLE_RATES_COUNT > 0u && OMX_DECLARED_RATE_COUNT > 0 && OMX_PARAM_SCALES_LINEAR < OMX_PARAM_SCALES_COUNT && OMX_RESOURCE_HINT_COUNT > 0u && omx_json_string(0, 0, "a") == 3 ? 0 : 1; }\n' > check-headers.c
+	printf '#include <omx-contract/numbers.h>\n#include <omx-contract/vocabulary.h>\n#include <omx-contract/json_write.h>\nint main(void) { return OMX_PARAM_SCALES_LINEAR < OMX_PARAM_SCALES_COUNT && omx_json_string(0, 0, "a") == 3 ? 0 : 1; }\n' > check-headers.c
 	$(CC) -std=c11 -Wall -Wextra -Werror -Wno-unused-function -Iinclude -Isrc check-headers.c -o check-headers
 	./check-headers
 	printf '#include "omx-contract/host_verbs.h"\n#include "c/verbs-fixture/host.h"\n#include "c/verbs-fixture/vocabulary.h"\nint main(void) { return omx_host_verb_level(OMX_VERB_CHAIN, OMX_HOST_VERB_HOST_PLUGIN_HOSTD) == OMX_HOST_VERB_REQUIRED && verbs_fixture_host_verb_find(OMX_VERB_PARAM_INFO) != NULL ? 0 : 1; }\n' > check-headers.c
@@ -80,6 +80,7 @@ PYTHONDIR = $(shell python3 -c 'import sysconfig; print(sysconfig.get_path("pure
 install-python:
 	install -d $(DESTDIR)$(PYTHONDIR)/omx_contract
 	install -m 0644 python/omx_contract/__init__.py $(DESTDIR)$(PYTHONDIR)/omx_contract/__init__.py
+	install -m 0644 python/omx_contract/level.py $(DESTDIR)$(PYTHONDIR)/omx_contract/level.py
 	install -m 0644 share/omx-contract/omx_contract_catalog.py $(DESTDIR)$(PYTHONDIR)/omx_contract/catalog.py
 	install -m 0644 share/omx-contract/omx_contract_scale.py $(DESTDIR)$(PYTHONDIR)/omx_contract/scale.py
 	install -d $(DESTDIR)$(PYTHONDIR)/omx_contract/shapes
@@ -89,7 +90,7 @@ install-python:
 install: all
 	install -d $(DESTDIR)$(INCLUDEDIR)/omx-contract $(DESTDIR)$(DATADIR)/omx-contract $(DESTDIR)$(PKGCONFIGDIR)
 	install -m 0644 $(filter-out $(DOMAIN_HEADERS),$(wildcard include/omx-contract/*.h)) $(DESTDIR)$(INCLUDEDIR)/omx-contract/
-	install -m 0644 share/omx-contract/omx-contract.json share/omx-contract/omx-vocabulary.schema.json share/omx-contract/omx-resource-hints.ttl share/omx-contract/omx_contract_catalog.py share/omx-contract/omx_contract_scale.py share/omx-contract/languages.json share/omx-contract/clap-kind-vectors.json schema/omx-contract.schema.json schema/domain.schema.json data/scale-vectors.json $(DESTDIR)$(DATADIR)/omx-contract/
+	install -m 0644 share/omx-contract/omx-contract.json share/omx-contract/omx-vocabulary.schema.json share/omx-contract/omx_contract_catalog.py share/omx-contract/omx_contract_scale.py share/omx-contract/languages.json share/omx-contract/clap-kind-vectors.json schema/omx-contract.schema.json schema/domain.schema.json data/scale-vectors.json $(DESTDIR)$(DATADIR)/omx-contract/
 	install -m 0755 tools/install-contract-dir.sh $(DESTDIR)$(DATADIR)/omx-contract/
 	# the kernel recipe a consumer's contract tools read (omx-contract#227): <datadir>/omx-contract/recipes/, the .pc's recipesdir
 	install -d $(DESTDIR)$(DATADIR)/omx-contract/recipes
@@ -98,7 +99,9 @@ install: all
 	install -m 0644 shapes/*.schema.json $(DESTDIR)$(DATADIR)/omx-contract/shapes/
 	install -d $(DESTDIR)$(DATADIR)/omx-contract/catalogs
 	install -m 0644 catalogs/*.json $(DESTDIR)$(DATADIR)/omx-contract/catalogs/
-	sh tools/install-contract-dir.sh -x scale-vectors.json omx-contract $(VERSION) data $(DESTDIR)$(CONTRACTDIR) data
+	# data/ declares no item since its last two files moved to their owners (W12): omx-contract is a
+	# package of domains only, its manifest naming them
+	sh tools/install-contract-dir.sh --owner omx-contract $(VERSION) $(DESTDIR)$(CONTRACTDIR) contract param law meter tempo rme graph oracle engine console
 	sh tools/install-contract-dir.sh --domain contract.d/contract $(DESTDIR)$(CONTRACTDIR) omx-contract
 	sh tools/install-contract-dir.sh --domain contract.d/param $(DESTDIR)$(CONTRACTDIR) omx-contract
 	sh tools/install-contract-dir.sh --domain contract.d/law $(DESTDIR)$(CONTRACTDIR) omx-contract

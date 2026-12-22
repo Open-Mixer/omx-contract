@@ -5,14 +5,15 @@
  * letter first, never a '-' or a '/'. `ns-per-sample` is `nsPerSample`, `dB/oct` is `dBPerOct`; the symbol a person
  * reads (`ns/sample`, `dB/oct`) is the unit's `x-symbol`, display only, never the word a wire or a file carries.
  *
- * Held here over every words item of data/ that names units (its name ends in `_UNITS`, today RESOURCE_UNITS), with a
+ * Held here over every words item of the test union that names units (its name ends in `_UNITS`: RESOURCE_UNITS, which
+ * plugin-hostd-protocol's resource domain holds since W12 and the union as a fixture, and PARAM_UNITS), with a
  * positive control: the same check, given a copy of the data with the old `ns-per-sample` put back, names that word.
  * PARAM_UNITS, the param domain's consts, is held by the domain reader (src/lib/domain.mts, the camelCase check).
  */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { loadData } from '../lib/data.mjs';
-import { DATA } from './helpers.mjs';
+import { UNION } from './helpers.mjs';
 
 const ID = /^[A-Za-z][A-Za-z0-9]*$/;
 
@@ -31,18 +32,18 @@ const unitWordProblems = (items) => {
 };
 
 test('every unit word of data/ is spelled as a standard id: no "-", no "/"', () => {
-  const { problems, seen } = unitWordProblems(loadData(DATA).items);
+  const { problems, seen } = unitWordProblems(loadData(UNION).items);
   assert.ok(seen >= 9, `the check read ${seen} unit words; RESOURCE_UNITS alone has nine`);
   assert.deepEqual(problems, []);
 });
 
 test('RESOURCE_UNITS states nanoseconds per sample as nsPerSample, the PARAM_UNITS id', () => {
-  const ru = [...loadData(DATA).items.values()].find(({ name }) => name === 'RESOURCE_UNITS').item;
+  const ru = [...loadData(UNION).items.values()].find(({ name }) => name === 'RESOURCE_UNITS').item;
   assert.equal(ru.words.nsPerSample.word, 'nsPerSample');
 });
 
 test('the check names a hyphenated or slashed unit word (positive control)', () => {
-  const items = loadData(DATA).items;
+  const items = loadData(UNION).items;
   const copy = new Map(items);
   const ru = structuredClone(items.get('RESOURCE_UNITS'));
   ru.item.words.nsPerSample.word = 'ns-per-sample';

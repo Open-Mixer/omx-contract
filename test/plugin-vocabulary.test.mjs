@@ -44,8 +44,7 @@ test('the scan words are a domain of omx-clap-core, no file of this tree (#157, 
   assert.equal(existsSync(join(ROOT, 'data', 'scan.json')), false);
 });
 
-test('the machine, measurement and qualification words are plugin-hostd\'s and plugin-qualify\'s domains, not files of this tree (#81)', () => {
-  for (const f of ['machine-class.json', 'measurement.json']) assert.equal(existsSync(join(ROOT, 'data', f)), false, f);
-  const left = Object.keys(read('data/resource-profile.json')).filter((k) => k !== '$schema');
-  assert.deepEqual(left, ['RESOURCE_KINDS', 'RESOURCE_UNITS', 'RESOURCE_BASES', 'RESOURCE_HINTS']);
+test('the machine, measurement, qualification and resource words are their owners\' domains, not files of this tree (#81, W12)', () => {
+  // the resource profile is plugin-hostd-protocol's resource domain since W12, the last of #81's moves
+  for (const f of ['machine-class.json', 'measurement.json', 'resource-profile.json']) assert.equal(existsSync(join(ROOT, 'data', f)), false, f);
 });

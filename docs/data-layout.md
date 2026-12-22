@@ -11,11 +11,9 @@ vocabulary is mapped beside them, so a word is there before a consumer asks for 
 
 ```
 data/
-  rates.json                   the standard sample rates and quanta (the parameter scales and units are the `param`
-                               domain, contract.d/param/param.json; the readout rate, the RT target and the oracle
-                               rates are omx-dsp's, sorting pass V22 and V25)
-  resource-profile.json        RESOURCE_*: what a host plans a plugin for, the host profile's budget shape and the
-                               hints a plugin declares about itself (docs/resource-hints.md)
+  (no declaration file since W12: the standard sample rates and quanta are omx-dsp's
+   data/primitives/rates.json, the resource profile RESOURCE_* plugin-hostd-protocol's `resource` domain; the
+   parameter scales and units are the `param` domain, contract.d/param/param.json)
   (the format terms are their owners' domains: the LV2 terms plugin-db's `lv2` domain, sorting pass V27a, plugin-db#66;
    the CLAP terms omx-clap's `clap` domain, V27b, clap#163, with their inventories and coverage checks)
 ```
@@ -28,7 +26,7 @@ package's verbs"); the hosts they name are omx-clap's `HOSTING_VERB_HOSTS` (its 
 
 | A word that is | Goes in | Its item |
 |---|---|---|
-| a resource a host plans for, its unit, its basis, a budget's scope | `resource-profile.json` | `RESOURCE_<LIST>`, kind `words` |
+| a resource a host plans for, its unit, its basis, a budget's scope | plugin-hostd-protocol's `resource` domain (W12) | `RESOURCE_<LIST>`, kind `words` |
 | a host a verb's `implementedBy` names | omx-clap's `data/hosting/verb-hosts.json` (V29) | `HOSTING_VERB_HOSTS`, kind `words` |
 | an LV2 term `<spec URI>#<name>` | plugin-db's `lv2` domain (V27a), with its mapping to the standard words | `LV2_<SPEC>_TERMS`, kind `terms` |
 | a CLAP identifier declared in `clap/<header>.h` | omx-clap's `clap` domain (V27b), with its mapping to the standard words | `CLAP_<HEADER>_TERMS`, kind `terms` |
@@ -54,8 +52,8 @@ not the one its path gives.
   refusal leaves no mark on the plugin, no verdict and no history written for it, whether or not the same request may
   pass later (a refused pin); the C header has `<CODE>_LEAVES_NO_MARK 1` and the TS render the property. It is a
   property apart from `transient`. A changed code, or a reply code's changed `resp`, is a MAJOR change, an added one MINOR, a removed one MAJOR outside the
-  development phase and MINOR in it (`semver`, as an item's removal). A code its writers stop writing is removed in the next release, never carried as retired (operator ruling 2026-10-20,
-  omx-contract#64: no backwards compatibility before the first public release); the release's changelog names the
+  development phase and MINOR in it (`semver`, as an item's removal). A code its writers stop writing is removed in the next release, never carried as retired: there is
+  no backwards compatibility before the first public release. The release's changelog names the
   code that takes its place, if any, and every consumer that still read the key moves in its own pin bump.
 - A code or a word may carry the one sentence a person sees for it, written by its owner beside it: `text`, the source
   sentence in English (`{ "en": "..." }`, the only language contract data holds: any other key is refused by the schema; a translation is the owner's

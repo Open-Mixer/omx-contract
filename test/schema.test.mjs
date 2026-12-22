@@ -13,10 +13,10 @@ test('the shipped data is valid, alone and with the invented kernels and the hos
   assert.deepEqual(validateData(loadData(UNION)), []);
 });
 
-test('data/ holds the quanta, the rates, the scales (the param domain), the tempo clock, the plugin face ids and the vocabulary; every kernel and primitive is its owner\'s', () => {
+test('data/ holds the scales (the param domain), the tempo clock, the plugin face ids and the vocabulary; the quanta and rates are omx-dsp\'s (W12), every kernel and primitive is its owner\'s', () => {
   const own = [...loadData(DATA).items.keys()].filter((n) => !VOCABULARY.has(n));
   const owners = new Set([...loadData(UNION).items.keys()].filter((n) => !own.includes(n) && !VOCABULARY.has(n)));
-  assert.deepEqual(own.sort(), ['PARAM_SCALES', 'STANDARD_QUANTA', 'STANDARD_SAMPLE_RATES', 'TEMPO_CLOCK', 'RME_TOTALMIX', 'GRAPH_PROFILE', 'ORACLE_TONE', 'PARAM_TRAVELS', 'ENGINE_ALSA_CTL', 'ENGINE_HOSTING', 'ENGINE_MAIN_METER', 'ENGINE_WAV_READ', 'CONSOLE_WATCH', 'CONSOLE_REQUEST', 'CONSOLE_CLOCK_DRIFT', 'CONSOLE_DRIVER_RING', 'CONSOLE_MEASURE', 'CONSOLE_AES67', 'CONSOLE_METER_SCALE', 'CONSOLE_DISPLAY_CADENCE', 'CONSOLE_SPECTRUM', 'CONSOLE_RENDER', 'CONSOLE_WARN', 'CONSOLE_LEVEL', 'CONSOLE_LAYOUT', 'CONSOLE_STRIP_GATE_RESET', 'CONSOLE_STRIP_COMP_RESET'].sort());
+  assert.deepEqual(own.sort(), ['PARAM_SCALES', 'TEMPO_CLOCK', 'RME_TOTALMIX', 'GRAPH_PROFILE', 'ORACLE_TONE', 'PARAM_TRAVELS', 'ENGINE_ALSA_CTL', 'ENGINE_HOSTING', 'ENGINE_MAIN_METER', 'ENGINE_WAV_READ', 'CONSOLE_WATCH', 'CONSOLE_REQUEST', 'CONSOLE_CLOCK_DRIFT', 'CONSOLE_DRIVER_RING', 'CONSOLE_MEASURE', 'CONSOLE_AES67', 'CONSOLE_METER_SCALE', 'CONSOLE_DISPLAY_CADENCE', 'CONSOLE_SPECTRUM', 'CONSOLE_RENDER', 'CONSOLE_WARN', 'CONSOLE_LEVEL', 'CONSOLE_INSTRUMENT_LEVEL', 'CONSOLE_LAYOUT', 'CONSOLE_STRIP_GATE_RESET', 'CONSOLE_STRIP_COMP_RESET'].sort());
   assert.equal(loadData(UNION).items.size, DATA_ITEMS + owners.size, 'the files beside data/ shadow none of its items');
   for (const n of ['SWELL_LIMITS', 'HOSTED_STAGE_LIMITS', 'HOSTING_CODES', 'ECHO_TIME_RANGE', 'CONTOUR_MAX_BANDS', 'TOOL_Q']) assert.ok(owners.has(n), `${n} is beside data/`);
   assert.ok(![...owners].some((n) => loadData(DATA).items.has(n)));

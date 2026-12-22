@@ -36,5 +36,6 @@
     { "id": 0, "name": "in", "kind": "audio", "direction": "in", "role": "main", "channels": 2 },
     { "id": 0, "name": "out", "kind": "audio", "direction": "out", "role": "main", "channels": 2 }
   ],
+  "scan": { "scanner": "omx-clap-scan", "version": "0.42.3" },
   "source": { "from": "controls.clap#clap_entry" }
 }

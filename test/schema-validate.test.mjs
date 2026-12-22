@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { validate } from '../lib/schema-validate.mjs';
-import { ROOT } from './helpers.mjs';
+import { MOVED_RATES, ROOT } from './helpers.mjs';
 
 const read = (rel) => readFileSync(join(ROOT, rel), 'utf8');
 
@@ -32,5 +32,5 @@ test('validate is exported as @openmixer/omx-contract/validate and reads the con
   const { validate: v } = await import(pathToFileURL(join(ROOT, pkg.exports['./validate'])).href);
   const schema = JSON.parse(read('schema/omx-contract.schema.json'));
   assert.equal(v(schema, { SOME: { kind: 'nonsense' } }).ok, false);
-  assert.equal(v(schema, JSON.parse(read('data/rates.json'))).ok, true);
+  assert.equal(v(schema, JSON.parse(readFileSync(MOVED_RATES, 'utf8'))).ok, true);
 });

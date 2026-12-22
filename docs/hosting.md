@@ -4,11 +4,9 @@
 
 The code that hosts a third-party plugin in a strip (the stage around the plugin and the CLAP core under it) reads
 two kinds of declared fact: the numbers it limits itself to, and the codes it names a refusal by. Both are declared
-by the CLAP core, omx-clap-core, in its own `data/hosting.json`, and installed into the contract directory as its
+by the CLAP core, omx-clap, in its own `data/hosting.json`, and installed into the contract directory as its
 package (docs/contract-dir.md); omx-contract holds the words they are written in and the tool that renders them. The
-tool's tests read that file as it stood in 2.14.0, with its render word, from `test/fixtures/owners-2.14.0/`, less the
-two refusal codes 3.0.0 removed from omx-clap-core (they and their two `CLAP_HOST_CODE_` defines left the fixture and
-its header with them).
+tool's tests read a fixed copy of that file, with its render word, from `test/fixtures/owners-2.14.0/`.
 
 ## The stage limits
 
@@ -31,11 +29,11 @@ the development phase and MINOR in it, and a code its writers stop writing is re
 
 More than one package writes or reads a hosting code (the qualifier in its verdicts, the CLAP core and its LV2
 adapter in their refusals, the console when it renders them), so every one of them is declared once, by the CLAP
-core: omx-clap-core's own `data/hosting/`, one file per dimension (`HOSTING_STABILITY_CODES`,
+core: omx-clap's own `data/hosting/`, one file per dimension (`HOSTING_STABILITY_CODES`,
 `HOSTING_RT_SAFETY_CODES`, `HOSTING_TOPOLOGY_CODES` and the rest, with `HOSTING_REALISED_CODES` for what the console
 did with a verdict), installed as `contract.d/omx-clap/hosting/`. omx-contract declared them in its own
-`data/hosting/` until 2.20.0; 3.0.0 moved the 16 files to omx-clap-core byte for byte and holds no hosting code. Each
-code's name is the operator-facing key a consumer reads it by, unique across the files. omx-clap-core renders them
+`data/hosting/` until 2.20.0; 3.0.0 moved the 16 files to omx-clap byte for byte and holds no hosting code. Each
+code's name is the operator-facing key a consumer reads it by, unique across the files. omx-clap renders them
 with `omx-contract render --target c|ts --package omx-clap` (docs/render.md), as `omx_clap_vocabulary.h`
 and its ts module, with the C names omx-contract's `omx-contract/vocabulary.h` gave them.
 
@@ -45,6 +43,6 @@ The file's `render` word (docs/render.md) declares the CLAP core's own renders o
 one `CLAP_HOST_<FIELD>` define per core number (an integer as an unsigned literal, a level in dBFS as a float; the
 `worker*` fields left out) and one `CLAP_HOST_CODE_<NAME>` define per refusal code, each followed by its prose as a
 `///<` comment; `hosted_stage_limits.h`, every number as `OMX_HOSTED_STAGE_<FIELD>`, the worker fields included; and a
-TypeScript module of both items. omx-clap-core renders them with `omx-contract render --target c|ts --package
+TypeScript module of both items. omx-clap renders them with `omx-contract render --target c|ts --package
 omx-clap` and commits them, byte for byte, so it builds on its own and its source is public; the render of a whole
 read writes `clap_host_limits.h` as `clap_host_limits.h` beside `omx-contract/numbers.h`.

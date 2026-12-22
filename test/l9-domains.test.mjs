@@ -39,6 +39,7 @@ const GOLDEN = {
     CONSOLE_RENDER: { msaaSamples: 4, miterLimit: 10 },
     CONSOLE_WARN: { notchWarnBelowQ: 4, signalPresentLevel: 0.02 },
     CONSOLE_LEVEL: { unityDb: 0 },
+    CONSOLE_INSTRUMENT_LEVEL: { peakCeilingDbfs: -3 },
     CONSOLE_LAYOUT: { bayBanksMinDefault: 2, bayBanksMax: 4, pinnedFloatsMax: 2, dockSplitMinFraction: 0.05, membershipChipsMax: 2, paneSplitterStep: 0.02, encoderStepDefault: 1, nudgeStepDefault: 1, eqSelectedBandDefault: 0 },
     CONSOLE_STRIP_GATE_RESET: { thresholdDb: -40, attackMs: 1, holdMs: 10, releaseMs: 100, hysteresisDb: 3 },
     CONSOLE_STRIP_COMP_RESET: { thresholdDb: -18, ratio: 3, kneeDb: 6, attackMs: 10, releaseMs: 120, makeupDb: 0, mixPct: 100 },
@@ -111,7 +112,7 @@ test('the param domain declares the toggle travel 0..1, default 0, and the TS an
   const doc = JSON.parse(readFileSync(join(ROOT, 'contract.d/param/param.json'), 'utf8'));
   const item = doc.components.schemas.PARAM_TRAVELS;
   assert.ok(item, 'PARAM_TRAVELS is an item of the param domain');
-  assert.equal(item['x-since'], doc.info.version, 'the item is new in the version that ships it');
+  assert.equal(item['x-since'], '0.2.0', 'the item names the version that first shipped it');
   assert.deepEqual(item.properties.toggle, { minimum: 0, maximum: 1, default: 0, 'x-unit': 'none', 'x-scale': 'linear' });
   const mod = await import(join(ROOT, 'test/golden/ts/omx-contract.js'));
   assert.deepEqual({ ...mod.PARAM_TRAVELS.toggle }, { min: 0, max: 1, unit: 'none', default: 0, scale: 'linear' });
@@ -127,7 +128,7 @@ test('the console domain declares the automix group modes share 0 and gate 1, re
   const doc = JSON.parse(readFileSync(join(ROOT, 'contract.d/console/console.json'), 'utf8'));
   const item = doc.components.schemas.CONSOLE_AUTOMIX_GROUP_MODES;
   assert.ok(item, 'CONSOLE_AUTOMIX_GROUP_MODES is an item of the console domain');
-  assert.equal(item['x-since'], doc.info.version, 'the item is new in the version that ships it');
+  assert.equal(item['x-since'], '0.2.0', 'the item names the version that first shipped it');
   assert.deepEqual(item.oneOf.map((w) => [w.const, w['x-code']]), [['share', 0], ['gate', 1]]);
   const h = readFileSync(join(ROOT, 'include/omx-contract/vocabulary.h'), 'utf8');
   assert.match(h, /#define OMX_CONSOLE_AUTOMIX_GROUP_MODES_COUNT 2u\n/);

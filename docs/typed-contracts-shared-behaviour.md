@@ -84,7 +84,7 @@ exists because a port can miss a rule.
 
 - Python to C: `zynthian-ui/zyngine/zynthian_omx_panel_view.py` loads libomx_panel's renderer with `ctypes.CDLL`
   (`$ZYNTHIAN_OMX_PANEL_RENDER` names a file, else the soname) and declares every signature by hand.
-- Node to C: the console's native package (node-gyp) links omx-dsp, omx-clap-core, omx-plugins and
+- Node to C: the console's native package (node-gyp) links omx-dsp, omx-clap, omx-plugins and
   plugin-hostd-protocol; its DSP addon is the DSP results door, "TypeScript holds no DSP maths".
 - Browser to C: none. The console's browser draws served rows (the console's decision); the MOD GUI draws a static SVG computed at
   generation time and reads nothing live.

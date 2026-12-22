@@ -66,15 +66,4 @@ int main(void) {
   assert.equal(execFileSync(join(dir, 't'), { encoding: 'utf8' }), `${want.join(' ')}\n`);
 });
 
-// The C header's rate tail says where the list it renders is declared: the data file that declares
-// STANDARD_SAMPLE_RATES (read off the data, by the name it is installed under in the contract directory too), not the
-// console engine module it came from (FreeMixer/omx-contract#108).
-test('c: the rate tail of omx-contract/numbers.h names the data file that declares the rates', () => {
-  const file = own().get('STANDARD_SAMPLE_RATES').rel.split('/').pop();
-  const h = readFileSync(join(ROOT, 'include/omx-contract/numbers.h'), 'utf8');
-  const tail = h.slice(h.lastIndexOf('#endif /* OMX_CONTRACT_H */') + 1);
-  const prose = tail.slice(0, tail.indexOf('#ifndef OMX_DECLARED_RATE_COUNT'));
-  assert.ok(prose.includes('STANDARD_SAMPLE_RATES'), 'positive control: the tail introduces the rates');
-  assert.ok(prose.includes(`omx-contract's ${file}`), `the rate tail names omx-contract's ${file}`);
-  assert.doesNotMatch(prose, /row-codecs\.ts|core's/, 'the rate tail names a console module as the list\'s home');
-});
+// The rate tail's provenance, and where it renders since the rates moved to omx-dsp (W12), is test/moved-carriers.test.mjs.

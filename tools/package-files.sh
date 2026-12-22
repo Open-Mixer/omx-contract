@@ -12,7 +12,7 @@
 # MANIFEST.json), the contract, param, law, meter, tempo, rme, graph, oracle, engine and console domains (contract.d/contract/contract.json, contract.d/param/param.json, contract.d/law/law.json, contract.d/meter/meter.json, contract.d/tempo/tempo.json, contract.d/rme/rme.json, contract.d/graph/graph.json, contract.d/oracle/oracle.json, contract.d/engine/engine.json, contract.d/console/console.json), the schema, the committed renders and languages.json under share/omx-contract; each language pack its one catalog
 # (share/omx-contract/catalogs/<lang>.json, a pack per language of languages.json); the development package the C
 # render, the hand-written C beside it (less omx-contract/domain.h and omx-contract/codes.h), omx-contract.pc, install-contract-dir.sh, the kernel recipe (recipes/, #227) and (RPM) the rpm macros; the command package the command, its tree under
-# /usr/lib/omx-contract and its man page; python3-omx-contract the package omx_contract (catalog and scale, the
+# /usr/lib/omx-contract and its man page; python3-omx-contract the package omx_contract (every module of python/omx_contract, and catalog and scale, the
 # share/omx-contract readers under their module names) in the interpreter's site-packages (RPM) or dist-packages (deb),
 # shown as /SITE with the bytecode left out; the C loader's two arch-dependent packages (libomx-contract-domain, libomx-contract-domain-devel; deb libomx-contract-domain0, libomx-contract-domain-dev) the library, and
 # its two headers, omx-contract-domain.pc, the ABI list and the omx-domain command. No file is in two packages, and the command, the development package and
@@ -78,7 +78,7 @@ for l in $langs; do packs="$packs $pack$l"; echo "/usr/share/omx-contract/catalo
   echo /usr/share/omx-contract/contract.d/oracle/oracle.json
   echo /usr/share/omx-contract/contract.d/engine/engine.json
   echo /usr/share/omx-contract/contract.d/console/console.json
-  for f in omx-contract.json omx-vocabulary.schema.json omx-resource-hints.ttl omx_contract_catalog.py omx_contract_scale.py scale-vectors.json clap-kind-vectors.json; do echo "/usr/share/omx-contract/$f"; done
+  for f in omx-contract.json omx-vocabulary.schema.json omx_contract_catalog.py omx_contract_scale.py scale-vectors.json clap-kind-vectors.json; do echo "/usr/share/omx-contract/$f"; done
   echo /usr/share/omx-contract/languages.json
   for f in ../shapes/*.schema.json; do echo "/usr/share/omx-contract/shapes/$(basename "$f")"; done
   echo /usr/share/omx-contract/omx-contract.schema.json; echo /usr/share/omx-contract/domain.schema.json) | LC_ALL=C sort > "$tmp/want-$data"
@@ -90,7 +90,8 @@ for l in $langs; do packs="$packs $pack$l"; echo "/usr/share/omx-contract/catalo
   for r in recipes/*.json; do echo "/usr/share/omx-contract/recipes/$(basename "$r")"; done
   echo /usr/share/pkgconfig/omx-contract.pc
   [ "$kind" = rpm ] && echo /usr/lib/rpm/macros.d/macros.omx-contract) | LC_ALL=C sort > "$tmp/want-$devel"
-(for m in __init__ catalog scale shapes/__init__; do echo "/SITE/omx_contract/$m.py"; done
+((cd python && find omx_contract -name '*.py' | sed 's|^|/SITE/|')
+  for m in catalog scale; do echo "/SITE/omx_contract/$m.py"; done
   for f in share/omx-contract/omx_contract_*_shape.py; do echo "/SITE/omx_contract/shapes/$(basename "$f" _shape.py | sed 's/^omx_contract_//').py"; done) | LC_ALL=C sort > "$tmp/want-$py"
 
 bad=0

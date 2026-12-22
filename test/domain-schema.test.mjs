@@ -6,10 +6,10 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { test } from 'node:test';
 import Ajv2020 from 'ajv/dist/2020.js';
-import { DATA, ROOT } from './helpers.mjs';
+import { DATA, MOVED_RESOURCES, ROOT } from './helpers.mjs';
 import { CONTRACT_FORMAT } from '../lib/contract-dir.mjs';
 
 const read = (p) => readFileSync(join(ROOT, p), 'utf8');
@@ -20,7 +20,7 @@ const validate = new Ajv2020({ allErrors: true, strict: true }).compile(existsSy
 
 /** The domain document of a data/ words file, as its owner writes it. */
 function domainOf(file) {
-  const old = JSON.parse(readFileSync(join(DATA, file), 'utf8'));
+  const old = JSON.parse(readFileSync(file, 'utf8'));
   const schemas = {};
   for (const [name, it] of Object.entries(old)) {
     if (it?.kind !== 'words') continue;
@@ -31,7 +31,7 @@ function domainOf(file) {
       oneOf: Object.entries(it.words).map(([key, w], i) => ({ const: w.word, title: key, ...(w.doc ? { description: w.doc } : {}), 'x-code': i, ...(w.text ? { 'x-text': w.text.en } : {}) })),
     };
   }
-  return Object.keys(schemas).length ? { name: file.replace(/\.json$/, ''), schemas } : undefined;
+  return Object.keys(schemas).length ? { name: basename(file).replace(/\.json$/, ''), schemas } : undefined;
 }
 const wrap = (name, schemas) => ({
   $schema: 'https://json-schema.org/draft/2020-12/schema',
@@ -57,10 +57,14 @@ test('the schema is JSON Schema 2020-12 with its $id on openmixer.org, major onl
   assert.equal(schema.$id, ID);
 });
 
-test('the domain documents of the repo validate: every words file of data/ written as a domain, and the shapes the tests read', () => {
-  const docs = readdirSync(DATA).filter((f) => f.endsWith('.json')).map(domainOf).filter(Boolean).map(({ name, schemas }) => wrap(name, schemas));
-  assert.ok(docs.length > 0, 'data/ holds words files');
-  for (const doc of [...docs, small(), grouped(), nested(), nestedRef(), { ...small(), info: { ...small().info, 'x-stability': 'stable' } }]) assert.ok(validate(doc), `${doc.$id}: ${JSON.stringify(validate.errors)}`);
+test('the domain documents of the repo validate: every words file of data/ written as a domain, the repo\'s own domains, and the shapes the tests read', () => {
+  // data/ declares no item since W12: the words files it held (the resource profile, a fixture now) stand in for it
+  const files = [...readdirSync(DATA).filter((f) => f.endsWith('.json')).map((f) => join(DATA, f)), MOVED_RESOURCES];
+  const docs = files.map(domainOf).filter(Boolean).map(({ name, schemas }) => wrap(name, schemas));
+  assert.ok(docs.length > 0, 'a words file is written as a domain');
+  const own = readdirSync(join(ROOT, 'contract.d')).map((d) => JSON.parse(readFileSync(join(ROOT, 'contract.d', d, `${d}.json`), 'utf8')));
+  assert.ok(own.length > 5, 'positive control: the repo\'s domains');
+  for (const doc of [...docs, ...own, small(), grouped(), nested(), nestedRef(), { ...small(), info: { ...small().info, 'x-stability': 'stable' } }]) assert.ok(validate(doc), `${doc.$id}: ${JSON.stringify(validate.errors)}`);
 });
 
 const breaks = {

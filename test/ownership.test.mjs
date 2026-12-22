@@ -13,6 +13,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { ROOT } from './helpers.mjs';
+import { domainDocuments, foreignWordProblems } from '../tools/check-ownership.mjs';
 
 const TOOL = join(ROOT, 'tools', 'check-ownership.mjs');
 let dir;
@@ -202,4 +203,86 @@ test('make ownership refuses when the base cannot be fetched', () => {
   const r = spawnSync('make', ['-C', ROOT, 'ownership', 'OWNERSHIP_REMOTE=/nonexistent-remote'], { encoding: 'utf8' });
   assert.equal(r.status, 2);
   assert.match(r.stderr, /ownership: fetching the base from \/nonexistent-remote main failed/);
+});
+
+// One owner per word item (W5): an item that declares another domain's words again is refused, by
+// item and file; a word taken from a word, and an item built from its own domain's items, stay allowed.
+const PIN = 'https://openmixer.org/contract/pin#/components/schemas/PIN_VERDICTS';
+const restating = (description = 'The verdicts, ours.') => ({
+  description,
+  'x-since': '0.1.0',
+  oneOf: [['in-process', 'inProcess'], ['isolated', 'isolated'], ['refused', 'refused']].map(([w, t], i) => ({ const: w, title: t, 'x-code': i, 'x-from': [{ $ref: PIN, 'x-term': t }] })),
+});
+const ownWords = (description) => ({ description, 'x-since': '0.1.0', oneOf: [{ const: 'a', title: 'a', 'x-code': 0 }, { const: 'b', title: 'b', 'x-code': 1 }] });
+/** The scratch repository's first commit: earlier cases commit on top of it, and a base without the lists is refused. */
+const first = () => execFileSync('git', ['-C', dir, 'rev-list', '--max-parents=0', 'HEAD'], { encoding: 'utf8' }).trim();
+/** Lists the items the case adds as owned, and their words, so the only finding left is the one the case is about. */
+const listed = (...names) => {
+  editList('ownership/owned.txt', (l) => [...l.filter((x) => x !== ''), ...names, '']);
+  execFileSync(process.execPath, [TOOL, '--root', dir, '--update']);
+};
+const otherTree = (schemas) => {
+  const t = mkdtempSync(join(tmpdir(), 'ownership-domains-'));
+  cpSync(join(dir, 'contract.d', 'meter'), join(t, 'xq'), { recursive: true });
+  const doc = JSON.parse(readFileSync(join(t, 'xq', 'meter.json'), 'utf8'));
+  rmSync(join(t, 'xq', 'meter.json'));
+  writeFileSync(join(t, 'xq', 'xq.json'), `${JSON.stringify({ ...doc, $id: 'https://openmixer.org/contract/xq', info: { ...doc.info, 'x-owner': 'xq-owner' }, components: { schemas } }, null, 2)}\n`);
+  return t;
+};
+
+test("an item of this tree's domains whose every word is x-from one item of another domain is red, named", () => {
+  reset();
+  editJson('contract.d/meter/meter.json', (d) => { d.components.schemas.METER_PIN_VERDICTS = restating(); });
+  listed('METER_PIN_VERDICTS');
+  const r = run('--base', first());
+  assert.equal(r.status, 1, r.out);
+  assert.match(r.out, /METER_PIN_VERDICTS \(contract\.d\/meter\/meter\.json\) restates pin's PIN_VERDICTS: every word is x-from it/);
+});
+
+test("an item whose description says it is another domain's words is red, named", () => {
+  reset();
+  editJson('contract.d/meter/meter.json', (d) => { d.components.schemas.METER_SAID = ownWords("The words of plugin-hostd-protocol's PIN_VERDICTS, which names them."); });
+  listed('METER_SAID');
+  const r = run('--base', first());
+  assert.equal(r.status, 1, r.out);
+  assert.match(r.out, /METER_SAID \(contract\.d\/meter\/meter\.json\): its description says it is plugin-hostd-protocol's PIN_VERDICTS/);
+});
+
+test('a word taken from a word, and an item of its own domain\'s words, stay green', () => {
+  reset();
+  editJson('contract.d/meter/meter.json', (d) => {
+    const part = restating();
+    part.oneOf.push({ const: 'ours', title: 'ours', 'x-code': 3 });
+    d.components.schemas.METER_SOME_FROM = part;
+    d.components.schemas.METER_OWN_WORDS = ownWords("The words of omx-contract's METER_KINDS that a bar shows.");
+  });
+  listed('METER_SOME_FROM', 'METER_OWN_WORDS');
+  const r = run('--base', first());
+  assert.equal(r.status, 0, r.out);
+});
+
+test("--domains checks another tree's contract.d alone: a restating item is red, its own words are green", () => {
+  reset();
+  let t = otherTree({ XQ_PIN_VERDICTS: restating("The verdict words of a pins file: the words of plugin-hostd-protocol's PIN_VERDICTS, which names them.") });
+  let r = spawnSync(process.execPath, [TOOL, '--domains', t], { encoding: 'utf8' });
+  rmSync(t, { recursive: true, force: true });
+  assert.equal(r.status, 1, r.stdout + r.stderr);
+  assert.match(r.stderr, /XQ_PIN_VERDICTS \(xq\/xq\.json\) restates pin's PIN_VERDICTS/);
+  assert.match(r.stderr, /XQ_PIN_VERDICTS \(xq\/xq\.json\): its description says it is plugin-hostd-protocol's PIN_VERDICTS/);
+  t = otherTree({ XQ_OWN: ownWords('Words of xq alone.') });
+  r = spawnSync(process.execPath, [TOOL, '--domains', t], { encoding: 'utf8' });
+  rmSync(t, { recursive: true, force: true });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /check-ownership: 1 domain, 1 item, none restates another domain's words/);
+  r = spawnSync(process.execPath, [TOOL, '--domains', '/nonexistent-contract-d'], { encoding: 'utf8' });
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /\/nonexistent-contract-d holds no domain document/);
+});
+
+test('foreignWordProblems and domainDocuments, called: one finding per rule, none for the committed domains', () => {
+  const doc = { $id: 'https://openmixer.org/contract/xq', info: { 'x-owner': 'xq-owner' }, components: { schemas: { XQ_V: restating("the words of plugin-hostd-protocol's PIN_VERDICTS") } } };
+  const found = foreignWordProblems([{ rel: 'xq/xq.json', doc }]);
+  assert.equal(found.length, 2, found.join('\n'));
+  assert.deepEqual(foreignWordProblems(domainDocuments(join(ROOT, 'contract.d'))), []);
+  assert.throws(() => domainDocuments('/nonexistent-contract-d'), /holds no domain document/);
 });

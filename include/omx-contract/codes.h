@@ -46,7 +46,7 @@ enum omx_contract_code {
   OMX_CONTRACT_CODE_DESCRIPTOR_CONTROL_DUPLICATE = 26, ///< `contract.descriptor.control-duplicate`: two controls of a descriptor with one id, one name or one symbol
   OMX_CONTRACT_CODE_DESCRIPTOR_EASY = 27, ///< `contract.descriptor.easy`: an easy list that names no control, names one twice or a hidden or read-only one, or stands in a scanned descriptor
   OMX_CONTRACT_CODE_DESCRIPTOR_INTEGRITY = 28, ///< `contract.descriptor.integrity`: an integrity block whose version is not the plugin's own, or on a plugin that states no version
-  OMX_CONTRACT_CODE_DESCRIPTOR_METER = 29, ///< `contract.descriptor.meter`: a meter of a descriptor with the id or a symbol of another meter, a symbol a control answers to, a range whose min is not below its max, a scale that is no id of PARAM_SCALES, a unit the kind does not measure in (level: dBFS, dBTP, LUFS, LU; gain-reduction: dB), a measurement in a unit it is not measured in, or a clip word on a gain reduction or a true clip on a loudness
+  OMX_CONTRACT_CODE_DESCRIPTOR_METER = 29, ///< `contract.descriptor.meter`: a meter of a descriptor with the id or a symbol of another meter, a symbol a control answers to, a range whose min is not below its max, a scale that is no id of PARAM_SCALES, a unit the kind does not measure in (the x-unit of none of its METER_MEASUREMENTS words), a measurement in a unit other than its x-unit, or a clip word on a gain reduction or a true clip on a loudness
   OMX_CONTRACT_CODE_DESCRIPTOR_PORT_DUPLICATE = 30, ///< `contract.descriptor.port-duplicate`: two ports of a descriptor of one kind and direction with one id
   OMX_CONTRACT_CODE_DESCRIPTOR_RANGE = 31, ///< `contract.descriptor.range`: a travel whose min is above its max, whose step is negative, or whose default lies outside it
   OMX_CONTRACT_CODE_DESCRIPTOR_CHOICE = 32, ///< `contract.descriptor.choice`: a choice whose default is not one of its ids, or whose labels or values are not one per id
@@ -75,7 +75,7 @@ enum omx_contract_code {
   OMX_CONTRACT_CODE_INDEX_RANGE = 55, ///< `contract.index.range`: a domain function was asked for a word at an index past the item's count
   OMX_CONTRACT_CODE_ITEM_PREFIX = 56, ///< `contract.item.prefix`: an item of a domain does not start with its domain's name, or starts with the name of a longer domain
   OMX_CONTRACT_CODE_CATALOG_INVALID = 57, ///< `contract.catalog.invalid`: a domain's catalog is not a regular file named by a language tag, or is not an object of {text, by} entries
-  OMX_CONTRACT_CODE_DESCRIPTOR_LATENCY = 58, ///< `contract.descriptor.latency`: a latency sweep whose min is above its max, or a latency ref to an item that is no scalar in frames or ms
+  OMX_CONTRACT_CODE_DESCRIPTOR_LATENCY = 58, ///< `contract.descriptor.latency`: a latency sweep whose min is above its max, or a latency ref to an item that is no scalar in {PARAM_UNITS.frames} or {PARAM_UNITS.ms}
   OMX_CONTRACT_CODE_DESCRIPTOR_UNIT_DUPLICATE = 59, ///< `contract.descriptor.unit-duplicate`: a unit of the descriptor's own units whose id or symbol is that of a PARAM_UNITS unit, or of another of its own units
   OMX_CONTRACT_CODE_READOUT_MEASUREMENT_UNKNOWN = 60, ///< `contract.readout.measurement-unknown`: a level readout's measurement word that is not one of the closed list of measurement words
   OMX_CONTRACT_CODE_READOUT_MEASUREMENT_NOT_LEVEL = 61, ///< `contract.readout.measurement-not-level`: a measurement word on a readout whose unit is not a level, or on a writable control

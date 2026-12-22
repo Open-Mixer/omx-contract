@@ -59,7 +59,7 @@ export const CONSOLE_DRIVER_RING = {
 };
 
 /**
- * The console server's measurement constants: the room sweep band, the spectrum tier blend, the offline harmonic floor, a silent print's reading and the xrun ladder's top quantum. Hertz, a ratio, a fraction, dBFS and frames.
+ * The console server's measurement constants: the room sweep band, the spectrum tier blend, the offline harmonic floor, a silent print's reading and the xrun ladder's top quantum.
  *
  * Why: The console server wrote these as literals; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).
  * @see contract.d/console/console.json
@@ -74,7 +74,7 @@ export const CONSOLE_MEASURE = {
 };
 
 /**
- * The AES67 gateway's REAC framing: the samples one REAC frame carries per channel, at 48 and 96 kHz alike. Samples.
+ * The AES67 gateway's REAC framing: the samples one REAC frame carries per channel, at every standard rate alike.
  *
  * Why: The console server wrote these as literals; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).
  * @see contract.d/console/console.json
@@ -84,7 +84,7 @@ export const CONSOLE_AES67 = {
 };
 
 /**
- * The spans the console's surfaces draw a meter or a readout across: the loudness bars and their on-target band, the gain-reduction meters' full scale, the room analyser's magnitude plot. LU, LUFS and dB.
+ * The spans the console's surfaces draw a meter or a readout across: the loudness bars and their on-target band, the gain-reduction meters' full scale, the room analyser's magnitude plot.
  *
  * Why: The console's web UI wrote these as literals; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).
  * @see contract.d/console/console.json
@@ -100,7 +100,7 @@ export const CONSOLE_METER_SCALE = {
 };
 
 /**
- * How often the console's web UI redraws or samples what it shows: the signal and operator render budgets, the safety sweep, the strip readout, the analyser panel's loop and the feedback trace's same-event window. Hz; 0 is every animation frame.
+ * How often the console's web UI redraws or samples what it shows: the signal and operator render budgets, the safety sweep, the strip readout, the analyser panel's loop and the feedback trace's same-event window. A rate of 0 is every animation frame.
  *
  * Why: The console's web UI wrote these as literals; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).
  * @see contract.d/console/console.json
@@ -115,7 +115,7 @@ export const CONSOLE_DISPLAY_CADENCE = {
 };
 
 /**
- * How the console's web UI draws a spectrum: the bar counts a panel may ask for, the level it draws as silence and the fall that reads as the whole trace dropping. Bars and dB.
+ * How the console's web UI draws a spectrum: the bar counts a panel may ask for, the level it draws as silence and the fall that reads as the whole trace dropping.
  *
  * Why: The console's web UI wrote these as literals; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).
  * @see contract.d/console/console.json
@@ -150,7 +150,7 @@ export const CONSOLE_WARN = {
 };
 
 /**
- * The level facts the console's web UI reads a dB value against.
+ * The level facts the console's web UI reads a level against.
  *
  * Why: The console's web UI wrote these as literals; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).
  * @see contract.d/console/console.json
@@ -178,7 +178,7 @@ export const CONSOLE_LAYOUT = {
 };
 
 /**
- * The values a processing strip's gate controls return to on reset: a working starting point for the strip's gate, not the row's fresh state (a fresh gate is off and open). dB and ms.
+ * The values a processing strip's gate controls return to on reset: a working starting point for the strip's gate, not the row's fresh state (a fresh gate is off and open).
  *
  * Why: The console's web UI wrote these as literals; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).
  * @see contract.d/console/console.json
@@ -192,7 +192,7 @@ export const CONSOLE_STRIP_GATE_RESET = {
 };
 
 /**
- * The values a processing strip's compressor controls return to on reset: a working starting point for the strip's compressor, not the row's fresh state. dB, a ratio, ms and percent.
+ * The values a processing strip's compressor controls return to on reset: a working starting point for the strip's compressor, not the row's fresh state.
  *
  * Why: The console's web UI wrote these as literals; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).
  * @see contract.d/console/console.json
@@ -328,6 +328,29 @@ export const CONSOLE_EQ_FILTER_GESTURE_FIELDS = {
     "doc": "The filter's switch.",
     "text": {
       "en": "The filter's switch."
+    }
+  }
+};
+
+/**
+ * How an automix group sets its members' gains. omx-dsp's automix kernel reads these words' codes for the law a group runs (through this item's render, OMX_CONSOLE_AUTOMIX_GROUP_MODES(X)), so a word's code is the integer the kernel switches on and is never moved; `share`, code 0, is what a zeroed group runs.
+ *
+ * Why: The console declared the modes itself while only the console read them; the kernel's gate law reads them too, and a list two consumers read has one home in the contract (owner ruling 2026-12-21).
+ * @see contract.d/console/console.json
+ */
+export const CONSOLE_AUTOMIX_GROUP_MODES = {
+  "share": {
+    "word": "share",
+    "doc": "Gain sharing: the members split one open microphone's worth of power between them, each its share of the group's power, so the room stays one microphone loud whoever speaks.",
+    "text": {
+      "en": "Shares one microphone's worth of level."
+    }
+  },
+  "gate": {
+    "word": "gate",
+    "doc": "Gating, for a section (horns, choir, strings): a member that plays stays at unity, a member that rests falls to the group's floor with the group's attack, release and hold; no gain is shared between members.",
+    "text": {
+      "en": "A playing microphone stays open, a resting one is turned down."
     }
   }
 };
@@ -744,7 +767,7 @@ export const LAW_KINDS = {
   },
   "constantPowerPan": {
     "word": "constant-power-pan",
-    "doc": "Panning follows a constant-power law: the centre sits 3 dB down on each side, so the perceived loudness stays constant.",
+    "doc": "Panning follows a constant-power law: the centre sits at half power on each side, so the perceived loudness stays constant.",
     "text": {
       "en": "Panning keeps constant power."
     }
@@ -781,14 +804,14 @@ export const LAW_KINDS = {
 export const METER_KINDS = {
   "level": {
     "word": "level",
-    "doc": "A signal level: its measurement one of the level words of METER_MEASUREMENTS, in dBFS, dBTP, LUFS or LU.",
+    "doc": "A signal level: its measurement one of the level words of METER_MEASUREMENTS, in that word's x-unit.",
     "text": {
       "en": "A signal level."
     }
   },
   "gainReduction": {
     "word": "gain-reduction",
-    "doc": "The gain a dynamics stage takes off, in dB, at or below 0.",
+    "doc": "The gain a dynamics stage takes off, at or below unity, in the x-unit of {METER_MEASUREMENTS.gain-reduction}.",
     "text": {
       "en": "The gain a dynamics stage takes off."
     }
@@ -796,7 +819,7 @@ export const METER_KINDS = {
 };
 
 /**
- * What a meter measures, the ONE list (operator ruling 2026-12-04), each word under its kind (x-group, a word of METER_KINDS): a level's sample peak, true peak, momentary, short-term and integrated loudness, loudness range, root mean square, VU and quasi-peak programme level, and a gain reduction's own. The word is stated, never inferred from a unit: dBFS is the unit of a peak and of an RMS alike. The first six codes are omx-dsp's measurement order and are never moved; a new word is appended. The schema's $defs.descriptorMeter measurement enum is these words in this order (tools/unit-enum.mjs).
+ * What a meter measures, the ONE list (operator ruling 2026-12-04), each word under its kind (x-group, a word of METER_KINDS): a level's sample peak, true peak, momentary, short-term and integrated loudness, loudness range, root mean square, VU and quasi-peak programme level, and a gain reduction's own. The word is stated, never inferred from a unit: {PARAM_UNITS.dBFS} is the unit of a peak and of an RMS alike. Each word's unit is its x-unit (a PARAM_UNITS id; W4, owner ruling 2026-12-21), rendered as OMX_METER_MEASUREMENTS_UNITS(X), and is never written in a description. The first six codes are omx-dsp's measurement order and are never moved; a new word is appended. The schema's $defs.descriptorMeter measurement enum is these words in this order (tools/unit-enum.mjs).
  *
  * Why: One source for the meter measurements: the console spelled lufs, the descriptor lufs-m, -s and -i, omx-dsp lufsM; rms, vu and ppm were the console's alone.
  * @see contract.d/meter/meter.json
@@ -805,7 +828,8 @@ export const METER_MEASUREMENTS = {
   "peak": {
     "word": "peak",
     "group": "level",
-    "doc": "The largest sample magnitude since the last read (the sample peak, not the true peak), in dBFS; clear-on-read, the reader holds and decays it.",
+    "valueUnit": "dBFS",
+    "doc": "The largest sample magnitude since the last read (the sample peak, not the true peak); clear-on-read, the reader holds and decays it.",
     "text": {
       "en": "The sample peak."
     }
@@ -813,7 +837,8 @@ export const METER_MEASUREMENTS = {
   "truePeak": {
     "word": "true-peak",
     "group": "level",
-    "doc": "The true peak, the inter-sample peak of ITU-R BS.1770, in dBTP.",
+    "valueUnit": "dBTP",
+    "doc": "The true peak, the inter-sample peak of ITU-R BS.1770.",
     "text": {
       "en": "The true peak."
     }
@@ -821,7 +846,8 @@ export const METER_MEASUREMENTS = {
   "lufsM": {
     "word": "lufs-m",
     "group": "level",
-    "doc": "The momentary loudness of ITU-R BS.1770 (EBU R128, 400 ms), in LUFS.",
+    "valueUnit": "LUFS",
+    "doc": "The momentary loudness of ITU-R BS.1770 (EBU R128's momentary window).",
     "text": {
       "en": "The momentary loudness."
     }
@@ -829,7 +855,8 @@ export const METER_MEASUREMENTS = {
   "lufsS": {
     "word": "lufs-s",
     "group": "level",
-    "doc": "The short-term loudness of ITU-R BS.1770 (EBU R128, 3 s), in LUFS.",
+    "valueUnit": "LUFS",
+    "doc": "The short-term loudness of ITU-R BS.1770 (EBU R128's short-term window).",
     "text": {
       "en": "The short-term loudness."
     }
@@ -837,7 +864,8 @@ export const METER_MEASUREMENTS = {
   "lufsI": {
     "word": "lufs-i",
     "group": "level",
-    "doc": "The integrated loudness of ITU-R BS.1770 (EBU R128, gated), in LUFS.",
+    "valueUnit": "LUFS",
+    "doc": "The integrated loudness of ITU-R BS.1770 (EBU R128, gated).",
     "text": {
       "en": "The integrated loudness."
     }
@@ -845,7 +873,8 @@ export const METER_MEASUREMENTS = {
   "lra": {
     "word": "lra",
     "group": "level",
-    "doc": "The loudness range of EBU Tech 3342, in LU.",
+    "valueUnit": "LU",
+    "doc": "The loudness range of EBU Tech 3342.",
     "text": {
       "en": "The loudness range."
     }
@@ -853,7 +882,8 @@ export const METER_MEASUREMENTS = {
   "gainReduction": {
     "word": "gain-reduction",
     "group": "gain-reduction",
-    "doc": "A gain reduction's own measurement: the gain taken off, in dB.",
+    "valueUnit": "dB",
+    "doc": "A gain reduction's own measurement: the gain taken off.",
     "text": {
       "en": "The gain taken off."
     }
@@ -861,7 +891,8 @@ export const METER_MEASUREMENTS = {
   "rms": {
     "word": "rms",
     "group": "level",
-    "doc": "The root of the mean square over a window stated beside the word, in dBFS. An rms with the VU's 300 ms integration is vu and says vu.",
+    "valueUnit": "dBFS",
+    "doc": "The root of the mean square over a window stated beside the word. An rms with the VU's integration is vu and says vu.",
     "text": {
       "en": "The root mean square level."
     }
@@ -869,7 +900,8 @@ export const METER_MEASUREMENTS = {
   "vu": {
     "word": "vu",
     "group": "level",
-    "doc": "IEC 60268-17: the 300 ms integration of the rectified signal, 99 % of a step in 300 ms, applied before the value is published, in dBFS.",
+    "valueUnit": "dBFS",
+    "doc": "IEC 60268-17: the VU integration of the rectified signal that standard states, applied before the value is published.",
     "text": {
       "en": "The VU level."
     }
@@ -877,7 +909,8 @@ export const METER_MEASUREMENTS = {
   "ppm": {
     "word": "ppm",
     "group": "level",
-    "doc": "IEC 60268-10 quasi-peak (type I: 5 ms integration, 20 dB fall in 1.5 s; type II: 10 ms, 24 dB in 2.8 s), applied before the value is published, in dBFS.",
+    "valueUnit": "dBFS",
+    "doc": "IEC 60268-10 quasi-peak, type I or type II with the integration and fall that standard states for each, applied before the value is published.",
     "text": {
       "en": "The quasi-peak programme level."
     }
@@ -905,7 +938,7 @@ export const PARAM_SCALES = [
 ];
 
 /**
- * The one list of standard units (the owner's ruling of 2026-11-20, standard vocabulary in one place; docs/units.md): each word's `x-symbol` is its symbol as written (`%`, `""`, `dB/oct`), the word a name the wire can carry, its `x-dimension` what it measures (a word of PARAM_UNIT_DIMENSIONS) and its group its scope (a word of PARAM_UNIT_SCOPES). The schema's $defs.unit enum is the ids (consts) of the `param` units and $defs.descriptorUnit those of the `descriptor` units and `unknown`, in this order (tools/unit-enum.mjs): the id is the wire word, the `x-symbol` its display rendering only (C2, plugin-hostd#215 D1/D2). A word's code is its position in the list, not a wire number (the wire codes are omx-clap's, the unit codes of org.openmixer.param-contract/1): a reader takes the words, so a unit removed shifts the codes after it (omx-contract#167: `x` went, `coef` is the plain multiplier). A level's own spellings (an LV2 unit, a CLAP unit code) map onto these ids at that level.
+ * The one list of standard units (the owner's ruling of 2026-11-20, standard vocabulary in one place; docs/units.md): each word's `x-symbol` is its symbol as written (the symbols of {PARAM_UNITS.percent}, {PARAM_UNITS.none} and {PARAM_UNITS.dBPerOct}), the word a name the wire can carry, its `x-dimension` what it measures (a word of PARAM_UNIT_DIMENSIONS) and its group its scope (a word of PARAM_UNIT_SCOPES). The schema's $defs.unit enum is the ids (consts) of the `param` units and $defs.descriptorUnit those of the `descriptor` units and `unknown`, in this order (tools/unit-enum.mjs): the id is the wire word, the `x-symbol` its display rendering only (C2, plugin-hostd#215 D1/D2). A word's code is its position in the list, not a wire number (the wire codes are omx-clap's, the unit codes of org.openmixer.param-contract/1): a reader takes the words, so a unit removed shifts the codes after it (omx-contract#167: `x` went, `coef` is the plain multiplier). A level's own spellings (an LV2 unit, a CLAP unit code) map onto these ids at that level.
  *
  * Why: The unit list is declared once (omx-panel docs/behaviour-core.md, decision 3): the panel core and descriptor validation read one list.
  * @see contract.d/param/param.json
@@ -1026,7 +1059,7 @@ export const PARAM_UNITS = {
     "symbol": "dB/oct",
     "dimension": "slope",
     "group": "param",
-    "doc": "A slope in dB per octave (a tilt).",
+    "doc": "A slope in {PARAM_UNITS.dB} per {PARAM_UNITS.oct} (a tilt).",
     "text": {
       "en": "A slope in dB per octave (a tilt)."
     }
@@ -1294,7 +1327,7 @@ export const PARAM_UNITS = {
 };
 
 /**
- * What a unit of PARAM_UNITS measures (docs/units.md, The dimensions): two units of one dimension measure the same kind of quantity (ms and s, Hz and kHz), so a reader can tell which units a value may be shown in. The word `count` has the key `counted`: OMX_PARAM_UNIT_DIMENSIONS_COUNT is the number of words.
+ * What a unit of PARAM_UNITS measures (docs/units.md, The dimensions): two units of one dimension measure the same kind of quantity ({PARAM_UNITS.ms} and {PARAM_UNITS.s}, {PARAM_UNITS.Hz} and {PARAM_UNITS.kHz}), so a reader can tell which units a value may be shown in. The word `count` has the key `counted`: OMX_PARAM_UNIT_DIMENSIONS_COUNT is the number of words.
  * @see contract.d/param/param.json
  */
 export const PARAM_UNIT_DIMENSIONS = {
@@ -1562,7 +1595,7 @@ export const PARAM_UNITS_CLAP_ENCODED = {
     "from": [
       "PARAM_UNITS#dbPerOct"
     ],
-    "doc": "A slope in dB per octave (a tilt).",
+    "doc": "A slope in {PARAM_UNITS.dB} per {PARAM_UNITS.oct} (a tilt).",
     "text": {
       "en": "A slope in dB per octave (a tilt)."
     }
@@ -1786,7 +1819,7 @@ export const PARAM_UNITS_CLAP_ENCODED = {
 export const PARAM_MEANINGS = {
   "gain": {
     "word": "gain",
-    "doc": "A gain, a level change in dB or as a factor (LV2 param:gain).",
+    "doc": "A gain, a level change in {PARAM_UNITS.dB} or as a factor (LV2 param:gain).",
     "text": {
       "en": "A gain."
     }
@@ -1940,7 +1973,7 @@ export const PARAM_MEANINGS = {
   },
   "bandwidth": {
     "word": "bandwidth",
-    "doc": "An EQ band's or a filter's width, in octaves; q is its quality factor.",
+    "doc": "An EQ band's or a filter's width, in {PARAM_UNITS.oct}; q is its quality factor.",
     "text": {
       "en": "A bandwidth, in octaves."
     }
@@ -2279,7 +2312,7 @@ export const PARAM_TRAVELS = {
 };
 
 /**
- * The linear scale of a TotalMix crosspoint and Main-Out control as the kernel driver reads it: 0 is -inf, `unity` is 0 dB and `max` is the ceiling, +6 dB (a doubling of unity); raw = round(unity * 10^(dB/20)), clamped to max. Raw control values.
+ * The linear scale of a TotalMix crosspoint and Main-Out control as the kernel driver reads it: 0 is silence, `unity` is unity gain and `max` is the ceiling, a doubling of unity's amplitude; raw = round(unity * 10^(gain/20)) for a gain in {PARAM_UNITS.dB}, clamped to max. Raw control values.
  *
  * Why: The console wrote these as literals; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04). The domain's owner is metadata: it moves to the RME control package with no path or reference changing.
  * @see contract.d/rme/rme.json
@@ -2337,6 +2370,15 @@ export const CONSOLE_EQ_FILL_MODES_WORDS = [
 export const CONSOLE_EQ_FILTER_GESTURE_FIELDS_WORDS = [
   "freqHz",
   "on"
+];
+
+/**
+ * The words of CONSOLE_AUTOMIX_GROUP_MODES, in their declared order.
+ * @see contract.d/console/console.json
+ */
+export const CONSOLE_AUTOMIX_GROUP_MODES_WORDS = [
+  "share",
+  "gate"
 ];
 
 /**

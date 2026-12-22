@@ -21,21 +21,28 @@
             "description": "The warm one.",
             "x-code": 0,
             "x-text": "Red",
-            "x-group": "warm"
+            "x-group": "warm",
+            "x-unit": "dB"
           },
           {
             "const": "fbs-fixed",
             "title": "fbsFixed",
             "description": "A dashed word.",
             "x-code": 1,
-            "x-text": "Fixed bus"
+            "x-text": "Fixed bus",
+            "x-param": {
+              "type": "integer"
+            }
           },
           {
             "const": "blue",
             "title": "blue",
             "description": "The cold one.",
             "x-code": 2,
-            "x-group": "cool"
+            "x-group": "cool",
+            "x-param": {
+              "$ref": "https://openmixer.org/contract/demo#/components/schemas/DEMO_SHADES"
+            }
           }
         ]
       },

@@ -11,13 +11,20 @@
  * longer moving out (it moved: the file is then empty) are each refused by name.
  *
  *   node tools/check-ownership.mjs [--root <repo>] [--base <ref>] [--update]
+ *   node tools/check-ownership.mjs --domains <contract.d>
+ *
+ * One owner per word item (W5): every domain document of the tree's contract.d/ is read too, and a
+ * words item that restates another domain's item is a finding: every word `x-from` one and the same item of another
+ * domain, or a description saying it is `the words of <owner>'s <ITEM>` for another owner. `--domains` runs that rule
+ * alone over any tree's contract directory (a consumer's), since the lists are omx-contract's own.
  *
  * The base is origin/main unless named; a ref git cannot read is a refusal. A base that predates the gate (it holds no
  * tools/check-ownership.mjs) is passed once, with a message; a base with the gate and no lists is a refusal.
  * `--update` rewrites ownership/words.json from the tree. Exit 0 clean; 1 a finding; 2 the check could not run.
  */
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { entriesOf, loadData } from '../lib/data.mjs';
@@ -136,14 +143,82 @@ export function ownershipProblems(decl, lists, base) {
   return problems;
 }
 
+/** `<ITEM>` of `the words of <owner>'s <ITEM>`, the sentence an item restating another domain's words carries. */
+const SAYS_FOREIGN = /\bwords of ([a-z0-9][a-z0-9-]*)'s ([A-Z][A-Z0-9_]+)\b/;
+
+/**
+ * The domain documents of a contract directory: `<dir>/<d>/<d>.json` for each `<d>`, with their path relative to `dir`.
+ * PRE: `dir` is a directory (else thrown by name); a `<d>/<d>.json` that is not JSON throws, naming it.
+ * POST: returns one `{ rel, doc }` per domain document, sorted by `rel`; every `doc` is an object.
+ */
+export function domainDocuments(dir) {
+  if (!existsSync(dir) || !statSync(dir).isDirectory()) throw new Error(`${dir} holds no domain document: not a directory`);
+  const out = [];
+  for (const d of readdirSync(dir).sort()) {
+    const rel = `${d}/${d}.json`;
+    if (!existsSync(join(dir, rel))) continue;
+    let doc;
+    try { doc = JSON.parse(readFileSync(join(dir, rel), 'utf8')); } catch (e) { throw new Error(`${rel} is not JSON: ${e.message}`); }
+    out.push({ rel, doc });
+  }
+  assert.ok(out.every((x) => x.doc && typeof x.doc === 'object'), 'domainDocuments: every document is an object');
+  return out;
+}
+
+/**
+ * The items that declare another domain's words again (W5): per words item of each document, a finding when every word
+ * carries an `x-from` naming one and the same words item of a domain other than the document's `$id`, and one when its
+ * description says it is `the words of <owner>'s <ITEM>` with an owner other than its `info.x-owner`. A word taken from a
+ * word, an item taking some words elsewhere and an item built from its own domain's items are not findings.
+ * PRE: `docs` is an array of `{ rel, doc }` (domainDocuments); `prefix` is prepended to each `rel` in a message.
+ * POST: returns one message per finding, naming the item, its file and the item it restates; empty when none.
+ */
+export function foreignWordProblems(docs, prefix = '') {
+  assert.ok(Array.isArray(docs), 'foreignWordProblems: docs is an array of { rel, doc }');
+  const out = [];
+  for (const { rel, doc } of docs) {
+    const own = doc.$id;
+    const owner = doc.info?.['x-owner'];
+    for (const [name, item] of Object.entries(doc.components?.schemas ?? {})) {
+      if (!Array.isArray(item?.oneOf) || item.oneOf.length === 0) continue;
+      const foreign = item.oneOf.map((w) => new Set((w['x-from'] ?? []).map((f) => f?.$ref).filter((r) => typeof r === 'string' && r.split('#')[0] !== own)));
+      const common = [...foreign[0]].filter((r) => foreign.every((s) => s.has(r)));
+      for (const ref of common) {
+        const [base, ptr] = ref.split('#');
+        out.push(`${name} (${prefix}${rel}) restates ${base.split('/').pop()}'s ${ptr.split('/').pop()}: every word is x-from it; an item has one owner, and a consumer reads the owner's domain, never a copy in its own`);
+      }
+      const said = SAYS_FOREIGN.exec(item.description ?? '');
+      if (said && said[1] !== owner) out.push(`${name} (${prefix}${rel}): its description says it is ${said[1]}'s ${said[2]}: an item has one owner, and a consumer reads the owner's domain, never a copy in its own`);
+    }
+  }
+  assert.ok(out.every((m) => typeof m === 'string'), 'foreignWordProblems: every finding is a message');
+  return out;
+}
+
 const sortedWords = (decl) => Object.fromEntries([...decl].sort(([a], [b]) => (a < b ? -1 : 1)).map(([n, { words }]) => [n, words]));
 
+/**
+ * The command line: the lists and the foreign-words rule over this tree, or (`--domains`) the rule alone over another's.
+ * PRE: `argv` is the arguments after the script (an unknown one is a usage refusal, exit 2).
+ * POST: returns 0 clean, 1 a finding (each printed on stderr), 2 the check could not run.
+ */
 function main(argv) {
   const opt = { root: HERE, base: 'origin/main' };
   let update = false;
   for (let i = 0; i < argv.length; i += 1) {
     if (argv[i] === '--update') update = true;
-    else if ((argv[i] === '--root' || argv[i] === '--base') && argv[i + 1]) { opt[argv[i].slice(2)] = argv[i + 1]; i += 1; } else { console.error('usage: check-ownership.mjs [--root <repo>] [--base <ref>] [--update]'); return 2; }
+    else if ((argv[i] === '--root' || argv[i] === '--base' || argv[i] === '--domains') && argv[i + 1]) { opt[argv[i].slice(2)] = argv[i + 1]; i += 1; } else { console.error('usage: check-ownership.mjs [--root <repo>] [--base <ref>] [--update] | --domains <contract.d>'); return 2; }
+  }
+  if (opt.domains) {
+    let docs;
+    try { docs = domainDocuments(opt.domains); } catch (e) { console.error(`check-ownership: ${e.message}`); return 2; }
+    if (!docs.length) { console.error(`check-ownership: ${opt.domains} holds no domain document`); return 2; }
+    const found = foreignWordProblems(docs);
+    for (const p of found) console.error(`check-ownership: ${p}`);
+    const items = docs.reduce((n, { doc }) => n + Object.keys(doc.components?.schemas ?? {}).length, 0);
+    if (!found.length) console.log(`check-ownership: ${docs.length} domain${docs.length === 1 ? '' : 's'}, ${items} item${items === 1 ? '' : 's'}, none restates another domain's words`);
+    assert.ok(Number.isInteger(items) && items >= 0, 'main: the items were counted');
+    return found.length ? 1 : 0;
   }
   const git = (...a) => execFileSync('git', ['-C', opt.root, ...a], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
   let decl;
@@ -172,6 +247,7 @@ function main(argv) {
     base = { moving: parseList(mv, `${opt.base}:ownership/moving-out.txt`, []), words: JSON.parse(wd) };
   }
   problems.push(...ownershipProblems(decl, lists, base));
+  problems.push(...foreignWordProblems(domainDocuments(join(opt.root, 'contract.d')), 'contract.d/'));
   for (const p of problems) console.error(`check-ownership: ${p}`);
   if (!problems.length) console.log(`check-ownership: ${decl.size} items, ${lists.owned.size} owned, ${lists.moving.size} moving out`);
   return problems.length ? 1 : 0;

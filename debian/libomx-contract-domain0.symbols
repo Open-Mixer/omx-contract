@@ -15,3 +15,5 @@ libomx-contract-domain.so.0 libomx-contract-domain0 #MINVER#
  omx_domain_word_at@OMX_DOMAIN_0 3.20.0~
  omx_domain_word_count@OMX_DOMAIN_0 3.20.0~
  omx_domain_word_group@OMX_DOMAIN_0 3.21.0~
+ omx_domain_word_param@OMX_DOMAIN_0 0.30.0~
+ omx_domain_word_unit@OMX_DOMAIN_0 0.30.0~

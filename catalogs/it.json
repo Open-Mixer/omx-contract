@@ -291,6 +291,8 @@
     "CONSOLE_EQ_FILL_MODES.off": { "text": "Nessun riempimento.", "by": "machine", "model": "lane-draft", "source": "921b5e1cf33cedc450b3b3dee63b91aa3d97a58fa014a325e5d6ea8f8ac9d796" },
     "CONSOLE_EQ_FILTER_GESTURE_FIELDS.freqHz": { "text": "Il taglio del filtro.", "by": "machine", "model": "lane-draft", "source": "a017fc4147fdef27774e52bc3eb6ca4d437dda050a7656cbd6a42359b4f8244a" },
     "CONSOLE_EQ_FILTER_GESTURE_FIELDS.on": { "text": "L’interruttore del filtro.", "by": "machine", "model": "lane-draft", "source": "81e518d1314a0e374939667503e8e730f809324647334f4754d2daab982ee441" },
+    "CONSOLE_AUTOMIX_GROUP_MODES.share": { "text": "Divide il livello di un solo microfono.", "by": "machine", "model": "lane-draft", "source": "e67ab8469515387c4cbef493b14bda11c1d3e21164475ddf3fb9a0c3411d0471" },
+    "CONSOLE_AUTOMIX_GROUP_MODES.gate": { "text": "Un microfono che suona resta aperto, uno a riposo viene abbassato.", "by": "machine", "model": "lane-draft", "source": "39c97db000b1dbbf2401d9f065d44da25e9d3776e341c2de2d04e7e2df54fe33" },
     "contract.word.unknown": { "text": "{word} non è una parola né un nome dell’elemento {item}. Chiedetene uno che l’elemento dichiara.", "by": "machine", "model": "lane-draft", "source": "7478051718abcabc0e48e0ed122946eebfbfdc2004344473efee9236a68ba44b" }
   }
 }

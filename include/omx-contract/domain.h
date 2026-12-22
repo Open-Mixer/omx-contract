@@ -72,6 +72,19 @@ typedef struct {
   int code;                 /**< its code (`x-code`) */
 } omx_domain_word_info;
 
+/** What a word takes as its parameter, its `x-param` (W4, since 0.30.0). */
+typedef enum {
+  OMX_DOMAIN_PARAM_NONE = 0,     /**< the word takes no parameter */
+  OMX_DOMAIN_PARAM_INTEGER = 1,  /**< `{ "type": "integer" }`: a whole number */
+  OMX_DOMAIN_PARAM_WORDS = 2     /**< `{ "$ref": ... }`: a word of the words item `item` names */
+} omx_domain_param_kind;
+
+/** A word's parameter. The string belongs to the handle. */
+typedef struct {
+  int kind;                 /**< an omx_domain_param_kind */
+  const char *item;         /**< the words item a WORDS parameter is a word of (the $ref's item); NULL otherwise */
+} omx_domain_param_info;
+
 /** The range of a named parameter of a range item. The strings belong to the handle. */
 typedef struct {
   double min;               /**< `minimum` */
@@ -239,6 +252,32 @@ int omx_domain_scalar(const omx_domain *d, const char *item, omx_domain_scalar_i
  *         (omx_domain_word() tells which)
  */
 const char *omx_domain_word_group(const omx_domain *d, const char *item, const char *word);
+
+/**
+ * The unit a word's value is in: the `x-unit` of its `oneOf` entry, a PARAM_UNITS id (W4, since 0.30.0).
+ *
+ * @param d    the handle
+ * @param item the item's name
+ * @param word the word as written
+ * @return the unit id, owned by the handle; NULL when the word states none, or the item or word is unknown
+ * PRE: none (a NULL handle, item or word answers NULL).
+ * POST: NULL or a non-empty unit id owned by the handle.
+ */
+const char *omx_domain_word_unit(const omx_domain *d, const char *item, const char *word);
+
+/**
+ * What a word takes as its parameter: the `x-param` of its `oneOf` entry (W4, since 0.30.0), so a reader tells
+ * `resp-102` and `signal-SIGSEGV` from a bare word by the domain, never by a list of its own.
+ *
+ * @param d    the handle
+ * @param item the item's name
+ * @param word the word as written
+ * @param out  receives the parameter: kind OMX_DOMAIN_PARAM_NONE for a word that takes none
+ * @return 0, or OMX_CONTRACT_CODE_WORD_UNKNOWN for an unknown item or word (*out then kind NONE)
+ * PRE: @p out is not NULL.
+ * POST: out->item is set exactly when out->kind is OMX_DOMAIN_PARAM_WORDS.
+ */
+int omx_domain_word_param(const omx_domain *d, const char *item, const char *word, omx_domain_param_info *out);
 
 /**
  * The sentence a person sees for a word, in a language, else the English source sentence.

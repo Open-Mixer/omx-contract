@@ -2,6 +2,10 @@
   "CONSOLE_AES67": [
     "reacFrameSamples"
   ],
+  "CONSOLE_AUTOMIX_GROUP_MODES": [
+    "gate",
+    "share"
+  ],
   "CONSOLE_CLOCK_DRIFT": [
     "nominalHz",
     "spanMinS"

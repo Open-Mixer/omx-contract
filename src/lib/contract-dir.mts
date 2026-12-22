@@ -294,6 +294,7 @@ export function loadContractDir({ dir, env, pkgConfig, needs = {}, major = SCHEM
   roots: string[];
   refusals: EntryRefusal[];
   runtimeOnly: EntryRefusal[];
+  domains: { name: string; rel: string; doc: JsonObject }[];
 } {
   const roots = contractRoots({ dir, env, pkgConfig });
   // the domain sheets, scalars and ranges whose value has no data form (omx-panel's gestures sheets: lists of words, prose): read
@@ -589,7 +590,9 @@ export function loadContractDir({ dir, env, pkgConfig, needs = {}, major = SCHEM
     const have = packages.get(pkg).manifest.version;
     if (!atLeast(have, floorOf(v))) refuse('packageTooOld', 'needs', `requires ${pkg} ${v}, and ${have} is installed`);
   }
-  return { files, items, packages, roots, refusals, runtimeOnly };
+  // every domain document of the read, as written: what the description grammar parses (lib/description-grammar.mjs)
+  const domainDocs = [...domains].map(([name, d]) => ({ name, rel: domainPath(name), doc: d.doc as JsonObject }));
+  return { files, items, packages, roots, refusals, runtimeOnly, domains: domainDocs };
 }
 
 /**

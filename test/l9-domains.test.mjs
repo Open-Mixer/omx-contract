@@ -50,6 +50,7 @@ const WORDS = {
     CONSOLE_DISPLAY_MODES: ['channels', 'sends', 'fx', 'aux', 'dca', 'mtx', 'bus', 'user', 'spill'],
     CONSOLE_EQ_FILL_MODES: ['summed', 'bands', 'off'],
     CONSOLE_EQ_FILTER_GESTURE_FIELDS: ['freqHz', 'on'],
+    CONSOLE_AUTOMIX_GROUP_MODES: ['share', 'gate'],
   },
 };
 const macro = (item, key) => `OMX_${item}_${key.replace(/([A-Z])/g, '_$1').toUpperCase()}`;
@@ -117,4 +118,19 @@ test('the param domain declares the toggle travel 0..1, default 0, and the TS an
   const json = JSON.parse(readFileSync(join(ROOT, 'share/omx-contract/omx-contract.json'), 'utf8'));
   assert.equal(json.items.PARAM_TRAVELS.kind, 'travels');
   assert.deepEqual(json.items.PARAM_TRAVELS.value.toggle, { min: 0, max: 1, unit: 'none', default: 0, scale: 'linear' });
+});
+
+// The automix group modes (CONSOLE_AUTOMIX_GROUP_MODES, console 0.2.0): omx-dsp's automix kernel reads each word's code
+// through the item's X-macro render, so the code is the integer the kernel switches on: `share` 0 (a zeroed group shares,
+// the console's default), `gate` 1. The list has this one home; the console and the kernel each read it, neither types it.
+test('the console domain declares the automix group modes share 0 and gate 1, rendered as the X-macro a kernel expands', () => {
+  const doc = JSON.parse(readFileSync(join(ROOT, 'contract.d/console/console.json'), 'utf8'));
+  const item = doc.components.schemas.CONSOLE_AUTOMIX_GROUP_MODES;
+  assert.ok(item, 'CONSOLE_AUTOMIX_GROUP_MODES is an item of the console domain');
+  assert.equal(item['x-since'], doc.info.version, 'the item is new in the version that ships it');
+  assert.deepEqual(item.oneOf.map((w) => [w.const, w['x-code']]), [['share', 0], ['gate', 1]]);
+  const h = readFileSync(join(ROOT, 'include/omx-contract/vocabulary.h'), 'utf8');
+  assert.match(h, /#define OMX_CONSOLE_AUTOMIX_GROUP_MODES_COUNT 2u\n/);
+  assert.match(h, /#define OMX_CONSOLE_AUTOMIX_GROUP_MODES_INIT \{ "share", "gate" \}\n/);
+  assert.match(h, /#define OMX_CONSOLE_AUTOMIX_GROUP_MODES\(X\) \\\n\s*X\(0u, "share", SHARE\) X\(1u, "gate", GATE\)\n/);
 });

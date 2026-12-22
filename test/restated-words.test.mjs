@@ -11,7 +11,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { pathToFileURL } from 'node:url';
-import { respellings, restatedFindings, restatedFindingsOf, wordItems } from '../lib/restated-words.mjs';
+import { allWordItems, isDeclarationOrRender, respellings, restatedFindings, restatedFindingsOf, wordItems } from '../lib/restated-words.mjs';
 import { ROOT } from './helpers.mjs';
 
 const METER = JSON.parse(readFileSync(join(ROOT, 'contract.d/meter/meter.json'), 'utf8'));
@@ -92,8 +92,8 @@ test('sabotage: a copy of the detector whose list rule needs 99 words misses the
   const dir = mkdtempSync(join(tmpdir(), 'restated-words-sabotage-'));
   try {
     const src = readFileSync(join(ROOT, 'lib/restated-words.mjs'), 'utf8');
-    assert.match(src, /distinct\.length >= 2/, 'positive control: the rule is where the sabotage aims');
-    writeFileSync(join(dir, 'restated-words.mjs'), src.replace('distinct.length >= 2', 'distinct.length >= 99'));
+    assert.match(src, /p\.words\.size < 2/, 'positive control: the rule is where the sabotage aims');
+    writeFileSync(join(dir, 'restated-words.mjs'), src.replace('p.words.size < 2', 'p.words.size < 99'));
     const broken = await import(pathToFileURL(join(dir, 'restated-words.mjs')).href);
     const text = "export const LEVEL = ['peak', 'rms', 'vu', 'ppm'] as const;\n";
     assert.equal(restatedFindings('a.ts', text, ITEMS).length, 1, 'the real detector refuses it');
@@ -101,6 +101,124 @@ test('sabotage: a copy of the detector whose list rule needs 99 words misses the
     copyFileSync(join(ROOT, 'lib/restated-words.mjs'), join(dir, 'ok.mjs'));
     writeFileSync(join(dir, 'f.ts'), text);
     assert.equal(restatedFindingsOf([join(dir, 'f.ts')], ITEMS).length, 1, 'read from disk the same');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// W1 (contract single-definition audit 2026-12-21, N8): the gate over every words item, a map told from a record, the
+// declarations and renders left out, and the --known ratchet
+const PLANTED = { $id: 'https://openmixer.org/contract/planted.json', components: { schemas: {
+  PLANTED_SHAPES: { 'x-kind': 'words', oneOf: [{ const: 'low-shelf', title: 'lowShelf' }, { const: 'peaking', title: 'peaking' }, { const: 'high-shelf', title: 'highShelf' }] },
+  PLANTED_CODES: { oneOf: [{ const: 'planted.absent', title: 'absent', 'x-resp': 404 }, { const: 'planted.busy', title: 'busy', 'x-resp': 409 }] },
+  PLANTED_VERBS: { 'x-kind': 'verbs', oneOf: [{ const: 'planted-open', title: 'plantedOpen' }, { const: 'planted-close', title: 'plantedClose' }] },
+  PLANTED_ARCHES: { 'x-kind': 'set', oneOf: [{ const: 'x86_64', title: 'x8664' }, { const: 'aarch64', title: 'aarch64' }] },
+  PLANTED_CLASSES: { 'x-kind': 'words', oneOf: [{ const: 'x86-64', title: 'x8664' }, { const: 'rpi5', title: 'rpi5' }] },
+  PLANTED_FIELDS: { 'x-kind': 'words', oneOf: [{ const: 'name', title: 'name' }, { const: 'unit', title: 'unit' }] },
+  PLANTED_TERMS: { 'x-kind': 'terms', oneOf: [{ const: 'term-a', title: 'termA' }, { const: 'term-b', title: 'termB' }] },
+} } };
+const ALL = allWordItems([PLANTED, METER]);
+const allRules = (file, text) => restatedFindings(file, text, ALL).map((f) => `${f.line}:${f.rule}:${f.item}`);
+
+test('allWordItems: every codes, words, set and verbs item, each once; a format\'s terms are not its words', () => {
+  const names = ALL.map((i) => i.item);
+  for (const n of ['PLANTED_SHAPES', 'PLANTED_CODES', 'PLANTED_VERBS', 'PLANTED_ARCHES', 'METER_KINDS', 'METER_MEASUREMENTS']) assert.ok(names.includes(n), n);
+  assert.ok(!names.includes('PLANTED_TERMS'), 'terms are left out');
+  assert.equal(new Set(names).size, names.length, 'each item once');
+  assert.equal(allWordItems([PLANTED, PLANTED]).length, allWordItems([PLANTED]).length, 'a name two documents hold is the first one');
+});
+
+test('every words kind is guarded: a list of words, of codes and of verbs is each a restatement', () => {
+  assert.deepEqual(allRules('a.ts', "const S = ['low-shelf', 'peaking'];\n"), ['1:restated-list:PLANTED_SHAPES']);
+  assert.deepEqual(allRules('a.py', "CODES = ('planted.absent', 'planted.busy')\n"), ['1:restated-list:PLANTED_CODES']);
+  assert.deepEqual(allRules('a.c', 'static const char *v[] = { "planted-open", "planted-close" };\n'), ['1:restated-list:PLANTED_VERBS']);
+  assert.deepEqual(allRules('a.ts', "const T = ['term-a', 'term-b'];\n"), [], 'a term list is no words item');
+});
+
+test('a map keyed by the words is a restatement; a record whose fields include two words is not, nor any JSON object', () => {
+  assert.deepEqual(allRules('a.ts', "const GAIN = { 'low-shelf': 1, 'high-shelf': 2 };\n"), ['1:restated-list:PLANTED_SHAPES']);
+  assert.deepEqual(allRules('a.ts', "const r = { 'name': 'x', 'unit': 'dB', 'min': 0 };\n"), [], 'a field beside them: a record');
+  assert.deepEqual(allRules('a.ts', "const r = { 'name': 'x', 'unit': 'dB', min: 0 };\n"), [], 'a bare key beside them: a record');
+  assert.deepEqual(allRules('a.json', '{ "name": "x", "unit": "dB" }\n'), [], 'a JSON object\'s keys are its fields');
+  assert.deepEqual(allRules('a.json', '{ "required": ["name", "unit"] }\n'), ['1:restated-list:PLANTED_FIELDS'], 'a JSON list is still a copy');
+});
+
+test('an underscore spelling another item declares as its own word is that word, not a respelling', () => {
+  assert.deepEqual(allRules('a.json', '{ "arch": "x86_64" }\n'), []);
+  assert.deepEqual(rules('a.json', '{ "kind": "gain_reduction" }\n'), ['1:respelt-word'], 'positive control: a respelling no item declares');
+});
+
+test('a list two items hold is one finding, under the first item given', () => {
+  const two = [...wordItems([PLANTED], ['PLANTED_SHAPES']), { item: 'PLANTED_AGAIN', words: [{ word: 'peaking', title: 'peaking' }, { word: 'low-shelf', title: 'lowShelf' }] }];
+  assert.deepEqual(restatedFindings('a.ts', "const S = ['low-shelf', 'peaking'];\n", two).map((f) => f.item), ['PLANTED_SHAPES']);
+});
+
+test('a declaration, a written record and a render are never read for their words', () => {
+  assert.equal(isDeclarationOrRender('contract.d/meter/meter.json', JSON.stringify(METER)), true, 'a domain document');
+  assert.equal(isDeclarationOrRender('share/x.json', JSON.stringify({ name: 'p', items: { A: { kind: 'set', rel: 'a/a.json', value: ['x', 'y'] } } })), true, 'a contract\'s JSON render');
+  assert.equal(isDeclarationOrRender('records/r.json', JSON.stringify({ schema: 'plugin-qualify.qualification-record/1', hostings: ['isolated', 'in-process'] })), true, 'a record its writer wrote');
+  assert.equal(isDeclarationOrRender('include/v.h', '// SPDX\n/*\n * GENERATED: DO NOT EDIT BY HAND.\n */\n'), true, 'a render\'s banner');
+  assert.equal(isDeclarationOrRender('src/a.generated.ts', 'export const A = 1;\n'), true);
+  // the ownership gate's own record: check-ownership.mjs --update writes each item's word set from the tree, so it is made
+  // from the declaration like a render, and every words item added to a domain needs its line there
+  assert.equal(isDeclarationOrRender('ownership/words.json', JSON.stringify({ METER_KINDS: ['gain-reduction', 'level'] })), true, 'the ownership record');
+  assert.equal(isDeclarationOrRender('tools/ownership/words.json.bak', JSON.stringify({ METER_KINDS: ['gain-reduction', 'level'] })), false, 'positive control: another file of that shape is read');
+  assert.equal(isDeclarationOrRender('src/a.ts', "export const K = ['level', 'gain-reduction'];\n"), false, 'positive control: a hand-kept file is read');
+  assert.equal(isDeclarationOrRender('a.json', JSON.stringify({ $schema: 'https://json-schema.org/draft/2020-12/schema', enum: ['level', 'gain-reduction'] })), false, 'a JSON schema is read');
+});
+
+test('the CLI: --all guards every words item; --known is a ratchet that a new restatement and a fix each turn red', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'restated-words-all-'));
+  const cdir = mkdtempSync(join(tmpdir(), 'restated-words-cdir-'));
+  try {
+    execFileSync('git', ['init', '-q', dir]);
+    writeFileSync(join(cdir, 'planted.json'), JSON.stringify(PLANTED));
+    writeFileSync(join(dir, 'a.ts'), "export const S = ['low-shelf', 'peaking'];\n");
+    writeFileSync(join(dir, 'b.py'), "CODES = ('planted.absent', 'planted.busy')\n");
+    writeFileSync(join(dir, 'planted.json'), JSON.stringify(PLANTED));
+    writeFileSync(join(dir, 'fixtures.json'), '[]');
+    writeFileSync(join(dir, 'test_shapes.py'), "ORACLE = ('low-shelf', 'peaking')\n");
+    execFileSync('sh', ['-c', `mkdir -p '${dir}/fixtures' && printf '["low-shelf", "peaking"]\\n' > '${dir}/fixtures/f.json'`]);
+    execFileSync('git', ['-C', dir, 'add', '.']);
+    const cli = (...a) => spawnSync(process.execPath, [join(ROOT, 'bin/omx-contract.mjs'), 'restated-words', dir, '--all', '--contract-dir', cdir, ...a], { encoding: 'utf8' });
+    const red = cli();
+    assert.equal(red.status, 1, red.stderr);
+    assert.match(red.stderr, /^a\.ts:1: restated-list: 2 words of PLANTED_SHAPES/m);
+    assert.match(red.stderr, /^b\.py:1: restated-list: 2 words of PLANTED_CODES/m);
+    assert.doesNotMatch(red.stderr, /planted\.json|fixtures\/|test_shapes\.py/, 'the declaration, a fixture and a Python test are not read');
+    const held = cli('--known', '2');
+    assert.equal(held.status, 0, held.stderr);
+    assert.match(held.stdout, /hold the 2 known restatements/);
+    assert.match(held.stderr, /^a\.ts:1: restated-list/m, 'the known reds are still named');
+    assert.equal(cli('--known', '1').status, 1, 'one more than known is red');
+    const fixed = cli('--known', '3');
+    assert.equal(fixed.status, 1, 'fewer than known is red: the count is lowered with the fix');
+    assert.match(fixed.stderr, /lower --known to 2/);
+    assert.equal(cli('--known', 'x').status, 2, 'a count is a whole number');
+    const control = cli('--known', '2', '--sabotage');
+    assert.equal(control.status, 0, control.stderr);
+    assert.match(control.stdout, /--sabotage: a planted copy of PLANTED_SHAPES is seen/);
+    // with nothing two words long to plant, the control cannot be taken, and that is red, never a pass
+    writeFileSync(join(cdir, 'planted.json'), JSON.stringify({ $id: 'https://openmixer.org/contract/one.json', components: { schemas: { ONE: { 'x-kind': 'words', oneOf: [{ const: 'only', title: 'only' }] } } } }));
+    const blind = cli('--sabotage');
+    assert.equal(blind.status, 1, blind.stderr);
+    assert.match(blind.stderr, /--sabotage: no item read has two words to plant/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+    rmSync(cdir, { recursive: true, force: true });
+  }
+});
+
+test('sabotage: a copy of the detector whose map rule takes any key misses no record, and the record arm above would go red', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'restated-words-sabotage-keys-'));
+  try {
+    const src = readFileSync(join(ROOT, 'lib/restated-words.mjs'), 'utf8');
+    assert.match(src, /!isJson && g\.keys\.length && g\.bareKeys === 0/, 'positive control: the map rule is where the sabotage aims');
+    writeFileSync(join(dir, 'restated-words.mjs'), src.replace('!isJson && g.keys.length && g.bareKeys === 0', 'g.keys.length').replace(/keyItems = keyItems === undefined \? of : [^;]*;/, 'keyItems = new Set([...(keyItems ?? []), ...of]);').replace('if (!keyItems.size) break;', ''));
+    const broken = await import(pathToFileURL(join(dir, 'restated-words.mjs')).href);
+    const text = '{ "name": "x", "unit": "dB", "min": 0 }\n';
+    assert.equal(restatedFindings('a.json', text, ALL).length, 0, 'the real detector reads a record');
+    assert.ok(broken.restatedFindings('a.json', text, ALL).length > 0, 'the broken one calls it a copy: the arm above would go red');
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

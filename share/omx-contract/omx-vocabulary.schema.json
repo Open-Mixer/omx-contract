@@ -123,6 +123,27 @@
         }
       }
     },
+    "CONSOLE_AUTOMIX_GROUP_MODES": {
+      "description": "How an automix group sets its members' gains. omx-dsp's automix kernel reads these words' codes for the law a group runs (through this item's render, OMX_CONSOLE_AUTOMIX_GROUP_MODES(X)), so a word's code is the integer the kernel switches on and is never moved; `share`, code 0, is what a zeroed group runs.",
+      "enum": [
+        "share",
+        "gate"
+      ],
+      "x-omx-texts": {
+        "share": {
+          "text": {
+            "en": "Shares one microphone's worth of level."
+          },
+          "args": []
+        },
+        "gate": {
+          "text": {
+            "en": "A playing microphone stays open, a resting one is turned down."
+          },
+          "args": []
+        }
+      }
+    },
     "RESOURCE_KINDS": {
       "description": "Every resource a host plans a plugin for: each measured per machine class, judged per host profile, and unknown, never a pass, when it has no figure.",
       "enum": [
@@ -481,7 +502,7 @@
       }
     },
     "METER_MEASUREMENTS": {
-      "description": "What a meter measures, the ONE list (operator ruling 2026-12-04), each word under its kind (x-group, a word of METER_KINDS): a level's sample peak, true peak, momentary, short-term and integrated loudness, loudness range, root mean square, VU and quasi-peak programme level, and a gain reduction's own. The word is stated, never inferred from a unit: dBFS is the unit of a peak and of an RMS alike. The first six codes are omx-dsp's measurement order and are never moved; a new word is appended. The schema's $defs.descriptorMeter measurement enum is these words in this order (tools/unit-enum.mjs).",
+      "description": "What a meter measures, the ONE list (operator ruling 2026-12-04), each word under its kind (x-group, a word of METER_KINDS): a level's sample peak, true peak, momentary, short-term and integrated loudness, loudness range, root mean square, VU and quasi-peak programme level, and a gain reduction's own. The word is stated, never inferred from a unit: {PARAM_UNITS.dBFS} is the unit of a peak and of an RMS alike. Each word's unit is its x-unit (a PARAM_UNITS id; W4, owner ruling 2026-12-21), rendered as OMX_METER_MEASUREMENTS_UNITS(X), and is never written in a description. The first six codes are omx-dsp's measurement order and are never moved; a new word is appended. The schema's $defs.descriptorMeter measurement enum is these words in this order (tools/unit-enum.mjs).",
       "enum": [
         "peak",
         "true-peak",
@@ -558,7 +579,7 @@
       }
     },
     "PARAM_UNITS": {
-      "description": "The one list of standard units (the owner's ruling of 2026-11-20, standard vocabulary in one place; docs/units.md): each word's `x-symbol` is its symbol as written (`%`, `\"\"`, `dB/oct`), the word a name the wire can carry, its `x-dimension` what it measures (a word of PARAM_UNIT_DIMENSIONS) and its group its scope (a word of PARAM_UNIT_SCOPES). The schema's $defs.unit enum is the ids (consts) of the `param` units and $defs.descriptorUnit those of the `descriptor` units and `unknown`, in this order (tools/unit-enum.mjs): the id is the wire word, the `x-symbol` its display rendering only (C2, plugin-hostd#215 D1/D2). A word's code is its position in the list, not a wire number (the wire codes are omx-clap's, the unit codes of org.openmixer.param-contract/1): a reader takes the words, so a unit removed shifts the codes after it (omx-contract#167: `x` went, `coef` is the plain multiplier). A level's own spellings (an LV2 unit, a CLAP unit code) map onto these ids at that level.",
+      "description": "The one list of standard units (the owner's ruling of 2026-11-20, standard vocabulary in one place; docs/units.md): each word's `x-symbol` is its symbol as written (the symbols of {PARAM_UNITS.percent}, {PARAM_UNITS.none} and {PARAM_UNITS.dBPerOct}), the word a name the wire can carry, its `x-dimension` what it measures (a word of PARAM_UNIT_DIMENSIONS) and its group its scope (a word of PARAM_UNIT_SCOPES). The schema's $defs.unit enum is the ids (consts) of the `param` units and $defs.descriptorUnit those of the `descriptor` units and `unknown`, in this order (tools/unit-enum.mjs): the id is the wire word, the `x-symbol` its display rendering only (C2, plugin-hostd#215 D1/D2). A word's code is its position in the list, not a wire number (the wire codes are omx-clap's, the unit codes of org.openmixer.param-contract/1): a reader takes the words, so a unit removed shifts the codes after it (omx-contract#167: `x` went, `coef` is the plain multiplier). A level's own spellings (an LV2 unit, a CLAP unit code) map onto these ids at that level.",
       "enum": [
         "dB",
         "dBFS",
@@ -831,7 +852,7 @@
       }
     },
     "PARAM_UNIT_DIMENSIONS": {
-      "description": "What a unit of PARAM_UNITS measures (docs/units.md, The dimensions): two units of one dimension measure the same kind of quantity (ms and s, Hz and kHz), so a reader can tell which units a value may be shown in. The word `count` has the key `counted`: OMX_PARAM_UNIT_DIMENSIONS_COUNT is the number of words.",
+      "description": "What a unit of PARAM_UNITS measures (docs/units.md, The dimensions): two units of one dimension measure the same kind of quantity ({PARAM_UNITS.ms} and {PARAM_UNITS.s}, {PARAM_UNITS.Hz} and {PARAM_UNITS.kHz}), so a reader can tell which units a value may be shown in. The word `count` has the key `counted`: OMX_PARAM_UNIT_DIMENSIONS_COUNT is the number of words.",
       "enum": [
         "none",
         "time",

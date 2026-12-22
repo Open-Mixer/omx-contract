@@ -9,8 +9,12 @@ omx-contract \- validate, format and render the OpenMixer declarations
 .br
 .B omx-contract restated-words
 .I repo-dir
+.RB ( \-\-all " |"
 .BI \-\-item " NAME"
-.RB ...
+.RB ...)
+.RB [ \-\-known
+.IR n ]
+.RB [ \-\-sabotage ]
 .RB [ \-\-contract\-dir
 .IR dir ]
 .br
@@ -190,14 +194,24 @@ is absent, a file that is no JSON, or files that state no unit exit 2.
 Refuse a domain's word list written again in a source tree (docs/restated-words.md).
 Each
 .B \-\-item
-names a words item, read from the domain documents of
+names a words item, and
+.B \-\-all
+takes every codes, words, set and verbs item, read from the domain documents of
 .B \-\-contract\-dir
 (an installed contract directory), else of this command's own contract.d. Over
 the tree's tracked code and data files (TS, JS, Vue, Python, C, JSON; less
-node_modules, vendor and tests) it finds a restated list (one bracketed group
-whose own list elements or keys hold two or more words of an item, each as the
-word or its title) and a respelt word (a hyphenated word written with
-underscores, as a string or a bare key). One line per finding, then the count; exit 1 when any.
+node_modules, vendor, tests and fixtures, and the declarations, written records
+and renders) it finds a restated list (one bracketed group whose own list
+elements, or in code the keys of a map keyed by the words, hold two or more
+words of an item, each as the word or its title) and a respelt word (a
+hyphenated word written with underscores, as a string or a bare key). One line
+per finding, then the count; exit 1 when the count is not
+.B \-\-known
+(0 without it): a new restatement is red, and so is a fix that leaves the count
+where it was.
+.B \-\-sabotage
+plants a copy of the first item with two words in a scratch file and is red
+unless it is found.
 .TP
 .B check-names
 Hold a source tree to the naming standard (docs/naming.md), its modules read

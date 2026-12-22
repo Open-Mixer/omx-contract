@@ -85,6 +85,21 @@
 #define OMX_CONSOLE_EQ_FILTER_GESTURE_FIELDS(X) \
     X(0u, "freqHz", FREQ_HZ) X(1u, "on", ON)
 
+/* CONSOLE_AUTOMIX_GROUP_MODES (contract.d/console/console.json) */
+#define OMX_CONSOLE_AUTOMIX_GROUP_MODES_SHARE "share" ///< Gain sharing: the members split one open microphone's worth of power between them, each its share of the group's power, so the room stays one microphone loud whoever speaks.
+/** The source sentence (English) of OMX_CONSOLE_AUTOMIX_GROUP_MODES_SHARE. */
+#define OMX_CONSOLE_AUTOMIX_GROUP_MODES_SHARE_TEXT_EN "Shares one microphone's worth of level."
+#define OMX_CONSOLE_AUTOMIX_GROUP_MODES_GATE "gate" ///< Gating, for a section (horns, choir, strings): a member that plays stays at unity, a member that rests falls to the group's floor with the group's attack, release and hold; no gain is shared between members.
+/** The source sentence (English) of OMX_CONSOLE_AUTOMIX_GROUP_MODES_GATE. */
+#define OMX_CONSOLE_AUTOMIX_GROUP_MODES_GATE_TEXT_EN "A playing microphone stays open, a resting one is turned down."
+/** The number of words of CONSOLE_AUTOMIX_GROUP_MODES. */
+#define OMX_CONSOLE_AUTOMIX_GROUP_MODES_COUNT 2u
+/** The words of CONSOLE_AUTOMIX_GROUP_MODES in their declared order, as a C initializer list. */
+#define OMX_CONSOLE_AUTOMIX_GROUP_MODES_INIT { "share", "gate" }
+/** Expands `X(code, "word", NAME)` once per word of CONSOLE_AUTOMIX_GROUP_MODES, in order, the code being its place in the order. How an automix group sets its members' gains. omx-dsp's automix kernel reads these words' codes for the law a group runs (through this item's render, OMX_CONSOLE_AUTOMIX_GROUP_MODES(X)), so a word's code is the integer the kernel switches on and is never moved; `share`, code 0, is what a zeroed group runs. */
+#define OMX_CONSOLE_AUTOMIX_GROUP_MODES(X) \
+    X(0u, "share", SHARE) X(1u, "gate", GATE)
+
 /* RESOURCE_KINDS (data/resource-profile.json) */
 #define OMX_RESOURCE_KINDS_CPU "cpu" ///< The cost per sample at a rate and quantum, its percentile and its tail (plugin-qualification#115).
 /** The source sentence (English) of OMX_RESOURCE_KINDS_CPU. */
@@ -245,7 +260,7 @@
 #define OMX_LAW_KINDS_TAIL_DECAYS "tail-decays" ///< The stage's tail decays to silence: it never sustains or grows on its own.
 /** The source sentence (English) of OMX_LAW_KINDS_TAIL_DECAYS. */
 #define OMX_LAW_KINDS_TAIL_DECAYS_TEXT_EN "The tail always decays to silence."
-#define OMX_LAW_KINDS_CONSTANT_POWER_PAN "constant-power-pan" ///< Panning follows a constant-power law: the centre sits 3 dB down on each side, so the perceived loudness stays constant.
+#define OMX_LAW_KINDS_CONSTANT_POWER_PAN "constant-power-pan" ///< Panning follows a constant-power law: the centre sits at half power on each side, so the perceived loudness stays constant.
 /** The source sentence (English) of OMX_LAW_KINDS_CONSTANT_POWER_PAN. */
 #define OMX_LAW_KINDS_CONSTANT_POWER_PAN_TEXT_EN "Panning keeps constant power."
 #define OMX_LAW_KINDS_LINEAR_SUM "linear-sum" ///< Every source feeding the bus is summed linearly, coefficient times signal, with no other mixing step.
@@ -268,10 +283,10 @@
     X(8u, "finite", FINITE) X(9u, "no-denormal-state", NO_DENORMAL_STATE)
 
 /* METER_KINDS (contract.d/meter/meter.json) */
-#define OMX_METER_KINDS_LEVEL "level" ///< A signal level: its measurement one of the level words of METER_MEASUREMENTS, in dBFS, dBTP, LUFS or LU.
+#define OMX_METER_KINDS_LEVEL "level" ///< A signal level: its measurement one of the level words of METER_MEASUREMENTS, in that word's x-unit.
 /** The source sentence (English) of OMX_METER_KINDS_LEVEL. */
 #define OMX_METER_KINDS_LEVEL_TEXT_EN "A signal level."
-#define OMX_METER_KINDS_GAIN_REDUCTION "gain-reduction" ///< The gain a dynamics stage takes off, in dB, at or below 0.
+#define OMX_METER_KINDS_GAIN_REDUCTION "gain-reduction" ///< The gain a dynamics stage takes off, at or below unity, in the x-unit of {METER_MEASUREMENTS.gain-reduction}.
 /** The source sentence (English) of OMX_METER_KINDS_GAIN_REDUCTION. */
 #define OMX_METER_KINDS_GAIN_REDUCTION_TEXT_EN "The gain a dynamics stage takes off."
 /** The number of words of METER_KINDS. */
@@ -283,45 +298,50 @@
     X(0u, "level", LEVEL) X(1u, "gain-reduction", GAIN_REDUCTION)
 
 /* METER_MEASUREMENTS (contract.d/meter/meter.json) */
-#define OMX_METER_MEASUREMENTS_PEAK "peak" ///< The largest sample magnitude since the last read (the sample peak, not the true peak), in dBFS; clear-on-read, the reader holds and decays it.
+#define OMX_METER_MEASUREMENTS_PEAK "peak" ///< The largest sample magnitude since the last read (the sample peak, not the true peak); clear-on-read, the reader holds and decays it.
 /** The source sentence (English) of OMX_METER_MEASUREMENTS_PEAK. */
 #define OMX_METER_MEASUREMENTS_PEAK_TEXT_EN "The sample peak."
-#define OMX_METER_MEASUREMENTS_TRUE_PEAK "true-peak" ///< The true peak, the inter-sample peak of ITU-R BS.1770, in dBTP.
+#define OMX_METER_MEASUREMENTS_TRUE_PEAK "true-peak" ///< The true peak, the inter-sample peak of ITU-R BS.1770.
 /** The source sentence (English) of OMX_METER_MEASUREMENTS_TRUE_PEAK. */
 #define OMX_METER_MEASUREMENTS_TRUE_PEAK_TEXT_EN "The true peak."
-#define OMX_METER_MEASUREMENTS_LUFS_M "lufs-m" ///< The momentary loudness of ITU-R BS.1770 (EBU R128, 400 ms), in LUFS.
+#define OMX_METER_MEASUREMENTS_LUFS_M "lufs-m" ///< The momentary loudness of ITU-R BS.1770 (EBU R128's momentary window).
 /** The source sentence (English) of OMX_METER_MEASUREMENTS_LUFS_M. */
 #define OMX_METER_MEASUREMENTS_LUFS_M_TEXT_EN "The momentary loudness."
-#define OMX_METER_MEASUREMENTS_LUFS_S "lufs-s" ///< The short-term loudness of ITU-R BS.1770 (EBU R128, 3 s), in LUFS.
+#define OMX_METER_MEASUREMENTS_LUFS_S "lufs-s" ///< The short-term loudness of ITU-R BS.1770 (EBU R128's short-term window).
 /** The source sentence (English) of OMX_METER_MEASUREMENTS_LUFS_S. */
 #define OMX_METER_MEASUREMENTS_LUFS_S_TEXT_EN "The short-term loudness."
-#define OMX_METER_MEASUREMENTS_LUFS_I "lufs-i" ///< The integrated loudness of ITU-R BS.1770 (EBU R128, gated), in LUFS.
+#define OMX_METER_MEASUREMENTS_LUFS_I "lufs-i" ///< The integrated loudness of ITU-R BS.1770 (EBU R128, gated).
 /** The source sentence (English) of OMX_METER_MEASUREMENTS_LUFS_I. */
 #define OMX_METER_MEASUREMENTS_LUFS_I_TEXT_EN "The integrated loudness."
-#define OMX_METER_MEASUREMENTS_LRA "lra" ///< The loudness range of EBU Tech 3342, in LU.
+#define OMX_METER_MEASUREMENTS_LRA "lra" ///< The loudness range of EBU Tech 3342.
 /** The source sentence (English) of OMX_METER_MEASUREMENTS_LRA. */
 #define OMX_METER_MEASUREMENTS_LRA_TEXT_EN "The loudness range."
-#define OMX_METER_MEASUREMENTS_GAIN_REDUCTION "gain-reduction" ///< A gain reduction's own measurement: the gain taken off, in dB.
+#define OMX_METER_MEASUREMENTS_GAIN_REDUCTION "gain-reduction" ///< A gain reduction's own measurement: the gain taken off.
 /** The source sentence (English) of OMX_METER_MEASUREMENTS_GAIN_REDUCTION. */
 #define OMX_METER_MEASUREMENTS_GAIN_REDUCTION_TEXT_EN "The gain taken off."
-#define OMX_METER_MEASUREMENTS_RMS "rms" ///< The root of the mean square over a window stated beside the word, in dBFS. An rms with the VU's 300 ms integration is vu and says vu.
+#define OMX_METER_MEASUREMENTS_RMS "rms" ///< The root of the mean square over a window stated beside the word. An rms with the VU's integration is vu and says vu.
 /** The source sentence (English) of OMX_METER_MEASUREMENTS_RMS. */
 #define OMX_METER_MEASUREMENTS_RMS_TEXT_EN "The root mean square level."
-#define OMX_METER_MEASUREMENTS_VU "vu" ///< IEC 60268-17: the 300 ms integration of the rectified signal, 99 % of a step in 300 ms, applied before the value is published, in dBFS.
+#define OMX_METER_MEASUREMENTS_VU "vu" ///< IEC 60268-17: the VU integration of the rectified signal that standard states, applied before the value is published.
 /** The source sentence (English) of OMX_METER_MEASUREMENTS_VU. */
 #define OMX_METER_MEASUREMENTS_VU_TEXT_EN "The VU level."
-#define OMX_METER_MEASUREMENTS_PPM "ppm" ///< IEC 60268-10 quasi-peak (type I: 5 ms integration, 20 dB fall in 1.5 s; type II: 10 ms, 24 dB in 2.8 s), applied before the value is published, in dBFS.
+#define OMX_METER_MEASUREMENTS_PPM "ppm" ///< IEC 60268-10 quasi-peak, type I or type II with the integration and fall that standard states for each, applied before the value is published.
 /** The source sentence (English) of OMX_METER_MEASUREMENTS_PPM. */
 #define OMX_METER_MEASUREMENTS_PPM_TEXT_EN "The quasi-peak programme level."
 /** The number of words of METER_MEASUREMENTS. */
 #define OMX_METER_MEASUREMENTS_COUNT 10u
 /** The words of METER_MEASUREMENTS in their declared order, as a C initializer list. */
 #define OMX_METER_MEASUREMENTS_INIT { "peak", "true-peak", "lufs-m", "lufs-s", "lufs-i", "lra", "gain-reduction", "rms", "vu", "ppm" }
-/** Expands `X(code, "word", NAME)` once per word of METER_MEASUREMENTS, in order, the code being its place in the order. What a meter measures, the ONE list (operator ruling 2026-12-04), each word under its kind (x-group, a word of METER_KINDS): a level's sample peak, true peak, momentary, short-term and integrated loudness, loudness range, root mean square, VU and quasi-peak programme level, and a gain reduction's own. The word is stated, never inferred from a unit: dBFS is the unit of a peak and of an RMS alike. The first six codes are omx-dsp's measurement order and are never moved; a new word is appended. The schema's $defs.descriptorMeter measurement enum is these words in this order (tools/unit-enum.mjs). */
+/** Expands `X(code, "word", NAME)` once per word of METER_MEASUREMENTS, in order, the code being its place in the order. What a meter measures, the ONE list (operator ruling 2026-12-04), each word under its kind (x-group, a word of METER_KINDS): a level's sample peak, true peak, momentary, short-term and integrated loudness, loudness range, root mean square, VU and quasi-peak programme level, and a gain reduction's own. The word is stated, never inferred from a unit: {PARAM_UNITS.dBFS} is the unit of a peak and of an RMS alike. Each word's unit is its x-unit (a PARAM_UNITS id; W4, owner ruling 2026-12-21), rendered as OMX_METER_MEASUREMENTS_UNITS(X), and is never written in a description. The first six codes are omx-dsp's measurement order and are never moved; a new word is appended. The schema's $defs.descriptorMeter measurement enum is these words in this order (tools/unit-enum.mjs). */
 #define OMX_METER_MEASUREMENTS(X) \
     X(0u, "peak", PEAK) X(1u, "true-peak", TRUE_PEAK) X(2u, "lufs-m", LUFS_M) X(3u, "lufs-s", LUFS_S) \
     X(4u, "lufs-i", LUFS_I) X(5u, "lra", LRA) X(6u, "gain-reduction", GAIN_REDUCTION) X(7u, "rms", RMS) \
     X(8u, "vu", VU) X(9u, "ppm", PPM)
+/** Expands `X(code, NAME, UNIT)` once per word of METER_MEASUREMENTS, in order: UNIT the word's x-unit, a PARAM_UNITS id in upper snake case of its title. */
+#define OMX_METER_MEASUREMENTS_UNITS(X) \
+    X(0u, PEAK, DBFS) X(1u, TRUE_PEAK, DBTP) X(2u, LUFS_M, LUFS) X(3u, LUFS_S, LUFS) \
+    X(4u, LUFS_I, LUFS) X(5u, LRA, LU) X(6u, GAIN_REDUCTION, DB) X(7u, RMS, DBFS) \
+    X(8u, VU, DBFS) X(9u, PPM, DBFS)
 
 /* PARAM_UNITS (contract.d/param/param.json) */
 #define OMX_PARAM_UNITS_DB "dB" ///< Decibels, a gain or a level relative to unity.
@@ -357,7 +377,7 @@
 #define OMX_PARAM_UNITS_NONE "none" ///< No unit: a ratio or a fraction.
 /** The source sentence (English) of OMX_PARAM_UNITS_NONE. */
 #define OMX_PARAM_UNITS_NONE_TEXT_EN "No unit: a ratio or a fraction."
-#define OMX_PARAM_UNITS_DB_PER_OCT "dBPerOct" ///< A slope in dB per octave (a tilt).
+#define OMX_PARAM_UNITS_DB_PER_OCT "dBPerOct" ///< A slope in {PARAM_UNITS.dB} per {PARAM_UNITS.oct} (a tilt).
 /** The source sentence (English) of OMX_PARAM_UNITS_DB_PER_OCT. */
 #define OMX_PARAM_UNITS_DB_PER_OCT_TEXT_EN "A slope in dB per octave (a tilt)."
 #define OMX_PARAM_UNITS_LUFS "LUFS" ///< A loudness (ITU-R BS.1770).
@@ -442,7 +462,7 @@
 #define OMX_PARAM_UNITS_COUNT 38u
 /** The words of PARAM_UNITS in their declared order, as a C initializer list. */
 #define OMX_PARAM_UNITS_INIT { "dB", "dBFS", "ms", "s", "min", "Hz", "oct", "cents", "st", "percent", "none", "dBPerOct", "LUFS", "dBPerS", "dBTP", "dBu", "LU", "kHz", "MHz", "frames", "bpm", "bar", "beat", "m", "cm", "mm", "km", "inch", "mile", "deg", "midiNote", "ratio", "coef", "us", "bytes", "nsPerSample", "plainCount", "flag" }
-/** Expands `X(code, "word", NAME)` once per word of PARAM_UNITS, in order, the code being its place in the order. The one list of standard units (the owner's ruling of 2026-11-20, standard vocabulary in one place; docs/units.md): each word's `x-symbol` is its symbol as written (`%`, `""`, `dB/oct`), the word a name the wire can carry, its `x-dimension` what it measures (a word of PARAM_UNIT_DIMENSIONS) and its group its scope (a word of PARAM_UNIT_SCOPES). The schema's $defs.unit enum is the ids (consts) of the `param` units and $defs.descriptorUnit those of the `descriptor` units and `unknown`, in this order (tools/unit-enum.mjs): the id is the wire word, the `x-symbol` its display rendering only (C2, plugin-hostd#215 D1/D2). A word's code is its position in the list, not a wire number (the wire codes are omx-clap's, the unit codes of org.openmixer.param-contract/1): a reader takes the words, so a unit removed shifts the codes after it (omx-contract#167: `x` went, `coef` is the plain multiplier). A level's own spellings (an LV2 unit, a CLAP unit code) map onto these ids at that level. */
+/** Expands `X(code, "word", NAME)` once per word of PARAM_UNITS, in order, the code being its place in the order. The one list of standard units (the owner's ruling of 2026-11-20, standard vocabulary in one place; docs/units.md): each word's `x-symbol` is its symbol as written (the symbols of {PARAM_UNITS.percent}, {PARAM_UNITS.none} and {PARAM_UNITS.dBPerOct}), the word a name the wire can carry, its `x-dimension` what it measures (a word of PARAM_UNIT_DIMENSIONS) and its group its scope (a word of PARAM_UNIT_SCOPES). The schema's $defs.unit enum is the ids (consts) of the `param` units and $defs.descriptorUnit those of the `descriptor` units and `unknown`, in this order (tools/unit-enum.mjs): the id is the wire word, the `x-symbol` its display rendering only (C2, plugin-hostd#215 D1/D2). A word's code is its position in the list, not a wire number (the wire codes are omx-clap's, the unit codes of org.openmixer.param-contract/1): a reader takes the words, so a unit removed shifts the codes after it (omx-contract#167: `x` went, `coef` is the plain multiplier). A level's own spellings (an LV2 unit, a CLAP unit code) map onto these ids at that level. */
 #define OMX_PARAM_UNITS_WORDS(X) \
     X(0u, "dB", DB) X(1u, "dBFS", DBFS) X(2u, "ms", MS) X(3u, "s", S) \
     X(4u, "min", MIN) X(5u, "Hz", HZ) X(6u, "oct", OCT) X(7u, "cents", CENTS) \
@@ -511,7 +531,7 @@
 #define OMX_PARAM_UNIT_DIMENSIONS_COUNT 17u
 /** The words of PARAM_UNIT_DIMENSIONS in their declared order, as a C initializer list. */
 #define OMX_PARAM_UNIT_DIMENSIONS_INIT { "none", "time", "frequency", "gain", "level", "loudness", "pitch", "angle", "length", "tempo", "musical-time", "count", "slope", "rate", "ratio", "information", "time-per-sample" }
-/** Expands `X(code, "word", NAME)` once per word of PARAM_UNIT_DIMENSIONS, in order, the code being its place in the order. What a unit of PARAM_UNITS measures (docs/units.md, The dimensions): two units of one dimension measure the same kind of quantity (ms and s, Hz and kHz), so a reader can tell which units a value may be shown in. The word `count` has the key `counted`: OMX_PARAM_UNIT_DIMENSIONS_COUNT is the number of words. */
+/** Expands `X(code, "word", NAME)` once per word of PARAM_UNIT_DIMENSIONS, in order, the code being its place in the order. What a unit of PARAM_UNITS measures (docs/units.md, The dimensions): two units of one dimension measure the same kind of quantity ({PARAM_UNITS.ms} and {PARAM_UNITS.s}, {PARAM_UNITS.Hz} and {PARAM_UNITS.kHz}), so a reader can tell which units a value may be shown in. The word `count` has the key `counted`: OMX_PARAM_UNIT_DIMENSIONS_COUNT is the number of words. */
 #define OMX_PARAM_UNIT_DIMENSIONS(X) \
     X(0u, "none", NONE) X(1u, "time", TIME) X(2u, "frequency", FREQUENCY) X(3u, "gain", GAIN) \
     X(4u, "level", LEVEL) X(5u, "loudness", LOUDNESS) X(6u, "pitch", PITCH) X(7u, "angle", ANGLE) \
@@ -568,7 +588,7 @@
 #define OMX_PARAM_UNITS_CLAP_ENCODED_NONE "none" ///< No unit: a ratio or a fraction.
 /** The source sentence (English) of OMX_PARAM_UNITS_CLAP_ENCODED_NONE. */
 #define OMX_PARAM_UNITS_CLAP_ENCODED_NONE_TEXT_EN "No unit: a ratio or a fraction."
-#define OMX_PARAM_UNITS_CLAP_ENCODED_DB_PER_OCT "dBPerOct" ///< A slope in dB per octave (a tilt).
+#define OMX_PARAM_UNITS_CLAP_ENCODED_DB_PER_OCT "dBPerOct" ///< A slope in {PARAM_UNITS.dB} per {PARAM_UNITS.oct} (a tilt).
 /** The source sentence (English) of OMX_PARAM_UNITS_CLAP_ENCODED_DB_PER_OCT. */
 #define OMX_PARAM_UNITS_CLAP_ENCODED_DB_PER_OCT_TEXT_EN "A slope in dB per octave (a tilt)."
 #define OMX_PARAM_UNITS_CLAP_ENCODED_LUFS "LUFS" ///< A loudness (ITU-R BS.1770).
@@ -651,7 +671,7 @@
     X(32u, "coef", COEF)
 
 /* PARAM_MEANINGS (contract.d/param/param.json) */
-#define OMX_PARAM_MEANINGS_GAIN "gain" ///< A gain, a level change in dB or as a factor (LV2 param:gain).
+#define OMX_PARAM_MEANINGS_GAIN "gain" ///< A gain, a level change in {PARAM_UNITS.dB} or as a factor (LV2 param:gain).
 /** The source sentence (English) of OMX_PARAM_MEANINGS_GAIN. */
 #define OMX_PARAM_MEANINGS_GAIN_TEXT_EN "A gain."
 #define OMX_PARAM_MEANINGS_THRESHOLD "threshold" ///< The level a dynamics process acts above or below (LV2 param:threshold).
@@ -717,7 +737,7 @@
 #define OMX_PARAM_MEANINGS_Q "q" ///< An EQ band's or a filter's quality factor.
 /** The source sentence (English) of OMX_PARAM_MEANINGS_Q. */
 #define OMX_PARAM_MEANINGS_Q_TEXT_EN "A quality factor, Q."
-#define OMX_PARAM_MEANINGS_BANDWIDTH "bandwidth" ///< An EQ band's or a filter's width, in octaves; q is its quality factor.
+#define OMX_PARAM_MEANINGS_BANDWIDTH "bandwidth" ///< An EQ band's or a filter's width, in {PARAM_UNITS.oct}; q is its quality factor.
 /** The source sentence (English) of OMX_PARAM_MEANINGS_BANDWIDTH. */
 #define OMX_PARAM_MEANINGS_BANDWIDTH_TEXT_EN "A bandwidth, in octaves."
 #define OMX_PARAM_MEANINGS_SLOPE "slope" ///< How steeply a filter or a shelf rolls off.

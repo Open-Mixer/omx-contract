@@ -18,6 +18,8 @@ OMX_DOMAIN_0 {
     omx_domain_word_at;
     omx_domain_word_count;
     omx_domain_word_group;
+    omx_domain_word_param;
+    omx_domain_word_unit;
   local:
     *;
 };

@@ -74,6 +74,18 @@ static void test_word_group(void) {
   CHECK(omx_domain_word_group(d, "DEMO_COLORS", "fbs-fixed") == NULL);
   CHECK(omx_domain_word_group(d, "DEMO_COLORS", "green") == NULL);
   CHECK(omx_domain_word_group(d, "NO_SUCH", "red") == NULL);
+  /* W4: a word's x-unit and x-param, read from the domain */
+  CHECK_STR(omx_domain_word_unit(d, "DEMO_COLORS", "red"), "dB");
+  CHECK(omx_domain_word_unit(d, "DEMO_COLORS", "blue") == NULL);
+  CHECK(omx_domain_word_unit(d, "NO_SUCH", "red") == NULL);
+  {
+    omx_domain_param_info pi;
+    CHECK(omx_domain_word_param(d, "DEMO_COLORS", "red", &pi) == 0 && pi.kind == OMX_DOMAIN_PARAM_NONE && pi.item == NULL);
+    CHECK(omx_domain_word_param(d, "DEMO_COLORS", "fbs-fixed", &pi) == 0 && pi.kind == OMX_DOMAIN_PARAM_INTEGER && pi.item == NULL);
+    CHECK(omx_domain_word_param(d, "DEMO_COLORS", "blue", &pi) == 0 && pi.kind == OMX_DOMAIN_PARAM_WORDS);
+    CHECK_STR(pi.item, "DEMO_SHADES");
+    CHECK(omx_domain_word_param(d, "DEMO_COLORS", "green", &pi) == OMX_CONTRACT_CODE_WORD_UNKNOWN && pi.kind == OMX_DOMAIN_PARAM_NONE);
+  }
   CHECK(omx_domain_word_group(NULL, "DEMO_COLORS", "red") == NULL);
   omx_domain_close(d);
 }

@@ -60,7 +60,7 @@
           {
             "const": "constant-power-pan",
             "title": "constantPowerPan",
-            "description": "Panning follows a constant-power law: the centre sits 3 dB down on each side, so the perceived loudness stays constant.",
+            "description": "Panning follows a constant-power law: the centre sits at half power on each side, so the perceived loudness stays constant.",
             "x-code": 6,
             "x-text": "Panning keeps constant power."
           },

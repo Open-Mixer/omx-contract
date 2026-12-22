@@ -238,6 +238,15 @@
         "x-uri": { "description": "The absolute URI a format spells the word as, of any scheme (`http://lv2plug.in/ns/extensions/units#db`, `urn:openmixer:unit#dBoct`); the data form's uri.", "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[^\\s]+$" },
         "x-dimension": { "description": "A word of the item x-dimensions names: what the unit measures; the data form's dimension.", "type": "string" },
         "x-figure-unit": { "description": "V28 (#189): a word of the item x-units names, the unit the hint's figure is in; the data form's figureUnit.", "type": "string" },
+        "x-unit": { "description": "W4 (owner ruling 2026-12-21): the unit the word's value is in, a PARAM_UNITS id of omx-contract's param domain (a meter measurement's dBFS, dBTP, LUFS, LU or dB); the data form's valueUnit. A unit is stated here and never in the word's description (the description grammar, docs/description-grammar.md).", "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9]*$" },
+        "x-param": {
+          "description": "W4 (owner ruling 2026-12-21): what a word that takes a parameter takes (a code kind's resp-102, signal-SIGSEGV): an integer, { type: integer }, or a word of a words item, { $ref: <domain id>#/components/schemas/<ITEM> }, of this domain or of one info.x-requires names; the data form's param. A parameter is stated here and never in the description.",
+          "type": "object",
+          "oneOf": [
+            { "required": ["type"], "properties": { "type": { "const": "integer" } }, "additionalProperties": false },
+            { "required": ["$ref"], "properties": { "$ref": { "type": "string", "pattern": "^https://openmixer\\.org/contract/[a-z][a-z0-9-]*(/[a-z][a-z0-9-]*)*#/components/schemas/[A-Z][A-Z0-9_]*$" } }, "additionalProperties": false }
+          ]
+        },
         "x-basis": { "description": "V28 (#189): a word of the item x-bases names, how the hint's figure is known; the data form's basis.", "type": "string" },
         "x-format": { "description": "A verb's format, the line as mod-host's protocol_add_command takes it; the data form's format. Only on a verb.", "type": "string" },
         "x-reply": { "description": "A verb's reply as the protocol writes it; the data form's reply. Only on a verb.", "type": "string" },

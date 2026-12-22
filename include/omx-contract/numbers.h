@@ -20,7 +20,7 @@
  * is an integer literal, any other a float literal AND its OMX_<macro>_DOUBLE spelling. */
 /**
  * @name CONSOLE_AES67
- * The AES67 gateway's REAC framing: the samples one REAC frame carries per channel, at 48 and 96 kHz alike. Samples. (since 0.1.0)
+ * The AES67 gateway's REAC framing: the samples one REAC frame carries per channel, at every standard rate alike. (since 0.1.0)
  */
 /// @{
 /** The samples one REAC frame carries per channel. */
@@ -38,7 +38,7 @@
 /// @}
 /**
  * @name CONSOLE_DISPLAY_CADENCE
- * How often the console's web UI redraws or samples what it shows: the signal and operator render budgets, the safety sweep, the strip readout, the analyser panel's loop and the feedback trace's same-event window. Hz; 0 is every animation frame. (since 0.1.0)
+ * How often the console's web UI redraws or samples what it shows: the signal and operator render budgets, the safety sweep, the strip readout, the analyser panel's loop and the feedback trace's same-event window. A rate of 0 is every animation frame. (since 0.1.0)
  */
 /// @{
 /** The analyser panel's sampling loop (the wall-second tick, the offline demo wave): a timer, not an animation frame. */
@@ -94,7 +94,7 @@
 /// @}
 /**
  * @name CONSOLE_LEVEL
- * The level facts the console's web UI reads a dB value against. (since 0.1.0)
+ * The level facts the console's web UI reads a level against. (since 0.1.0)
  */
 /// @{
 /** Unity gain in dB, on any curve: the wire's level for no change. */
@@ -102,7 +102,7 @@
 /// @}
 /**
  * @name CONSOLE_MEASURE
- * The console server's measurement constants: the room sweep band, the spectrum tier blend, the offline harmonic floor, a silent print's reading and the xrun ladder's top quantum. Hertz, a ratio, a fraction, dBFS and frames. (since 0.1.0)
+ * The console server's measurement constants: the room sweep band, the spectrum tier blend, the offline harmonic floor, a silent print's reading and the xrun ladder's top quantum. (since 0.1.0)
  */
 /// @{
 /** The share of a partial's sounding time it must ring before an offline render counts its excess. */
@@ -124,7 +124,7 @@
 /// @}
 /**
  * @name CONSOLE_METER_SCALE
- * The spans the console's surfaces draw a meter or a readout across: the loudness bars and their on-target band, the gain-reduction meters' full scale, the room analyser's magnitude plot. LU, LUFS and dB. (since 0.1.0)
+ * The spans the console's surfaces draw a meter or a readout across: the loudness bars and their on-target band, the gain-reduction meters' full scale, the room analyser's magnitude plot. (since 0.1.0)
  */
 /// @{
 /** The compressor's gain-reduction meter at full scale: a compressor's working range sits well under it. */
@@ -176,7 +176,7 @@
 /// @}
 /**
  * @name CONSOLE_SPECTRUM
- * How the console's web UI draws a spectrum: the bar counts a panel may ask for, the level it draws as silence and the fall that reads as the whole trace dropping. Bars and dB. (since 0.1.0)
+ * How the console's web UI draws a spectrum: the bar counts a panel may ask for, the level it draws as silence and the fall that reads as the whole trace dropping. (since 0.1.0)
  */
 /// @{
 /** The most bars a spectrum panel draws: the ceiling the stream is asked for before any panel narrows it. */
@@ -190,7 +190,7 @@
 /// @}
 /**
  * @name CONSOLE_STRIP_COMP_RESET
- * The values a processing strip's compressor controls return to on reset: a working starting point for the strip's compressor, not the row's fresh state. dB, a ratio, ms and percent. (since 0.1.0)
+ * The values a processing strip's compressor controls return to on reset: a working starting point for the strip's compressor, not the row's fresh state. (since 0.1.0)
  */
 /// @{
 /** The compressor attack a reset sets. */
@@ -210,7 +210,7 @@
 /// @}
 /**
  * @name CONSOLE_STRIP_GATE_RESET
- * The values a processing strip's gate controls return to on reset: a working starting point for the strip's gate, not the row's fresh state (a fresh gate is off and open). dB and ms. (since 0.1.0)
+ * The values a processing strip's gate controls return to on reset: a working starting point for the strip's gate, not the row's fresh state (a fresh gate is off and open). (since 0.1.0)
  */
 /// @{
 /** The gate attack a reset sets. */
@@ -320,7 +320,7 @@
 /// @}
 /**
  * @name RME_TOTALMIX
- * The linear scale of a TotalMix crosspoint and Main-Out control as the kernel driver reads it: 0 is -inf, `unity` is 0 dB and `max` is the ceiling, +6 dB (a doubling of unity); raw = round(unity * 10^(dB/20)), clamped to max. Raw control values. (since 0.1.0)
+ * The linear scale of a TotalMix crosspoint and Main-Out control as the kernel driver reads it: 0 is silence, `unity` is unity gain and `max` is the ceiling, a doubling of unity's amplitude; raw = round(unity * 10^(gain/20)) for a gain in {PARAM_UNITS.dB}, clamped to max. Raw control values. (since 0.1.0)
  */
 /// @{
 /** The raw ceiling, +6 dB: a gain above it is clamped to it. */

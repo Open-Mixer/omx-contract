@@ -9,6 +9,7 @@
  */
 #define _POSIX_C_SOURCE 200809L
 #include <omx-contract/domain.h>
+#include <omx-contract/check.h>
 
 #include <dirent.h>
 #include <errno.h>
@@ -32,7 +33,7 @@
 #error "OMX_CONTRACT_FORMAT_MAJOR is the schema's major (the Makefile's -DOMX_CONTRACT_FORMAT_MAJOR)"
 #endif
 
-typedef struct { char *word, *title, *description, *text, *group; int code; } word_t;
+typedef struct { char *word, *title, *description, *text, *group, *unit, *param_ref; int code, param_kind; } word_t;
 typedef struct { char *name, *unit, *scale; double min, max, def; int has_default; } param_t;
 typedef struct { char *name; int is_words; word_t *words; size_t n_words; param_t *params; size_t n_params; int is_scalar, scalar_is_bool; double scalar_value; char *scalar_unit; } item_t;
 typedef struct { char *key, *text; } message_t;
@@ -83,7 +84,13 @@ static char *dup_str(const char *s) {
   return p;
 }
 
+/**
+ * Releases what an item holds: its name, its words (with each word's unit and parameter item) and its parameters.
+ * PRE: it is not NULL.
+ * POST: it holds no word and no parameter.
+ */
 static void free_item(item_t *it) {
+  OMXC_PRE(it != NULL);
   free(it->name);
   for (size_t i = 0; i < it->n_words; i++) {
     free(it->words[i].word);
@@ -91,6 +98,8 @@ static void free_item(item_t *it) {
     free(it->words[i].description);
     free(it->words[i].text);
     free(it->words[i].group);
+    free(it->words[i].unit);
+    free(it->words[i].param_ref);
   }
   free(it->words);
   for (size_t i = 0; i < it->n_params; i++) {
@@ -100,6 +109,9 @@ static void free_item(item_t *it) {
   }
   free(it->scalar_unit);
   free(it->params);
+  it->n_words = 0;
+  it->n_params = 0;
+  OMXC_POST(it->n_words == 0 && it->n_params == 0);
 }
 
 void omx_domain_close(omx_domain *d) {
@@ -285,7 +297,14 @@ static int args_agree(json_t *args, const char *text) {
 }
 
 /* A words item: the `oneOf` of const words. */
+/**
+ * Reads a words item's oneOf into it: each word's const, title, description, x-code, x-text, x-group, and its x-unit and
+ * x-param (W4); a word the loader cannot read is refused by name.
+ * PRE: it and one_of are not NULL, one_of a JSON array.
+ * POST: 0 and it holds one word per entry of one_of, or the refusal's code with err filled.
+ */
 static int read_words(item_t *it, json_t *one_of, const char *path, const char *domain, omx_domain_error *err) {
+  OMXC_PRE(it != NULL && json_is_array(one_of));
   size_t n = json_array_size(one_of), at;
   json_t *w;
   it->is_words = 1;
@@ -302,6 +321,16 @@ static int read_words(item_t *it, json_t *one_of, const char *path, const char *
       return refuse(err, OMX_CONTRACT_CODE_FILE_INVALID, "The domain %s at %s: the word \"%s\" of %s has no non-negative integer \"x-code\".", domain, path, word, it->name);
     if (json_object_get(w, "x-text") && !text) return refuse(err, OMX_CONTRACT_CODE_FILE_INVALID, "The domain %s at %s: the \"x-text\" of the word \"%s\" of %s is not a string.", domain, path, word, it->name);
     if (json_object_get(w, "x-group") && !group) return refuse(err, OMX_CONTRACT_CODE_FILE_INVALID, "The domain %s at %s: the \"x-group\" of the word \"%s\" of %s is not a string.", domain, path, word, it->name);
+    /* W4 (owner ruling 2026-12-21): the unit the word's value is in, and what the word takes as its parameter */
+    const char *unit = str_of(w, "x-unit");
+    if (json_object_get(w, "x-unit") && !unit) return refuse(err, OMX_CONTRACT_CODE_FILE_INVALID, "The domain %s at %s: the \"x-unit\" of the word \"%s\" of %s is not a string.", domain, path, word, it->name);
+    json_t *xp = json_object_get(w, "x-param");
+    const char *param_type = xp ? str_of(xp, "type") : NULL, *param_ref = xp ? str_of(xp, "$ref") : NULL;
+    if (xp && !(json_is_object(xp) && json_object_size(xp) == 1 && ((param_type && strcmp(param_type, "integer") == 0) || param_ref)))
+      return refuse(err, OMX_CONTRACT_CODE_FILE_INVALID, "The domain %s at %s: the \"x-param\" of the word \"%s\" of %s is not { \"type\": \"integer\" } or { \"$ref\": <item> }.", domain, path, word, it->name);
+    const char *ref_item = param_ref ? strrchr(param_ref, '/') : NULL;
+    if (param_ref && (!ref_item || !ref_item[1] || !strstr(param_ref, "#/components/schemas/")))
+      return refuse(err, OMX_CONTRACT_CODE_FILE_INVALID, "The domain %s at %s: the \"x-param\" $ref of the word \"%s\" of %s names no item.", domain, path, word, it->name);
     if (!args_agree(json_object_get(w, "x-args"), text))
       return refuse(err, OMX_CONTRACT_CODE_FILE_INVALID, "The domain %s at %s: the \"x-args\" of the word \"%s\" of %s are not exactly the placeholders of its \"x-text\", each once.", domain, path, word, it->name);
     if (json_integer_value(code) != (json_int_t)at)
@@ -315,10 +344,14 @@ static int read_words(item_t *it, json_t *one_of, const char *path, const char *
     o->description = desc ? dup_str(desc) : NULL;
     o->text = text ? dup_str(text) : NULL;
     o->group = group ? dup_str(group) : NULL;
+    o->unit = unit ? dup_str(unit) : NULL;
+    o->param_kind = !xp ? OMX_DOMAIN_PARAM_NONE : param_ref ? OMX_DOMAIN_PARAM_WORDS : OMX_DOMAIN_PARAM_INTEGER;
+    o->param_ref = ref_item ? dup_str(ref_item + 1) : NULL;
     o->code = (int)json_integer_value(code);
     it->n_words++;
-    if (!o->word || !o->title || (desc && !o->description) || (text && !o->text) || (group && !o->group)) return OOM(path, domain);
+    if (!o->word || !o->title || (desc && !o->description) || (text && !o->text) || (group && !o->group) || (unit && !o->unit) || (ref_item && !o->param_ref)) return OOM(path, domain);
   }
+  OMXC_POST(it->n_words == json_array_size(one_of));
   return 0;
 }
 
@@ -599,6 +632,35 @@ const char *omx_domain_word_group(const omx_domain *d, const char *item, const c
     if (strcmp(it->words[i].word, word) == 0) return it->words[i].group;
   }
   return NULL;
+}
+
+/* The word's x-unit; omx-contract/domain.h states its PRE and POST. */
+const char *omx_domain_word_unit(const omx_domain *d, const char *item, const char *word) {
+  const item_t *it = find_item(d, item);
+  const char *unit = NULL;
+  for (size_t i = 0; it && word && i < it->n_words; i++) {
+    if (strcmp(it->words[i].word, word) == 0) { unit = it->words[i].unit; break; }
+  }
+  OMXC_POST(unit == NULL || unit[0] != 0);
+  return unit;
+}
+
+/* The word's x-param; omx-contract/domain.h states its PRE and POST. */
+int omx_domain_word_param(const omx_domain *d, const char *item, const char *word, omx_domain_param_info *out) {
+  OMXC_PRE(out != NULL);
+  out->kind = OMX_DOMAIN_PARAM_NONE;
+  out->item = NULL;
+  const item_t *it = find_item(d, item);
+  int rc = OMX_CONTRACT_CODE_WORD_UNKNOWN;
+  for (size_t i = 0; it && word && i < it->n_words; i++) {
+    if (strcmp(it->words[i].word, word) != 0) continue;
+    out->kind = it->words[i].param_kind;
+    out->item = it->words[i].param_ref;
+    rc = 0;
+    break;
+  }
+  OMXC_POST((out->kind == OMX_DOMAIN_PARAM_WORDS) == (out->item != NULL));
+  return rc;
 }
 
 int omx_domain_word_count(const omx_domain *d, const char *item) {

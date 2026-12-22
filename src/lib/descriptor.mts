@@ -17,15 +17,21 @@ export const PARAM_SCALE_IDS: readonly string[] = (JSON.parse(readFileSync(new U
 /** The PARAM_UNITS words of omx-contract's own `param` domain, each `{ id, symbol }`: what a descriptor's own unit may not repeat (N1). */
 const PARAM_UNIT_WORDS: readonly { id: string; symbol: string }[] = (JSON.parse(readFileSync(new URL('../contract.d/param/param.json', import.meta.url), 'utf8')).components.schemas.PARAM_UNITS.oneOf as { const: string; 'x-symbol': string }[]).map((w) => ({ id: w.const, symbol: w['x-symbol'] }));
 
-/** The meter domain's measurements (contract.d/meter/meter.json, METER_MEASUREMENTS), each `{ word, kind }`, the kind its METER_KINDS group (x-group). */
-const METER_MEASUREMENT_WORDS: readonly { word: string; kind: string }[] = (JSON.parse(readFileSync(new URL('../contract.d/meter/meter.json', import.meta.url), 'utf8')).components.schemas.METER_MEASUREMENTS.oneOf as { const: string; 'x-group': string }[]).map((w) => ({ word: w.const, kind: w['x-group'] }));
+/**
+ * The meter domain's measurements (contract.d/meter/meter.json, METER_MEASUREMENTS), each `{ word, kind, unit }`: the kind
+ * its METER_KINDS group (x-group), the unit its x-unit, a PARAM_UNITS id (W4, owner ruling 2026-12-21). A word with no
+ * x-unit is refused here, at load, by name: the domain states every measurement's unit.
+ */
+const METER_MEASUREMENT_WORDS: readonly { word: string; kind: string; unit: string }[] = (JSON.parse(readFileSync(new URL('../contract.d/meter/meter.json', import.meta.url), 'utf8')).components.schemas.METER_MEASUREMENTS.oneOf as { const: string; 'x-group': string; 'x-unit'?: string }[]).map((w) => {
+  if (typeof w['x-unit'] !== 'string') throw new Error(`METER_MEASUREMENTS: the word ${JSON.stringify(w.const)} has no x-unit`);
+  return { word: w.const, kind: w['x-group'], unit: w['x-unit'] };
+});
 
 /**
- * The unit a meter measurement's value is in: the validator's rule, keyed by the domain's words, never a list of them
- * (test/meter-domain.test.mjs holds its keys to METER_MEASUREMENTS, so a word the domain adds without a unit is red). A
- * PARAM_UNITS word each; a gain reduction in dB.
+ * The unit a meter measurement's value is in: the validator's rule, READ from the meter domain's x-unit of each word,
+ * never a table of this file (the copy it was went in W4). A PARAM_UNITS id each.
  */
-export const METER_MEASURED_IN: Readonly<Record<string, readonly string[]>> = Object.freeze({ peak: ['dBFS'], 'true-peak': ['dBTP'], 'lufs-m': ['LUFS'], 'lufs-s': ['LUFS'], 'lufs-i': ['LUFS'], lra: ['LU'], 'gain-reduction': ['dB'], rms: ['dBFS'], vu: ['dBFS'], ppm: ['dBFS'] });
+export const METER_MEASURED_IN: Readonly<Record<string, readonly string[]>> = Object.freeze(Object.fromEntries(METER_MEASUREMENT_WORDS.map(({ word, unit }) => [word, Object.freeze([unit])])));
 
 /** The kind (a METER_KINDS word) each meter measurement measures. */
 const METER_KIND_OF: Readonly<Record<string, string>> = Object.freeze(Object.fromEntries(METER_MEASUREMENT_WORDS.map(({ word, kind }) => [word, kind])));

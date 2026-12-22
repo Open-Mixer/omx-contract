@@ -130,6 +130,16 @@ jobs:
         run: |
           node bin/omx-contract.mjs validate
           node bin/omx-contract.mjs fmt --check
+      # no word list of a domain written again (docs/restated-words.md): every words item of this
+      # repository's contract.d, over its own tree; --known is the count of restatements it still holds, which only goes
+      # down. Then the sabotage: a planted copy of METER_KINDS must turn the same run red, or the gate is blind.
+      - id: handback-restated-words
+        name: No domain's word list is written again, and a planted copy is seen
+        run: |
+          node bin/omx-contract.mjs restated-words . --all --known 16 --sabotage
+          printf '%s\n' "export const W1_SABOTAGE = ['level', 'gain-reduction'];" > w1-sabotage.ts && git add w1-sabotage.ts
+          if node bin/omx-contract.mjs restated-words . --all --known 16 2>/dev/null; then echo "restated-words sabotage: a planted METER_KINDS list was not seen" >&2; exit 1; fi
+          git rm -qf w1-sabotage.ts
       - id: handback-contract-dir
         name: The data installed as the contract directory renders the same bytes, and its links hold
         run: |

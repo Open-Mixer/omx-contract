@@ -32,7 +32,6 @@ import { ROOT, scratchDir } from './helpers.mjs';
 const KINDS = ['level', 'gain-reduction'];
 const MEASUREMENTS = ['peak', 'true-peak', 'lufs-m', 'lufs-s', 'lufs-i', 'lra', 'gain-reduction', 'rms', 'vu', 'ppm'];
 const KIND_OF = { peak: 'level', 'true-peak': 'level', 'lufs-m': 'level', 'lufs-s': 'level', 'lufs-i': 'level', lra: 'level', 'gain-reduction': 'gain-reduction', rms: 'level', vu: 'level', ppm: 'level' };
-const UNIT_OF = { peak: 'dBFS', 'true-peak': 'dBTP', 'lufs-m': 'LUFS', 'lufs-s': 'LUFS', 'lufs-i': 'LUFS', lra: 'LU', 'gain-reduction': 'dB', rms: 'dBFS', vu: 'dBFS', ppm: 'dBFS' };
 /** omx-dsp's METER_MEASUREMENTS ids at 04091593d7, its order: the codes the first six words keep. */
 const DSP_ORDER = ['peak', 'truePeak', 'lufsM', 'lufsS', 'lufsI', 'lra'];
 
@@ -99,9 +98,18 @@ test('(c) a descriptor meter takes every word of its kind; rms, vu and ppm on a 
   assert.ok(ok({ ...gr, measurement: 'rms' }).some((p) => p.startsWith('contract.descriptor.meter:') && p.includes('rms')), 'rms on a gain-reduction meter');
 });
 
-test('(d) the validator measures every domain word in a unit, and no word the domain lacks', () => {
+test('(d) the validator measures every domain word in its x-unit, read from the domain, and no word the domain lacks', () => {
+  // W4 (owner ruling 2026-12-21): the unit is the domain's x-unit, a PARAM_UNITS id; no table of units is kept here
+  const words = items().METER_MEASUREMENTS.oneOf;
+  const units = new Map(JSON.parse(readFileSync(join(ROOT, 'contract.d/param/param.json'), 'utf8')).components.schemas.PARAM_UNITS.oneOf.map((u) => [u.const, u['x-dimension']]));
   assert.deepEqual(Object.keys(METER_MEASURED_IN).sort(), [...MEASUREMENTS].sort());
-  for (const w of MEASUREMENTS) assert.deepEqual(METER_MEASURED_IN[w], [UNIT_OF[w]], w);
+  for (const w of words) {
+    assert.equal(typeof w['x-unit'], 'string', `${w.const} states its x-unit`);
+    assert.deepEqual(METER_MEASURED_IN[w.const], [w['x-unit']], `${w.const}: the validator reads the domain's x-unit`);
+    // a level is a level or a loudness, a gain reduction a gain: what the unit measures follows the word's kind
+    const dim = units.get(w['x-unit']);
+    assert.ok(w['x-group'] === 'level' ? ['level', 'loudness'].includes(dim) : dim === 'gain', `${w.const} in ${w['x-unit']} (${dim}) under ${w['x-group']}`);
+  }
 });
 
 test('(e) make install puts the domain at <contractdir>/meter/meter.json, make install-cli beside the command', () => {

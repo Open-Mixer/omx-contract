@@ -4,6 +4,37 @@ The releases are in `debian/changelog` and `packaging/omx-contract.spec`. `Unrel
 
 ## Unreleased
 
+## 0.30.1
+
+- ADDED: the console domain 0.2.0 declares `CONSOLE_AUTOMIX_GROUP_MODES`, the automix group's law as one closed list:
+  `share` (code 0, gain sharing in power) and `gate` (code 1: a playing member stays at unity, a resting one falls to
+  the group's floor, nothing is shared). omx-dsp's automix kernel expands `OMX_CONSOLE_AUTOMIX_GROUP_MODES(X)` for the
+  codes it switches on, and the console re-exports the words: one list, two readers, no copy.
+- FIXED: restated-words no longer reads `ownership/words.json`, the record `check-ownership.mjs --update` writes from
+  the tree: every words item a domain adds must carry its line there, so each new item counted as one more restatement
+  and the `--known` ratchet could never take one. CI's known count falls from 50 to 16 (the 34 lines it held were all
+  that record's).
+
+## 0.30.0
+
+- ADDED: `omx-contract restated-words --all` guards every words item of the contract directory (x-kind codes, words,
+  set and verbs), and `--known <n>` is the ratchet of a tree that still holds restatements: exactly n, so a new one is
+  red and a fix must lower n. `--sabotage` is the positive control a CI step carries: a planted copy
+  of the first item with two words must be found. The text is walked once for all items.
+- CHANGED: restated-words counts a key only in a map whose every key is a word of the item, and never in a JSON
+  object; an underscore spelling another item declares as its own word is no respelling; declarations, a contract's
+  JSON render, writer records (`schema` `<writer>.<record>/<n>`), `*.generated.*` files, render banners and fixtures/
+  are not read.
+- ADDED: CI runs restated-words --all over this tree (50 known) and a planted METER_KINDS copy that must turn it red.
+- ADDED: a word's `x-unit` (a PARAM_UNITS id) and `x-param` (`{ type: integer }` or `{ $ref }` to a words item), the
+  data form's `valueUnit` and `param`; the C reader's `omx_domain_word_unit` and `omx_domain_word_param` (owner ruling
+  2026-12-21). Schema 0.30.0.
+- ADDED: every METER_MEASUREMENTS word states its `x-unit`; the C render adds `OMX_<ITEM>_UNITS(X)`, `X(code, NAME,
+  UNIT)`, for an item whose every word has one. `METER_MEASURED_IN` is read from the domain, no longer a table.
+- ADDED: the description grammar in `validate` (docs/description-grammar.md): a description is prose meaning only; a
+  unit or a parameter in its text is refused (`description-unit`, `description-param`), and a `{ITEM.word}` reference
+  must resolve (`description-ref`). This tree's 31 hits are rewritten (console, contract, law, meter, param, rme).
+
 ## 0.29.4
 
 - The 0.29.3 tree again, released on every architecture (0.29.3 reached x86_64 alone).

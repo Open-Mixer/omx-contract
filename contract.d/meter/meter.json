@@ -4,7 +4,7 @@
   "x-omx-contract": "0.23",
   "info": {
     "title": "The meter words: what a meter is and what it measures",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "x-owner": "omx-contract",
     "x-stability": "experimental"
   },
@@ -18,14 +18,14 @@
           {
             "const": "level",
             "title": "level",
-            "description": "A signal level: its measurement one of the level words of METER_MEASUREMENTS, in dBFS, dBTP, LUFS or LU.",
+            "description": "A signal level: its measurement one of the level words of METER_MEASUREMENTS, in that word's x-unit.",
             "x-code": 0,
             "x-text": "A signal level."
           },
           {
             "const": "gain-reduction",
             "title": "gainReduction",
-            "description": "The gain a dynamics stage takes off, in dB, at or below 0.",
+            "description": "The gain a dynamics stage takes off, at or below unity, in the x-unit of {METER_MEASUREMENTS.gain-reduction}.",
             "x-code": 1,
             "x-text": "The gain a dynamics stage takes off."
           }
@@ -33,7 +33,7 @@
         "x-kind": "words"
       },
       "METER_MEASUREMENTS": {
-        "description": "What a meter measures, the ONE list (operator ruling 2026-12-04), each word under its kind (x-group, a word of METER_KINDS): a level's sample peak, true peak, momentary, short-term and integrated loudness, loudness range, root mean square, VU and quasi-peak programme level, and a gain reduction's own. The word is stated, never inferred from a unit: dBFS is the unit of a peak and of an RMS alike. The first six codes are omx-dsp's measurement order and are never moved; a new word is appended. The schema's $defs.descriptorMeter measurement enum is these words in this order (tools/unit-enum.mjs).",
+        "description": "What a meter measures, the ONE list (operator ruling 2026-12-04), each word under its kind (x-group, a word of METER_KINDS): a level's sample peak, true peak, momentary, short-term and integrated loudness, loudness range, root mean square, VU and quasi-peak programme level, and a gain reduction's own. The word is stated, never inferred from a unit: {PARAM_UNITS.dBFS} is the unit of a peak and of an RMS alike. Each word's unit is its x-unit (a PARAM_UNITS id; W4, owner ruling 2026-12-21), rendered as OMX_METER_MEASUREMENTS_UNITS(X), and is never written in a description. The first six codes are omx-dsp's measurement order and are never moved; a new word is appended. The schema's $defs.descriptorMeter measurement enum is these words in this order (tools/unit-enum.mjs).",
         "x-since": "0.1.0",
         "x-why": "One source for the meter measurements: the console spelled lufs, the descriptor lufs-m, -s and -i, omx-dsp lufsM; rms, vu and ppm were the console's alone.",
         "x-groups": "METER_KINDS",
@@ -41,82 +41,92 @@
           {
             "const": "peak",
             "title": "peak",
-            "description": "The largest sample magnitude since the last read (the sample peak, not the true peak), in dBFS; clear-on-read, the reader holds and decays it.",
+            "description": "The largest sample magnitude since the last read (the sample peak, not the true peak); clear-on-read, the reader holds and decays it.",
             "x-code": 0,
             "x-text": "The sample peak.",
-            "x-group": "level"
+            "x-group": "level",
+            "x-unit": "dBFS"
           },
           {
             "const": "true-peak",
             "title": "truePeak",
-            "description": "The true peak, the inter-sample peak of ITU-R BS.1770, in dBTP.",
+            "description": "The true peak, the inter-sample peak of ITU-R BS.1770.",
             "x-code": 1,
             "x-text": "The true peak.",
-            "x-group": "level"
+            "x-group": "level",
+            "x-unit": "dBTP"
           },
           {
             "const": "lufs-m",
             "title": "lufsM",
-            "description": "The momentary loudness of ITU-R BS.1770 (EBU R128, 400 ms), in LUFS.",
+            "description": "The momentary loudness of ITU-R BS.1770 (EBU R128's momentary window).",
             "x-code": 2,
             "x-text": "The momentary loudness.",
-            "x-group": "level"
+            "x-group": "level",
+            "x-unit": "LUFS"
           },
           {
             "const": "lufs-s",
             "title": "lufsS",
-            "description": "The short-term loudness of ITU-R BS.1770 (EBU R128, 3 s), in LUFS.",
+            "description": "The short-term loudness of ITU-R BS.1770 (EBU R128's short-term window).",
             "x-code": 3,
             "x-text": "The short-term loudness.",
-            "x-group": "level"
+            "x-group": "level",
+            "x-unit": "LUFS"
           },
           {
             "const": "lufs-i",
             "title": "lufsI",
-            "description": "The integrated loudness of ITU-R BS.1770 (EBU R128, gated), in LUFS.",
+            "description": "The integrated loudness of ITU-R BS.1770 (EBU R128, gated).",
             "x-code": 4,
             "x-text": "The integrated loudness.",
-            "x-group": "level"
+            "x-group": "level",
+            "x-unit": "LUFS"
           },
           {
             "const": "lra",
             "title": "lra",
-            "description": "The loudness range of EBU Tech 3342, in LU.",
+            "description": "The loudness range of EBU Tech 3342.",
             "x-code": 5,
             "x-text": "The loudness range.",
-            "x-group": "level"
+            "x-group": "level",
+            "x-unit": "LU"
           },
           {
             "const": "gain-reduction",
             "title": "gainReduction",
-            "description": "A gain reduction's own measurement: the gain taken off, in dB.",
+            "description": "A gain reduction's own measurement: the gain taken off.",
             "x-code": 6,
             "x-text": "The gain taken off.",
-            "x-group": "gain-reduction"
+            "x-group": "gain-reduction",
+            "x-unit": "dB"
           },
           {
             "const": "rms",
             "title": "rms",
-            "description": "The root of the mean square over a window stated beside the word, in dBFS. An rms with the VU's 300 ms integration is vu and says vu.",
+            "description": "The root of the mean square over a window stated beside the word. An rms with the VU's integration is vu and says vu.",
             "x-code": 7,
             "x-text": "The root mean square level.",
-            "x-group": "level"
+            "x-group": "level",
+            "x-unit": "dBFS"
           },
           {
             "const": "vu",
             "title": "vu",
-            "description": "IEC 60268-17: the 300 ms integration of the rectified signal, 99 % of a step in 300 ms, applied before the value is published, in dBFS.",
+            "description": "IEC 60268-17: the VU integration of the rectified signal that standard states, applied before the value is published.",
             "x-code": 8,
             "x-text": "The VU level.",
-            "x-group": "level"
+            "x-group": "level",
+            "x-unit": "dBFS"
           },
           {
             "const": "ppm",
             "title": "ppm",
-            "description": "IEC 60268-10 quasi-peak (type I: 5 ms integration, 20 dB fall in 1.5 s; type II: 10 ms, 24 dB in 2.8 s), applied before the value is published, in dBFS.",
+            "description": "IEC 60268-10 quasi-peak, type I or type II with the integration and fall that standard states for each, applied before the value is published.",
             "x-code": 9,
             "x-text": "The quasi-peak programme level.",
-            "x-group": "level"
+            "x-group": "level",
+            "x-unit": "dBFS"
           }
         ],
         "x-kind": "words"

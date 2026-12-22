@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import { refuse } from './codes.mjs';
 import { FORMAT } from './format.mjs';
 import type { JsonObject } from './json.mjs';
+import { readFileSync } from 'node:fs';
 import { placeholdersOf } from './placeholders.mjs';
 
 /** The stable `$id` of a domain: the URL every cross-domain reference names. */
@@ -86,10 +87,25 @@ const ITEM = /^[A-Z][A-Z0-9_]*$/;
 const ARG = /^[a-z][A-Za-z0-9]*$/;
 /** A package or domain a domain's `info.x-requires` names: a package name, or a domain name with its `/` segments. */
 const REQUIRED = /^[a-z][a-z0-9-]*(?:\/[a-z][a-z0-9-]*)*$/;
+const PARAM_REF = /^https:\/\/openmixer\.org\/contract\/([a-z][a-z0-9-]*(?:\/[a-z][a-z0-9-]*)*)#\/components\/schemas\/([A-Z][A-Z0-9_]*)$/;
 const REF = /^https:\/\/openmixer\.org\/contract\/[a-z][a-z0-9-]*(?:\/[a-z][a-z0-9-]*)*#\/components\/schemas\/([A-Z][A-Z0-9_]*)$/;
 /** An absolute URI (RFC 3986): a scheme, a colon and the rest, no white space; any scheme, urn: as much as http:. */
 /** a unit id (docs/units.md, 2026-11-23): camelCase, letters and digits from a letter */
 const UNIT_ID = /^[A-Za-z][A-Za-z0-9]*$/;
+
+let unitIds: ReadonlySet<string> | undefined;
+/**
+ * The ids of PARAM_UNITS, the units a word's x-unit may name: omx-contract's own param domain, read once (W4, owner ruling
+ * 2026-12-21). The param domain is the one unit list; a domain names a unit by its id and never spells one in prose.
+ * PRE: none (the param domain is this package's own file; an unreadable one throws).
+ * POST: a non-empty set of unit ids.
+ */
+export function paramUnitIds(): ReadonlySet<string> {
+  unitIds ??= new Set(((JSON.parse(readFileSync(new URL('../contract.d/param/param.json', import.meta.url), 'utf8')) as JsonObject)
+    .components as { schemas: { PARAM_UNITS: { oneOf: { const: string }[] } } }).schemas.PARAM_UNITS.oneOf.map((w) => w.const));
+  if (unitIds.size === 0) throw new Error('paramUnitIds: PARAM_UNITS holds no unit');
+  return unitIds;
+}
 const ABSOLUTE_URI = /^[A-Za-z][A-Za-z0-9+.-]*:[^\s]+$/;
 
 const only = (o: JsonObject, keys: string[], at: string, what: string): void => {
@@ -350,7 +366,7 @@ export function readDomain(name: string, doc: JsonObject, schemaUrl: string, sch
     s.oneOf.forEach((e: JsonObject, i: number) => {
       const ew = `${w}.oneOf[${i}]`;
       if (typeof e !== 'object' || e === null || Array.isArray(e)) refuse('fileInvalid', at, `${ew}: not an object`);
-      only(e, ['const', 'title', 'description', 'x-code', 'x-text', 'x-args', 'x-group', 'x-from', 'x-name', 'x-symbol', 'x-uri', 'x-dimension', 'x-figure-unit', 'x-basis', ...VERB_KEYS.map(([k]) => k!), ...REPLY_KEYS.map(([k]) => k!)], at, ew);
+      only(e, ['const', 'title', 'description', 'x-code', 'x-text', 'x-args', 'x-group', 'x-from', 'x-name', 'x-symbol', 'x-uri', 'x-dimension', 'x-figure-unit', 'x-basis', 'x-unit', 'x-param', ...VERB_KEYS.map(([k]) => k!), ...REPLY_KEYS.map(([k]) => k!)], at, ew);
       const kind = s['x-kind'] ?? 'codes';
       for (const [k] of VERB_KEYS) if (e[k!] !== undefined && kind !== 'verbs') refuse('fileInvalid', at, `${ew}.${k}: only a verb (a word of an item of x-kind verbs) carries ${k}`);
       if (kind === 'verbs') {
@@ -396,6 +412,31 @@ export function readDomain(name: string, doc: JsonObject, schemaUrl: string, sch
         const known = ((schemas[s[of] as string]!.oneOf ?? []) as JsonObject[]).map((x) => x.const);
         if (!known.includes(e[k])) refuse('fileInvalid', at, `${ew}.${k} ${JSON.stringify(e[k])} is no word of ${s[of]}, the schema ${w}.${of} names`);
       }
+      // W4 (owner ruling 2026-12-21): a word's unit is a PARAM_UNITS id, and what a word takes as its parameter an integer or
+      // a word of a words item; each stated as a field, never in the description
+      if (e['x-unit'] !== undefined && (typeof e['x-unit'] !== 'string' || !paramUnitIds().has(e['x-unit'])))
+        refuse('fileInvalid', at, `${ew}.x-unit ${JSON.stringify(e['x-unit'])} is no PARAM_UNITS id of omx-contract's param domain`);
+      let param: JsonObject | undefined;
+      if (e['x-param'] !== undefined) {
+        const xp = e['x-param'] as JsonObject;
+        if (typeof xp !== 'object' || xp === null || Array.isArray(xp)) refuse('fileInvalid', at, `${ew}.x-param is not { type: integer } or { $ref }`);
+        if (xp.type !== undefined) {
+          only(xp, ['type'], at, `${ew}.x-param`);
+          if (xp.type !== 'integer') refuse('fileInvalid', at, `${ew}.x-param.type ${JSON.stringify(xp.type)} is not integer`);
+          param = { type: 'integer' };
+        } else {
+          only(xp, ['$ref'], at, `${ew}.x-param`);
+          const m = typeof xp.$ref === 'string' ? PARAM_REF.exec(xp.$ref) : null;
+          if (!m) refuse('fileInvalid', at, `${ew}.x-param.$ref ${JSON.stringify(xp.$ref)} is not ${domainId('<domain>')}#/components/schemas/<ITEM>, a domain id and a words item`);
+          const [, dom, target] = m!;
+          if (dom === name) {
+            if (!Array.isArray(schemas[target!]?.oneOf)) refuse('fileInvalid', at, `${ew}.x-param.$ref names ${target}, no words item of this document`);
+          } else if (!((info!['x-requires'] ?? []) as string[]).includes(dom!) && dom !== 'omx-contract') {
+            refuse('fileInvalid', at, `${ew}.x-param.$ref names the domain ${dom}, which info.x-requires does not declare`);
+          }
+          param = { type: 'words', domain: dom!, item: target! };
+        }
+      }
       const from: string[] = [];
       if (e['x-from'] !== undefined) {
         if (!Array.isArray(e['x-from']) || !e['x-from'].length) refuse('fileInvalid', at, `${ew}.x-from is not a list of at least one term`);
@@ -411,7 +452,7 @@ export function readDomain(name: string, doc: JsonObject, schemaUrl: string, sch
       }
       if (e.title in words) refuse('fileInvalid', at, `${ew}.title ${e.title} is used twice in ${item}`);
       if (Object.values(words).some((x: JsonObject) => x.word === e.const)) refuse('fileInvalid', at, `${ew}.const ${JSON.stringify(e.const)} is used twice in ${item}`);
-      words[e.title] = { word: e.const, ...(e['x-symbol'] === undefined ? {} : { symbol: e['x-symbol'] }), ...(e['x-uri'] === undefined ? {} : { uri: e['x-uri'] }), ...(e['x-dimension'] === undefined ? {} : { dimension: e['x-dimension'] }), ...(e['x-group'] === undefined ? {} : { group: e['x-group'] }), ...hintOf(e), ...(from.length ? { from } : {}), ...(e.description === undefined ? {} : { doc: e.description }), ...(e['x-text'] === undefined ? {} : { text: { en: e['x-text'] } }), ...(e['x-args'] === undefined ? {} : { args: e['x-args'] }) };
+      words[e.title] = { word: e.const, ...(e['x-symbol'] === undefined ? {} : { symbol: e['x-symbol'] }), ...(e['x-uri'] === undefined ? {} : { uri: e['x-uri'] }), ...(e['x-dimension'] === undefined ? {} : { dimension: e['x-dimension'] }), ...(e['x-group'] === undefined ? {} : { group: e['x-group'] }), ...(e['x-unit'] === undefined ? {} : { valueUnit: e['x-unit'] }), ...(param === undefined ? {} : { param }), ...hintOf(e), ...(from.length ? { from } : {}), ...(e.description === undefined ? {} : { doc: e.description }), ...(e['x-text'] === undefined ? {} : { text: { en: e['x-text'] } }), ...(e['x-args'] === undefined ? {} : { args: e['x-args'] }) };
     });
     names.push(item);
     const consts = (s.oneOf as JsonObject[]).map((e) => e.const);

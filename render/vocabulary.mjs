@@ -37,6 +37,19 @@ const RELEASED_SHEET_TABLES = new Set(['OMX_PARAM_UNITS']);
 /** A word's C name: OMX_<ITEM>_<NAME>. */
 export const wordMacro = (item, name) => `OMX_${item}_${constCase(name)}`;
 
+/**
+ * The title of every PARAM_UNITS word by its id, from the read (omx-contract's param domain); empty when the read has none.
+ * PRE: `resolved` is a resolved read (a Map of items); anything else is a TypeError thrown.
+ * POST: a Map from each unit id to its title, one entry per PARAM_UNITS word.
+ */
+function unitTitles(resolved) {
+  if (!(resolved instanceof Map)) throw new TypeError('unitTitles: a resolved read is a Map');
+  const units = [...resolved.values()].find((r) => r.name === 'PARAM_UNITS');
+  const titles = new Map(units ? Object.entries(units.value).map(([title, w]) => [w.word, title]) : []);
+  if (units && titles.size !== Object.keys(units.value).length) throw new Error('unitTitles: one title per PARAM_UNITS word');
+  return titles;
+}
+
 /** The words of a words item, in their declared order. */
 export const wordsOf = (r) => Object.values(r.value).map((w) => w.word);
 
@@ -88,6 +101,18 @@ export function renderVocabularyHeader(resolved, pkg) {
       const xname = RELEASED_SHEET_TABLES.has(`OMX_${r.name}`) ? `OMX_${r.name}_WORDS` : `OMX_${r.name}`;
       const doc = `Expands \`X(code, "word", NAME)\` once per word of ${r.name}, in order, the code being its place in the order.${r.doc ? ` ${doxyLine(r.doc)}` : ''}`;
       lines.push(`/** ${doc} */`, `#define ${xname}(X) \\`, ...rows.map((row, i) => (i < rows.length - 1 ? `${row} \\` : row)));
+      // W4 (owner ruling 2026-12-21): an item whose every word states its unit (x-unit, the data form's valueUnit) also
+      // renders X(<code>u, <NAME>, <UNIT>) per word, UNIT the upper snake case of the PARAM_UNITS word's title (DBFS,
+      // DBTP, LUFS, LU, DB: the names a PARAM_UNITS set's enumerators carry), so a consumer's switch is an expansion
+      const words = Object.entries(r.value);
+      if (words.length && words.every(([, w]) => typeof w.valueUnit === 'string')) {
+        const titles = unitTitles(resolved);
+        const us = words.map(([n, w], i) => `X(${i}u, ${constCase(n)}, ${constCase(titles.get(w.valueUnit) ?? w.valueUnit)})`);
+        const urows = [];
+        for (let i = 0; i < us.length; i += 4) urows.push(`    ${us.slice(i, i + 4).join(' ')}`);
+        const udoc = `Expands \`X(code, NAME, UNIT)\` once per word of ${r.name}, in order: UNIT the word's x-unit, a PARAM_UNITS id in upper snake case of its title.`;
+        lines.push(`/** ${udoc} */`, `#define OMX_${r.name}_UNITS(X) \\`, ...urows.map((row, i) => (i < urows.length - 1 ? `${row} \\` : row)));
+      }
     }
     return lines.join('\n');
   });

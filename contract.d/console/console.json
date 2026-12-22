@@ -4,7 +4,7 @@
   "x-omx-contract": "0.23",
   "info": {
     "title": "The console vocabulary: the console server's watch cadences, request limits and measurement constants",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "x-owner": "omx-contract",
     "x-stability": "experimental"
   },
@@ -95,7 +95,7 @@
         }
       },
       "CONSOLE_MEASURE": {
-        "description": "The console server's measurement constants: the room sweep band, the spectrum tier blend, the offline harmonic floor, a silent print's reading and the xrun ladder's top quantum. Hertz, a ratio, a fraction, dBFS and frames.",
+        "description": "The console server's measurement constants: the room sweep band, the spectrum tier blend, the offline harmonic floor, a silent print's reading and the xrun ladder's top quantum.",
         "x-since": "0.1.0",
         "x-why": "The console server wrote these as literals; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).",
         "x-kind": "sheet",
@@ -118,7 +118,7 @@
         }
       },
       "CONSOLE_AES67": {
-        "description": "The AES67 gateway's REAC framing: the samples one REAC frame carries per channel, at 48 and 96 kHz alike. Samples.",
+        "description": "The AES67 gateway's REAC framing: the samples one REAC frame carries per channel, at every standard rate alike.",
         "x-since": "0.1.0",
         "x-why": "The console server wrote these as literals; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).",
         "x-kind": "sheet",
@@ -131,7 +131,7 @@
         }
       },
       "CONSOLE_METER_SCALE": {
-        "description": "The spans the console's surfaces draw a meter or a readout across: the loudness bars and their on-target band, the gain-reduction meters' full scale, the room analyser's magnitude plot. LU, LUFS and dB.",
+        "description": "The spans the console's surfaces draw a meter or a readout across: the loudness bars and their on-target band, the gain-reduction meters' full scale, the room analyser's magnitude plot.",
         "x-since": "0.1.0",
         "x-why": "The console's web UI wrote these as literals; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).",
         "x-kind": "sheet",
@@ -156,7 +156,7 @@
         }
       },
       "CONSOLE_DISPLAY_CADENCE": {
-        "description": "How often the console's web UI redraws or samples what it shows: the signal and operator render budgets, the safety sweep, the strip readout, the analyser panel's loop and the feedback trace's same-event window. Hz; 0 is every animation frame.",
+        "description": "How often the console's web UI redraws or samples what it shows: the signal and operator render budgets, the safety sweep, the strip readout, the analyser panel's loop and the feedback trace's same-event window. A rate of 0 is every animation frame.",
         "x-since": "0.1.0",
         "x-why": "The console's web UI wrote these as literals; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).",
         "x-kind": "sheet",
@@ -179,7 +179,7 @@
         }
       },
       "CONSOLE_SPECTRUM": {
-        "description": "How the console's web UI draws a spectrum: the bar counts a panel may ask for, the level it draws as silence and the fall that reads as the whole trace dropping. Bars and dB.",
+        "description": "How the console's web UI draws a spectrum: the bar counts a panel may ask for, the level it draws as silence and the fall that reads as the whole trace dropping.",
         "x-since": "0.1.0",
         "x-why": "The console's web UI wrote these as literals; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).",
         "x-kind": "sheet",
@@ -228,7 +228,7 @@
         }
       },
       "CONSOLE_LEVEL": {
-        "description": "The level facts the console's web UI reads a dB value against.",
+        "description": "The level facts the console's web UI reads a level against.",
         "x-since": "0.1.0",
         "x-why": "The console's web UI wrote these as literals; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).",
         "x-kind": "sheet",
@@ -270,7 +270,7 @@
         }
       },
       "CONSOLE_STRIP_GATE_RESET": {
-        "description": "The values a processing strip's gate controls return to on reset: a working starting point for the strip's gate, not the row's fresh state (a fresh gate is off and open). dB and ms.",
+        "description": "The values a processing strip's gate controls return to on reset: a working starting point for the strip's gate, not the row's fresh state (a fresh gate is off and open).",
         "x-since": "0.1.0",
         "x-why": "The console's web UI wrote these as literals; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).",
         "x-kind": "sheet",
@@ -291,7 +291,7 @@
         }
       },
       "CONSOLE_STRIP_COMP_RESET": {
-        "description": "The values a processing strip's compressor controls return to on reset: a working starting point for the strip's compressor, not the row's fresh state. dB, a ratio, ms and percent.",
+        "description": "The values a processing strip's compressor controls return to on reset: a working starting point for the strip's compressor, not the row's fresh state.",
         "x-since": "0.1.0",
         "x-why": "The console's web UI wrote these as literals; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).",
         "x-kind": "sheet",
@@ -433,6 +433,28 @@
             "description": "The filter's switch.",
             "x-code": 1,
             "x-text": "The filter's switch."
+          }
+        ],
+        "x-kind": "words"
+      },
+      "CONSOLE_AUTOMIX_GROUP_MODES": {
+        "description": "How an automix group sets its members' gains. omx-dsp's automix kernel reads these words' codes for the law a group runs (through this item's render, OMX_CONSOLE_AUTOMIX_GROUP_MODES(X)), so a word's code is the integer the kernel switches on and is never moved; `share`, code 0, is what a zeroed group runs.",
+        "x-since": "0.2.0",
+        "x-why": "The console declared the modes itself while only the console read them; the kernel's gate law reads them too, and a list two consumers read has one home in the contract (owner ruling 2026-12-21).",
+        "oneOf": [
+          {
+            "const": "share",
+            "title": "share",
+            "description": "Gain sharing: the members split one open microphone's worth of power between them, each its share of the group's power, so the room stays one microphone loud whoever speaks.",
+            "x-code": 0,
+            "x-text": "Shares one microphone's worth of level."
+          },
+          {
+            "const": "gate",
+            "title": "gate",
+            "description": "Gating, for a section (horns, choir, strings): a member that plays stays at unity, a member that rests falls to the group's floor with the group's attack, release and hold; no gain is shared between members.",
+            "x-code": 1,
+            "x-text": "A playing microphone stays open, a resting one is turned down."
           }
         ],
         "x-kind": "words"

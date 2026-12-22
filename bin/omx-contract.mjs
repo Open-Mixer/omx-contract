@@ -13,7 +13,7 @@
  *   omx-contract translate [--check] [--lang <xx>] [--owner <tree> | <input> --catalogs <dir> | --source <file> --catalogs <dir>] [--package <name>] [--model <alias>]
  *   omx-contract units --check <path>...                       every unit an owner's JSON states is a PARAM_UNITS symbol
  *   omx-contract check-names <repo dir> [--module <m>] [--installed <includedir>]   the naming standard (docs/naming.md)
- *   omx-contract restated-words <repo dir> --item <NAME>... [--contract-dir <dir>]   a domain's word list written again (docs/restated-words.md)
+ *   omx-contract restated-words <repo dir> (--all | --item <NAME>...) [--known <n>] [--sabotage] [--contract-dir <dir>]   a domain's word list written again (docs/restated-words.md)
  *   omx-contract migrate-names [--check] <repo dir> [--module <m>]   the standard's renames, applied (docs/naming.md)
  *
  * <input> is `--data <dir>` (the bundled data/ by default), or a contract directory (docs/contract-dir.md):
@@ -25,7 +25,8 @@
  */
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CONTRACT_CODES, ContractRefusal, refuse } from '../lib/codes.mjs';
@@ -37,12 +38,13 @@ import { checkLinks, linksOf, sourcesOf } from '../lib/links.mjs';
 import { formatFile } from '../lib/fmt.mjs';
 import { classify, classifySchema, refusal, schemaVersionProblem, sinceProblems } from '../lib/semver.mjs';
 import { fileProblems, validateData } from '../lib/validate.mjs';
+import { descriptionGrammarProblems } from '../lib/description-grammar.mjs';
 import { lineFinder, unitGate, unitProblems } from '../lib/units.mjs';
 import { catalogKeys, catalogProblems } from '../lib/catalog.mjs';
 import { admit, catalogText, releaseProblems, toMake } from '../lib/translate.mjs';
 import { placeholdersOf } from '../lib/placeholders.mjs';
 import { BASE_MODULE, checkInstalled, checkNames, moduleOfTree, tableProblems } from '../lib/naming.mjs';
-import { restatedFindingsOf, wordItems } from '../lib/restated-words.mjs';
+import { allWordItems, restatedFindingsOf, wordItems } from '../lib/restated-words.mjs';
 import { migrateNames, migrateTableProblems, rowProblems } from '../lib/naming-migrate.mjs';
 import { renderC } from '../render/c.mjs';
 import { domainCodesC } from '../render/codes.mjs';
@@ -219,10 +221,34 @@ function filesUnder(dir) {
   return out.sort();
 }
 
+/**
+ * The domain documents the description grammar parses (docs/description-grammar.md): every domain of a contract
+ * directory, and every --with-domain document; of the tree's own read, the domains of its contract.d/.
+ * PRE: none (`data` is a read; a --with-domain that names no domain is refused by domainArg's Usage).
+ * POST: a list of { name, rel, doc }, each doc an object.
+ */
+function grammarDomains(argv, data) {
+  let out;
+  if (Array.isArray(data.domains)) out = data.domains;
+  else {
+    out = opts(argv, '--with-domain').map(domainArg).map(({ name, doc }) => ({ name, rel: domainPath(name), doc }));
+    const cd = join(ROOT, 'contract.d');
+    if (!out.length && opt(argv, '--data') === undefined && existsSync(cd))
+      out = readdirSync(cd).filter((n) => existsSync(join(cd, n, `${n}.json`))).sort().map((n) => ({ name: n, rel: domainPath(n), doc: JSON.parse(readFileSync(join(cd, n, `${n}.json`), 'utf8')) }));
+  }
+  assert.ok(out.every((d) => d && typeof d.doc === 'object' && d.doc !== null), 'grammarDomains: every domain is a document');
+  return out;
+}
+
+/**
+ * `validate`: the schema, the semantic rules, the description grammar and the catalogs of the read, one line per problem.
+ * PRE: none (a usage fault is a Usage the readers throw).
+ * POST: 0 with no problem printed, 1 with each problem on stderr.
+ */
 function cmdValidate(argv) {
   const data = load(argv);
   const tools = toolFiles(argv);
-  const problems = [...validateData(data), ...tools.flatMap(fileProblems)];
+  const problems = [...validateData(data), ...tools.flatMap(fileProblems), ...descriptionGrammarProblems(grammarDomains(argv, data))];
   const catalogs = problems.length ? [] : [...catalogFiles(argv), ...domainCatalogFiles(data)];
   const ownerOf = new Map([...(data.packages ?? [])].filter(([, p]) => p.manifest.owner !== undefined).map(([n, p]) => [n, p.manifest.owner]));
   if (catalogs.length) {
@@ -233,7 +259,10 @@ function cmdValidate(argv) {
     for (const c of catalogs) problems.push(...catalogProblems(c.rel, c.doc, catalogKeys(resolved, { extra, ownerOf, ...(data.packages ? { owner: c.doc?.owner } : {}) })));
   }
   for (const p of problems) console.error(`${p.file}: ${p.item}: ${p.rule}: ${p.message}`);
-  if (problems.length) return 1;
+  if (problems.length) {
+    assert.ok(problems.every((p) => p.rule), 'cmdValidate: every problem names its rule');
+    return 1;
+  }
   const where = data.packages ? ` from ${data.packages.size} packages of ${data.roots.join(':')}` : '';
   console.log(`omx-contract validate: ${data.items.size} items in ${data.files.length} files${where}, valid${tools.length ? ` (and ${tools.map((f) => f.rel).join(', ')})` : ''}${catalogs.length ? `, ${catalogs.length} catalog${catalogs.length === 1 ? '' : 's'}` : ''}`);
   return 0;
@@ -1002,40 +1031,71 @@ function cmdMigrateNames(argv) {
 const RESTATED_EXTS = /\.(ts|mts|cts|js|mjs|cjs|vue|py|c|h|json)$/;
 
 /**
- * `restated-words <repo dir> --item <NAME>... [--contract-dir <dir>]`: every place the tree writes a domain's word
- * list again (docs/restated-words.md), one `<file>:<line>: <rule>: <message>` line each; exit 1 when any. The words are
- * read from the domain documents of `--contract-dir` (an installed contract directory, every `<d>/<d>.json` and nested
- * domain in it), else this command's own contract.d. The files are the tree's tracked files (`git ls-files`) of the
- * code and data extensions, less node_modules, vendor/ and tests (`*.test.*`, `*.spec.*`, and test/, tests/,
- * __tests__/ and __fixtures__/ trees): a test holds a word list as its oracle and spells a word wrong to see it refused.
- * PRE: `argv` is the command's arguments: one tree, a directory, and at least one `--item <NAME>`; anything else is a
- * Usage thrown, and an item no domain document read holds throws, naming it.
- * POST: returns 1 when any restatement was found, each printed as one `<file>:<line>: <rule>: <message>` line, else 0.
+ * `restated-words <repo dir> (--all | --item <NAME>...) [--known <n>] [--sabotage] [--contract-dir <dir>]`: every place the tree
+ * writes a domain's word list again (docs/restated-words.md), one `<file>:<line>: <rule>: <message>` line each. The words
+ * are read from the domain documents of `--contract-dir` (an installed contract directory, every `<d>/<d>.json` and
+ * nested domain in it), else this command's own contract.d: the items named, or with `--all` every words item there
+ * (x-kind codes, words, set or verbs). The files are the tree's tracked files (`git ls-files`) of the code and data
+ * extensions, less node_modules, vendor/, tests (`*.test.*`, `*.spec.*`, Python's `test_*.py` and `*_test.py`, and test/, tests/, __tests__/, fixtures/ and
+ * __fixtures__/ trees: a test holds a word list as its oracle and spells a word wrong to see it refused), and the
+ * declarations and renders (a domain document, a contract's JSON render, a file that says it is generated).
+ * `--known <n>` is the ratchet of a tree that still holds restatements: the count found must be n exactly, so a new one
+ * is red and so is one fixed without lowering n; no list of findings is kept anywhere. `--sabotage` adds the positive
+ * control: a copy of the first item with two words, planted in a scratch file and read as the tree is, must be found.
+ * PRE: `argv` is the command's arguments: one tree, a directory, and `--all` or at least one `--item <NAME>`, and
+ * `--known` a whole number; anything else is a Usage thrown, and an item no domain document read holds throws, naming it.
+ * POST: every restatement is printed as one `<file>:<line>: <rule>: <message>` line; returns 0 when the count found is
+ * `--known` (0 without it) and, with `--sabotage`, the planted copy is found; else 1.
  */
 function cmdRestatedWords(argv) {
   const args = [];
   const names = [];
+  let all = false;
+  let sabotage = false;
+  let known = 0;
   for (let i = 1; i < argv.length; i++) {
     if (argv[i] === '--item') names.push(argv[++i]);
-    else if (argv[i] === '--contract-dir') i++;
+    else if (argv[i] === '--all') all = true;
+    else if (argv[i] === '--sabotage') sabotage = true;
+    else if (argv[i] === '--known') {
+      const v = argv[++i];
+      if (v === undefined || !/^\d+$/.test(v)) throw new Usage(`restated-words: --known takes a whole number, the restatements the tree holds (not ${JSON.stringify(v)})`);
+      known = Number(v);
+    } else if (argv[i] === '--contract-dir') i++;
     else args.push(argv[i]);
   }
   if (args.length !== 1) throw new Usage('restated-words takes one tree: <repo dir>');
-  if (!names.length || names.some((n) => !n)) throw new Usage('restated-words: name the items to guard, --item <NAME> each');
+  if ((!all && !names.length) || names.some((n) => !n)) throw new Usage('restated-words: name the items to guard, --item <NAME> each, or --all');
   const root = resolve(args[0]);
   if (!existsSync(root) || !statSync(root).isDirectory()) throw new Usage(`restated-words: ${args[0]} is not a directory`);
   const dir = resolve(opt(argv, '--contract-dir') ?? fileURLToPath(new URL('../contract.d', import.meta.url)));
   const docs = execFileSync('find', [dir, '-name', '*.json', '-not', '-name', 'MANIFEST.json', '-not', '-name', 'owned.json'], { encoding: 'utf8' }).split('\n').filter(Boolean).sort()
     .map((f) => { try { return JSON.parse(readFileSync(f, 'utf8')); } catch { return null; } })
     .filter((d) => d && typeof d.$id === 'string' && d.components);
-  const items = wordItems(docs, names);
+  const named = wordItems(docs, names);
+  const items = all ? [...named, ...allWordItems(docs).filter((it) => !names.includes(it.item))] : named;
   const files = execFileSync('git', ['-C', root, 'ls-files', '-z'], { encoding: 'utf8', maxBuffer: 1 << 28 }).split('\0')
-    .filter((f) => RESTATED_EXTS.test(f) && !/(^|\/)(node_modules|vendor|test|tests|__tests__|__fixtures__)\//.test(f) && !/\.(test|spec)\.[a-z]+$/.test(f) && existsSync(join(root, f)));
+    .filter((f) => RESTATED_EXTS.test(f) && !/(^|\/)(node_modules|vendor|test|tests|__tests__|fixtures|__fixtures__)\//.test(f) && !/\.(test|spec)\.[a-z]+$/.test(f) && !/(^|\/)test_[^/]*\.py$|_test\.py$/.test(f) && existsSync(join(root, f)));
   const found = restatedFindingsOf(files.map((f) => join(root, f)), items, (f) => f.slice(root.length + 1));
   assert.ok(found.every((p) => typeof p.file === 'string' && Number.isInteger(p.line) && p.line >= 1), 'restated-words: every finding names its file and line');
+  if (sabotage) {
+    // the positive control: a copy of the first item with two words, written to a file and read as the tree is read
+    const it = items.find((x) => x.words.length >= 2);
+    if (!it) { console.error('omx-contract restated-words --sabotage: no item read has two words to plant: the gate guards nothing'); return 1; }
+    const scratch = mkdtempSync(join(tmpdir(), 'restated-words-sabotage-'));
+    try {
+      const planted = join(scratch, 'restated-words-sabotage.ts');
+      writeFileSync(planted, `export const RESTATED_WORDS_SABOTAGE = [${it.words.slice(0, 2).map((w) => JSON.stringify(w.word)).join(', ')}];\n`);
+      const seen = restatedFindingsOf([planted], items, () => 'restated-words-sabotage.ts');
+      if (!seen.some((f) => f.rule === 'restated-list')) { console.error(`omx-contract restated-words --sabotage: a planted copy of ${it.item} was not seen: the gate is blind`); return 1; }
+      console.log(`omx-contract restated-words --sabotage: a planted copy of ${it.item} is seen`);
+    } finally { rmSync(scratch, { recursive: true, force: true }); }
+  }
   for (const p of found) console.error(`${p.file}:${p.line}: ${p.rule}: ${p.message}`);
-  if (found.length) { console.error(`omx-contract restated-words: ${found.length} restatements of ${names.join(', ')} in ${files.length} files`); return 1; }
-  console.log(`omx-contract restated-words: ${files.length} files write no word of ${names.join(', ')} again`);
+  const what = all ? `${items.length} words items` : names.join(', ');
+  if (found.length > known) { console.error(`omx-contract restated-words: ${found.length} restatements of ${what} in ${files.length} files${known ? `, ${known} known: ${found.length - known} more than the tree held` : ''}`); return 1; }
+  if (found.length < known) { console.error(`omx-contract restated-words: ${found.length} restatements of ${what} in ${files.length} files, ${known} known: the tree holds ${known - found.length} fewer, lower --known to ${found.length}`); return 1; }
+  console.log(known ? `omx-contract restated-words: ${files.length} files hold the ${known} known restatements of ${what}, no more` : `omx-contract restated-words: ${files.length} files write no word of ${what} again`);
   return 0;
 }
 
@@ -1049,7 +1109,7 @@ const USAGE = `usage: omx-contract validate [<input>] [--catalogs <dir>]
        omx-contract units --check <path>...
        omx-contract check-names <repo dir> [--module <m>] [--installed <includedir>] [--table <modules.json>]
        omx-contract migrate-names [--check] <repo dir> [--module <m>] [--table <modules.json>]
-       omx-contract restated-words <repo dir> --item <NAME>... [--contract-dir <dir>]
+       omx-contract restated-words <repo dir> (--all | --item <NAME>...) [--known <n>] [--sabotage] [--contract-dir <dir>]
   <input>: --data <dir> | --contract-dir <dir> | --installed, a contract directory with [--needs <package>@'>= x.y.z']... [--json]`;
 
 /**

@@ -1,3 +1,26 @@
+omx-contract (0.30.1) unstable; urgency=medium
+
+  * Release of the wave merged on devel: the console domain 0.2.0 declares
+    CONSOLE_AUTOMIX_GROUP_MODES, share (0) and gate (1), the one list the
+    console and omx-dsp's automix kernel read, with its catalog entries and
+    renders.
+  * restated-words no longer reads ownership/words.json, the record
+    check-ownership --update writes from the tree, so a new words item is no
+    restatement; CI's known count falls from 50 to 16.
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Tue, 22 Dec 2026 00:41:40 +0100
+
+omx-contract (0.30.0) unstable; urgency=medium
+
+  * Release of the wave merged on devel: check-ownership refuses an item that
+    restates another domain's words; restated-words --all guards every words
+    item; a word's x-unit and x-param, read by the C and TS readers
+    (omx_domain_word_unit, omx_domain_word_param);
+    OMX_METER_MEASUREMENTS_UNITS; the description grammar in validate.
+    Schema 0.30.0.
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Mon, 21 Dec 2026 23:17:41 +0100
+
 omx-contract (0.29.4) unstable; urgency=medium
 
   * Release of the wave merged on devel, built and published on GitHub

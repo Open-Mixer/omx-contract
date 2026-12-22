@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 Name: omx-contract
-Version: 0.29.4
+Version: 0.30.1
 Release: %{?omx_build}%{!?omx_build:1}%{?dist}
 # the command carries ajv and its dependencies (vendor/): MIT, and BSD-3-Clause for fast-uri
 License: GPL-3.0-or-later AND MIT AND BSD-3-Clause
@@ -317,6 +317,23 @@ the library at a floor, the lowest release whose functions it calls.
 %{_mandir}/man1/omx-domain.1*
 
 %changelog
+* Tue Dec 22 2026 Pau Aliagas <linuxnow@gmail.com> - 0.30.1-1
+- Release of the wave merged on devel: the console domain 0.2.0 declares
+  CONSOLE_AUTOMIX_GROUP_MODES, share (0) and gate (1), the one list the
+  console and omx-dsp's automix kernel read, with its catalog entries and
+  renders.
+- restated-words no longer reads ownership/words.json, the record
+  check-ownership --update writes from the tree, so a new words item is no
+  restatement; CI's known count falls from 50 to 16.
+
+* Mon Dec 21 2026 Pau Aliagas <linuxnow@gmail.com> - 0.30.0-1
+- Release of the wave merged on devel: check-ownership refuses an item that
+  restates another domain's words; restated-words --all guards every words
+  item; a word's x-unit and x-param, read by the C and TS readers
+  (omx_domain_word_unit, omx_domain_word_param);
+  OMX_METER_MEASUREMENTS_UNITS; the description grammar in validate. Schema
+  0.30.0.
+
 * Sat Dec 19 2026 Pau Aliagas <linuxnow@gmail.com> - 0.29.4-1
 - Release of the wave merged on devel, built and published on GitHub (0.29.3
   was published for x86_64 alone by the local fallback).

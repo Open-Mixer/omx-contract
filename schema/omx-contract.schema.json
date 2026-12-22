@@ -3,7 +3,7 @@
   "$id": "https://openmixer.org/schema/omx-contract/v0/omx-contract.schema.json",
   "title": "omx-contract data file",
   "description": "A map from an export name to one item: a scalar, a travels table or travel, a sheet, a list, a set, codes, words, a format's terms or a host's verbs. GPL-3.0-or-later.",
-  "x-omx-schema-version": "0.29.1",
+  "x-omx-schema-version": "0.30.0",
   "type": "object",
   "if": { "required": ["origin"] },
   "then": { "$ref": "#/$defs/descriptor" },
@@ -857,6 +857,15 @@
               "x": { "$ref": "#/$defs/word", "description": "The horizontal axis: a word of the item `axes` names." },
               "y": { "$ref": "#/$defs/word", "description": "The vertical axis: a word of the item `axes` names." },
               "unit": { "$ref": "#/$defs/unit", "description": "An axis word's unit, one of the items' units." },
+              "valueUnit": { "anyOf": [{ "$ref": "#/$defs/unit" }, { "$ref": "#/$defs/descriptorUnit" }], "description": "The unit the word's value is in (a meter measurement's), its domain word's x-unit: a PARAM_UNITS id of either scope (W4, owner ruling 2026-12-21)." },
+              "param": {
+                "description": "What a word that takes a parameter takes, its domain word's x-param (W4, owner ruling 2026-12-21): an integer, or a word of the words item `item` of the domain `domain`.",
+                "type": "object",
+                "oneOf": [
+                  { "required": ["type"], "properties": { "type": { "const": "integer" } }, "additionalProperties": false },
+                  { "required": ["type", "domain", "item"], "properties": { "type": { "const": "words" }, "domain": { "type": "string", "pattern": "^[a-z][a-z0-9-]*(/[a-z][a-z0-9-]*)*$" }, "item": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$" } }, "additionalProperties": false }
+                ]
+              },
               "symbol": { "type": "string", "description": "A unit word's symbol as written (`%`, `\"\"`, `dB/oct`), the one a wire word cannot spell (PARAM_UNITS, since 3.21.0)." },
               "dimension": { "$ref": "#/$defs/word", "description": "A unit word's dimension, what it measures: a word of the item `dimensions` names (since 3.21.0)." },
               "uri": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[^\\s]+$", "description": "The absolute URI a format spells the word as, of any scheme (`urn:openmixer:unit#dBoct`; since 3.21.0)." },

@@ -676,4 +676,13 @@ now a check, `make ownership` (`tools/check-ownership.mjs`), run by ci.yml and b
   is a refusal by name, exit 2, never a pass. The one tolerated base is a commit that predates the gate (no
   `tools/check-ownership.mjs` in it): the gate's own first change. Once that change is the base, a base without the
   lists is a refusal too, so there is no permanent bypass.
+- **One owner per word item (W5).** A domain item never declares another domain's words again. The
+  check reads every domain document of `contract.d/` (this tree's, or another tree's with `--domains <contract.d>`)
+  and refuses, by item and file, a words item that restates an item of another domain: every one of its words carries
+  an `x-from` naming one and the same words item of a domain other than the document's own `$id`, or its description
+  says it is `the words of <owner>'s <ITEM>` with an owner other than its own `info.x-owner`. A word taken from a word
+  (format ruling (a), 2026-11-20) stays allowed: an item that takes some of its words from elsewhere, or takes them
+  from items of its own domain (`PARAM_UNITS_CLAP_ENCODED` of `PARAM_UNITS`), is its own vocabulary. A consumer of
+  another domain's item reads that domain (it is installed first, `info.x-requires`), never a copy of it in its own.
+  `--domains` runs this rule alone: the lists above are omx-contract's own.
 - Exit 0 clean; 1 a finding; 2 the check could not run. Every message names a path relative to the repository.

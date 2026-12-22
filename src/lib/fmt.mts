@@ -19,7 +19,7 @@ const ORDER = {
   sections: ['controls', 'readouts', 'tables', 'aggregates', 'constants'],
   readout: ['name', 'doc', 'unit', 'min', 'max', 'scale', 'rateHz'],
   item: ['kind', 'since', 'source', 'doc', 'why', 'format', 'spec', 'version', 'deprecated', 'groups', 'dimensions', 'axes', 'units', 'bases', 'extension', 'unit', 'value', 'docs', 'values', 'ids', 'default', 'labels', 'standard', 'fields', 'travel', 'codes', 'words', 'terms', 'rows', 'verbs', 'roles', 'c'],
-  word: ['word', 'symbol', 'dimension', 'group', 'x', 'y', 'unit', 'scale', 'figureUnit', 'basis', 'from', 'doc', 'text', 'args'],
+  word: ['word', 'symbol', 'dimension', 'group', 'valueUnit', 'param', 'x', 'y', 'unit', 'scale', 'figureUnit', 'basis', 'from', 'doc', 'text', 'args'],
   verb: ['verb', 'format', 'reply', 'codes', 'implementedBy', 'since', 'doc'],
   row: ['term', 'from', 'word', 'extension', 'dropped', 'doc'],
   rowWord: ['word', 'transform', 'values', 'factor'],
@@ -137,7 +137,7 @@ const DOMAIN_ORDER = {
   file: ['$schema', '$id', 'x-omx-contract', 'info', 'components'],
   info: ['title', 'version', 'x-owner', 'x-stability'],
   schema: ['description', 'x-since', 'x-why', 'x-groups', 'x-units', 'x-bases', 'x-extension', 'x-c-codes', 'x-c-xmacro', 'oneOf'],
-  word: ['const', 'title', 'description', 'x-code', 'x-text', 'x-group', 'x-figure-unit', 'x-basis', 'x-from'],
+  word: ['const', 'title', 'description', 'x-code', 'x-text', 'x-group', 'x-unit', 'x-param', 'x-figure-unit', 'x-basis', 'x-from'],
   from: ['$ref', 'x-term'],
 };
 

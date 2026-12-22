@@ -326,7 +326,7 @@
           {
             "const": "contract.descriptor.meter",
             "title": "descriptorMeter",
-            "description": "a meter of a descriptor with the id or a symbol of another meter, a symbol a control answers to, a range whose min is not below its max, a scale that is no id of PARAM_SCALES, a unit the kind does not measure in (level: dBFS, dBTP, LUFS, LU; gain-reduction: dB), a measurement in a unit it is not measured in, or a clip word on a gain reduction or a true clip on a loudness",
+            "description": "a meter of a descriptor with the id or a symbol of another meter, a symbol a control answers to, a range whose min is not below its max, a scale that is no id of PARAM_SCALES, a unit the kind does not measure in (the x-unit of none of its METER_MEASUREMENTS words), a measurement in a unit other than its x-unit, or a clip word on a gain reduction or a true clip on a loudness",
             "x-code": 28,
             "x-text": "{descriptor} has a meter whose id, symbol, range, scale or unit is wrong for its kind. Fix the meter the detail names.",
             "x-args": [
@@ -650,7 +650,7 @@
           {
             "const": "contract.descriptor.latency",
             "title": "descriptorLatency",
-            "description": "a latency sweep whose min is above its max, or a latency ref to an item that is no scalar in frames or ms",
+            "description": "a latency sweep whose min is above its max, or a latency ref to an item that is no scalar in {PARAM_UNITS.frames} or {PARAM_UNITS.ms}",
             "x-code": 57,
             "x-text": "{descriptor} declares a latency whose sweep has its min above its max, or a latency ref to an item that is no scalar in frames or ms. Fix the latency the detail names.",
             "x-args": [

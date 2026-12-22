@@ -37,7 +37,7 @@
         "x-default": "linear"
       },
       "PARAM_UNITS": {
-        "description": "The one list of standard units (the owner's ruling of 2026-11-20, standard vocabulary in one place; docs/units.md): each word's `x-symbol` is its symbol as written (`%`, `\"\"`, `dB/oct`), the word a name the wire can carry, its `x-dimension` what it measures (a word of PARAM_UNIT_DIMENSIONS) and its group its scope (a word of PARAM_UNIT_SCOPES). The schema's $defs.unit enum is the ids (consts) of the `param` units and $defs.descriptorUnit those of the `descriptor` units and `unknown`, in this order (tools/unit-enum.mjs): the id is the wire word, the `x-symbol` its display rendering only (C2, plugin-hostd#215 D1/D2). A word's code is its position in the list, not a wire number (the wire codes are omx-clap's, the unit codes of org.openmixer.param-contract/1): a reader takes the words, so a unit removed shifts the codes after it (omx-contract#167: `x` went, `coef` is the plain multiplier). A level's own spellings (an LV2 unit, a CLAP unit code) map onto these ids at that level.",
+        "description": "The one list of standard units (the owner's ruling of 2026-11-20, standard vocabulary in one place; docs/units.md): each word's `x-symbol` is its symbol as written (the symbols of {PARAM_UNITS.percent}, {PARAM_UNITS.none} and {PARAM_UNITS.dBPerOct}), the word a name the wire can carry, its `x-dimension` what it measures (a word of PARAM_UNIT_DIMENSIONS) and its group its scope (a word of PARAM_UNIT_SCOPES). The schema's $defs.unit enum is the ids (consts) of the `param` units and $defs.descriptorUnit those of the `descriptor` units and `unknown`, in this order (tools/unit-enum.mjs): the id is the wire word, the `x-symbol` its display rendering only (C2, plugin-hostd#215 D1/D2). A word's code is its position in the list, not a wire number (the wire codes are omx-clap's, the unit codes of org.openmixer.param-contract/1): a reader takes the words, so a unit removed shifts the codes after it (omx-contract#167: `x` went, `coef` is the plain multiplier). A level's own spellings (an LV2 unit, a CLAP unit code) map onto these ids at that level.",
         "x-since": "0.1.0",
         "x-why": "The unit list is declared once (omx-panel docs/behaviour-core.md, decision 3): the panel core and descriptor validation read one list.",
         "x-groups": "PARAM_UNIT_SCOPES",
@@ -155,7 +155,7 @@
           {
             "const": "dBPerOct",
             "title": "dbPerOct",
-            "description": "A slope in dB per octave (a tilt).",
+            "description": "A slope in {PARAM_UNITS.dB} per {PARAM_UNITS.oct} (a tilt).",
             "x-code": 11,
             "x-text": "A slope in dB per octave (a tilt).",
             "x-group": "param",
@@ -427,7 +427,7 @@
         "x-dimensions": "PARAM_UNIT_DIMENSIONS"
       },
       "PARAM_UNIT_DIMENSIONS": {
-        "description": "What a unit of PARAM_UNITS measures (docs/units.md, The dimensions): two units of one dimension measure the same kind of quantity (ms and s, Hz and kHz), so a reader can tell which units a value may be shown in. The word `count` has the key `counted`: OMX_PARAM_UNIT_DIMENSIONS_COUNT is the number of words.",
+        "description": "What a unit of PARAM_UNITS measures (docs/units.md, The dimensions): two units of one dimension measure the same kind of quantity ({PARAM_UNITS.ms} and {PARAM_UNITS.s}, {PARAM_UNITS.Hz} and {PARAM_UNITS.kHz}), so a reader can tell which units a value may be shown in. The word `count` has the key `counted`: OMX_PARAM_UNIT_DIMENSIONS_COUNT is the number of words.",
         "x-since": "0.1.0",
         "oneOf": [
           {
@@ -724,7 +724,7 @@
           {
             "const": "dBPerOct",
             "title": "dbPerOct",
-            "description": "A slope in dB per octave (a tilt).",
+            "description": "A slope in {PARAM_UNITS.dB} per {PARAM_UNITS.oct} (a tilt).",
             "x-code": 11,
             "x-text": "A slope in dB per octave (a tilt).",
             "x-from": [
@@ -1017,7 +1017,7 @@
           {
             "const": "gain",
             "title": "gain",
-            "description": "A gain, a level change in dB or as a factor (LV2 param:gain).",
+            "description": "A gain, a level change in {PARAM_UNITS.dB} or as a factor (LV2 param:gain).",
             "x-code": 0,
             "x-text": "A gain."
           },
@@ -1171,7 +1171,7 @@
           {
             "const": "bandwidth",
             "title": "bandwidth",
-            "description": "An EQ band's or a filter's width, in octaves; q is its quality factor.",
+            "description": "An EQ band's or a filter's width, in {PARAM_UNITS.oct}; q is its quality factor.",
             "x-code": 22,
             "x-text": "A bandwidth, in octaves."
           },

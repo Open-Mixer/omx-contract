@@ -2042,6 +2042,227 @@ export const TEMPO_CLOCK = {
 };
 
 /**
+ * What a term of a plugin format is: the kind of a terms item's entry (docs/contract-dir.md, "Domains"). The schema's list of kinds is rendered from these words.
+ *
+ * Why: omx-contract reads the terms items of every plugin format, so it owns the words an entry states; the schema and the owners of the terms read this list.
+ * @see contract.d/term/term.json
+ */
+export const TERM_KINDS = {
+  "specification": {
+    "word": "specification",
+    "doc": "A specification as a whole.",
+    "text": {
+      "en": "A specification as a whole."
+    }
+  },
+  "class": {
+    "word": "class",
+    "doc": "A class of things a specification defines.",
+    "text": {
+      "en": "A class of things a specification defines."
+    }
+  },
+  "pluginClass": {
+    "word": "plugin-class",
+    "doc": "A class a plugin is of.",
+    "text": {
+      "en": "A class a plugin is of."
+    }
+  },
+  "property": {
+    "word": "property",
+    "doc": "A property a thing may carry.",
+    "text": {
+      "en": "A property a thing may carry."
+    }
+  },
+  "datatype": {
+    "word": "datatype",
+    "doc": "A datatype a value may have.",
+    "text": {
+      "en": "A datatype a value may have."
+    }
+  },
+  "portProperty": {
+    "word": "port-property",
+    "doc": "A property a port may carry.",
+    "text": {
+      "en": "A property a port may carry."
+    }
+  },
+  "feature": {
+    "word": "feature",
+    "doc": "A feature a plugin may require or offer.",
+    "text": {
+      "en": "A feature a plugin may require or offer."
+    }
+  },
+  "extensionData": {
+    "word": "extension-data",
+    "doc": "Data a plugin hands a host to extend it.",
+    "text": {
+      "en": "Data a plugin hands a host to extend it."
+    }
+  },
+  "option": {
+    "word": "option",
+    "doc": "An option a host sets.",
+    "text": {
+      "en": "An option a host sets."
+    }
+  },
+  "parameter": {
+    "word": "parameter",
+    "doc": "A parameter a host or plugin states.",
+    "text": {
+      "en": "A parameter a host or plugin states."
+    }
+  },
+  "channel": {
+    "word": "channel",
+    "doc": "A channel designation.",
+    "text": {
+      "en": "A channel designation."
+    }
+  },
+  "portProtocol": {
+    "word": "port-protocol",
+    "doc": "A protocol a port speaks.",
+    "text": {
+      "en": "A protocol a port speaks."
+    }
+  },
+  "unit": {
+    "word": "unit",
+    "doc": "A unit a value is measured in.",
+    "text": {
+      "en": "A unit a value is measured in."
+    }
+  },
+  "individual": {
+    "word": "individual",
+    "doc": "A named individual of a class.",
+    "text": {
+      "en": "A named individual of a class."
+    }
+  },
+  "extension": {
+    "word": "extension",
+    "doc": "An extension a host or plugin may offer.",
+    "text": {
+      "en": "An extension a host or plugin may offer."
+    }
+  },
+  "factory": {
+    "word": "factory",
+    "doc": "A factory a library exposes.",
+    "text": {
+      "en": "A factory a library exposes."
+    }
+  },
+  "pluginFeature": {
+    "word": "plugin-feature",
+    "doc": "A feature a plugin declares about itself.",
+    "text": {
+      "en": "A feature a plugin declares about itself."
+    }
+  },
+  "portType": {
+    "word": "port-type",
+    "doc": "A type a port may have.",
+    "text": {
+      "en": "A type a port may have."
+    }
+  },
+  "windowApi": {
+    "word": "window-api",
+    "doc": "A windowing API a graphical interface may use.",
+    "text": {
+      "en": "A windowing API a graphical interface may use."
+    }
+  },
+  "eventType": {
+    "word": "event-type",
+    "doc": "A type of event.",
+    "text": {
+      "en": "A type of event."
+    }
+  },
+  "noteDialect": {
+    "word": "note-dialect",
+    "doc": "A dialect a note port speaks.",
+    "text": {
+      "en": "A dialect a note port speaks."
+    }
+  },
+  "processStatus": {
+    "word": "process-status",
+    "doc": "A status a process call returns.",
+    "text": {
+      "en": "A status a process call returns."
+    }
+  },
+  "logSeverity": {
+    "word": "log-severity",
+    "doc": "A severity a log line carries.",
+    "text": {
+      "en": "A severity a log line carries."
+    }
+  },
+  "flag": {
+    "word": "flag",
+    "doc": "A bit of a set of flags.",
+    "text": {
+      "en": "A bit of a set of flags."
+    }
+  },
+  "enumValue": {
+    "word": "enum-value",
+    "doc": "A value of an enumeration.",
+    "text": {
+      "en": "A value of an enumeration."
+    }
+  },
+  "constant": {
+    "word": "constant",
+    "doc": "A constant a header declares.",
+    "text": {
+      "en": "A constant a header declares."
+    }
+  }
+};
+
+/**
+ * What a term of a plugin format is to us: the status of a terms item's entry. The schema's list of statuses is rendered from these words.
+ *
+ * Why: omx-contract reads the terms items of every plugin format, so it owns the words an entry states; the schema and the owners of the terms read this list.
+ * @see contract.d/term/term.json
+ */
+export const TERM_STATUSES = {
+  "used": {
+    "word": "used",
+    "doc": "A consumer reads or writes the term today.",
+    "text": {
+      "en": "A consumer reads or writes the term today."
+    }
+  },
+  "supportedLater": {
+    "word": "supported-later",
+    "doc": "An issue brings the term.",
+    "text": {
+      "en": "An issue brings the term."
+    }
+  },
+  "outOfScope": {
+    "word": "out-of-scope",
+    "doc": "A ruling keeps the term out.",
+    "text": {
+      "en": "A ruling keeps the term out."
+    }
+  }
+};
+
+/**
  * The words of CONSOLE_DISPLAY_MODES, in their declared order.
  * @see contract.d/console/console.json
  */
@@ -2325,4 +2546,47 @@ export const PARAM_FILTER_RESPONSES_WORDS = [
   "bandpass",
   "allpass1",
   "allpass2"
+];
+
+/**
+ * The words of TERM_KINDS, in their declared order.
+ * @see contract.d/term/term.json
+ */
+export const TERM_KINDS_WORDS = [
+  "specification",
+  "class",
+  "plugin-class",
+  "property",
+  "datatype",
+  "port-property",
+  "feature",
+  "extension-data",
+  "option",
+  "parameter",
+  "channel",
+  "port-protocol",
+  "unit",
+  "individual",
+  "extension",
+  "factory",
+  "plugin-feature",
+  "port-type",
+  "window-api",
+  "event-type",
+  "note-dialect",
+  "process-status",
+  "log-severity",
+  "flag",
+  "enum-value",
+  "constant"
+];
+
+/**
+ * The words of TERM_STATUSES, in their declared order.
+ * @see contract.d/term/term.json
+ */
+export const TERM_STATUSES_WORDS = [
+  "used",
+  "supported-later",
+  "out-of-scope"
 ];

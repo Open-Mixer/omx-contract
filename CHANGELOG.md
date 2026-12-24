@@ -4,6 +4,96 @@ The releases are in `debian/changelog` and `packaging/omx-contract.spec`. `Unrel
 
 ## Unreleased
 
+## 0.33.0
+
+- CHANGED: `omx-contract translate --check` is red for an entry whose placeholders are not exactly the source sentence's
+  (renamed, dropped, or one of the args the source sentence does not use), a person's entry as much as a model's, an
+  incompatible change: a catalog that passed 0.32.0 can be refused.
+  `catalogs/es.json: <key>: placeholders not in the source: {minuts}; lost: {minutes}`. It is the rule that refuses a
+  model's answer, one comparison for both (#66).
+- FIXED: a `translate --source` sentence with no `args` no longer stops the check with
+  `known.args.includes is not a function`: its args are the list of the sentence's placeholders.
+- ADDED: the ratchet's thread rule, an incompatible change: a C `PRE`, `POST` or `INVARIANT` whose condition reads an
+  atomic (`atomic_load`, a `std::atomic` load, a field declared `_Atomic`, `std::atomic` or `atomic_<type>`) is a
+  finding, `this thread's value (atomic read in <check>)`, with the way out printed once. `omx-contract: one writer:
+  <thread>` at a field's declaration makes every read of it this thread's own; `omx-contract: atomic read: <why>` at the
+  place keeps the one check that must read another thread's value. A mark with no reason marks nothing
+  (docs/contract-ratchet.md).
+- FIXED: the README's and docs/overview.md's `render --target json --installed` example carries the `--out <directory>`
+  render needs (#56).
+- ADDED: tests for six wrong answers of the readers and tools the suite let pass: a removed text without a placeholder
+  is MAJOR for a code and a word (semver), a stable domain whose major goes down is refused (domain-check), a schema
+  that is no object is refused by name (validate), a checkout in a directory of another name is the module its origin
+  names (moduleOfTree), a domain's catalog without kind or owner is refused by its file name, and `clap-encoded.mjs
+  --check` and `--write` as commands (#63). No source changed.
+
+## 0.32.0
+
+- CHANGED: `omx-contract-ratchet <dir>` judges the whole tree, every language in one run, an incompatible change. The
+  mode words `ts`, `c` and `py` and `--src` are gone and are refused (exit 64); so is the new form by an older tool. A
+  repository's target is the two lines of docs/contract-ratchet.md. One list, the same for every language, leaves out
+  tests, fixtures, fuzz, bench, examples, vendored, build and generated files; `--except '<path>: <reason>'` leaves out
+  one more path and prints why. Every line starts with the version of the tool. The packages of the command require
+  typescript and python3, the readers it judges with.
+- ADDED: `OMXC_INVARIANT` and `OMXC_RT_INVARIANT` in `<omx-contract/check.h>`, and their rule in the ratchet: a C struct
+  the diff touches that keeps state between calls carries an `@invariant` line in its doc comment, and a function that
+  takes a pointer to it checks it. Which structs keep state is read from the code (docs/contract-ratchet.md).
+- ADDED: the ratchet reads the scripts of a Vue single-file component, and a script with no extension by its first line. Each run
+  says
+  what it did not judge: the files left out, by folder, the number of files in a language with no judge (shell, C++),
+  and the name of each changed file and place no judge read: a generated file, a kind of file it does not know (`.rs`),
+  a function inside a call, the body of a macro.
+- CHANGED: `restated-words` counts a list once however many items hold words of it (docs/restated-words.md): an item
+  whose words found there are all found of another item is named in that one's line. It was one finding per item, so a
+  domain served later raised the count of a tree nobody touched. A tree that stated its count lowers it.
+- ADDED: the ratchet holds the name of each constant the diff touches to `UPPER_SNAKE`, the `item-name` of the grammar.
+- FIXED: the ratchet passed what it had not judged. A file its parser refuses is a finding; a directory git knows no file
+  of is NOT MEASURED; `.tsx`, `.jsx`, default exports, the functions of object literals, class expressions and
+  namespaces, and the C functions after `#if` branches that share a brace are judged.
+- FIXED: a check of a constant condition (`OMXC_INVARIANT(1)`, `assert(true)`) counted as a check. It serves nothing.
+- CHANGED: a generated file is known by a line of its head that begins with a banner (docs/contract-ratchet.md), for the
+  ratchet and for `restated-words`. The words "do not edit" inside a sentence kept a hand-written file out of both.
+- CHANGED: a key of a domain's own catalog (`contract.d/<domain>/catalogs/<lang>.json`) is `<ITEM>.<word>` for a reply
+  code too, an incompatible change: the bare code is refused as `catalog-key`, with the key it must be. The readers look a sentence up by
+  that key, so one keyed by the bare code was never shown. `validate` and `translate --check` also open the domain with
+  the reader and refuse a sentence it does not return (`catalog-unreached`). An owner's package-level `catalogs/` keep the
+  bare code, the key `sentenceOf` and `sentence_of` are asked for.
+- ADDED: `grammar/contract.abnf` (RFC 5234), the one definition of every text form of the contract: a domain's name and
+  id, an item, a word, a code, a version, a floor, a language tag, a number. The schemas, the modules
+  (`@openmixer/omx-contract/text-form`), the shell scripts and the C loader hold its patterns, and docs/grammar.md says
+  who reads each.
+- CHANGED: the forms that had more than one spelling have one, an incompatible change. A segment of a domain's name is
+  lower-case letters and digits from a letter, its words joined by one `-` (`Demo`, `de_mo` and `a--b` are refused by
+  the C loader, the TypeScript reader and the installer alike), and `install-contract-dir.sh --owner` refuses the name
+  of a nested domain (`dsp/kernels`), as the reader does: an owner lists domains of one segment; a version has no
+  leading zero; a catalog is named by a tag of 2 or 3 lower-case letters with parts of 2 to 8.
+- ADDED: `validate` refuses a code that is not dotted lower case (`text-form`), a word's `x-since` that is no version
+  or is above the document's (`domain-x-since`), and any brace in a description that is no `{ITEM.word}`
+  (`description-ref`).
+- ADDED: the `term` domain (`TERM_KINDS`, `TERM_STATUSES`): the kinds and the status of a format's term, rendered with
+  the other words and into the schema.
+- ADDED: a JSON schema marks an `enum` of a domain's words with `"$comment": "words of <ITEM>[, group <word>][, and
+  <word>]"`; `tools/unit-enum.mjs` writes every enum so marked, and `restated-words` takes one for a render only when it
+  is exactly the words of its mark (`stale-render` when it is not).
+- CHANGED: `omx-contract-ratchet` takes an `@invariant` line only in its form, a name in backquotes, a colon and what
+  holds. The schema is 0.32.0.
+- CHANGED: the rules of a domain document (`text-form`, `domain-x-since`, `description-ref`) and of its catalogs hold
+  however the domain is read: installed, named by `--with-domain`, or of the `contract.d/` beside the data directory
+  that is read. They judged an installed directory only, so an owner met them after its release. A build that reads
+  `--data data` now judges the domains of its own tree.
+- FIXED: every subcommand of `omx-contract` refuses an option or a word it does not take, an option with no value or given
+  twice, two inputs, and a file or directory that is not there (exit 2). `validate --contract-dirr x` said "valid" of
+  the bundled data. The usage text is the one definition; the parser and the synopsis of the man page are held to it.
+- FIXED: one spelling of the name of an item had escaped the grammar (`[A-Z0-9_]+`, the hint of `catalog-key`), and the
+  test that looks for a second spelling did not find it. It does, and it compares each variable of a shell script with
+  the form it is named after.
+- FIXED: `--with-domain` reads every item of the domain it names. An item with no `x-file` was left out, so a word
+  taken from one was refused (`TERM_KINDS is a words item of term, no words item`). `validate` now judges such an item,
+  another domain's `x-from` may name its words, and no render holds it (docs/render.md).
+- FIXED: a package whose contract domains are all nested (`<package>/<name>/`) can be installed and read:
+  `install-contract-dir.sh --owner <package> <version> <contractdir>` with no domain writes its manifest, with
+  `"domains": []`, and the reader takes it where a nested domain is installed (docs/contract-dir.md).
+
 ## 0.31.1
 
 - `tools/package-files.sh` reads the modules of `python3-omx-contract` from `python/omx_contract`, so a new module needs

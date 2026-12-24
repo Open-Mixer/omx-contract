@@ -11,7 +11,6 @@ import { cpSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileProblems } from '../lib/validate.mjs';
-import * as unitEnum from '../tools/unit-enum.mjs';
 import { ROOT, scratchDir } from './helpers.mjs';
 
 const example = (name) => JSON.parse(readFileSync(join(ROOT, 'examples/descriptors', name), 'utf8'));
@@ -35,7 +34,6 @@ test('PARAM_FILTER_RESPONSES is a words item of the param domain, each code its 
 test('$defs.filterResponse is the item\'s words in its order, and a control may carry response', () => {
   const $ = SCHEMA().$defs;
   assert.deepEqual($.filterResponse?.enum, WORDS());
-  assert.deepEqual(unitEnum.filterResponseWords?.(ROOT), WORDS());
   assert.deepEqual($.descriptorControl.properties.response, { $ref: '#/$defs/filterResponse' });
   assert.ok(!$.descriptorControl.required.includes('response'), 'response is optional');
 });

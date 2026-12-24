@@ -19,6 +19,7 @@ import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { cStringLiteral } from './c/c-literals.mjs';
 import { BASE_MODULE, guardOf, headerPath } from '../lib/naming.mjs';
+import { textForm } from '../lib/text-form.mjs';
 
 const SCHEMA_2020 = 'https://json-schema.org/draft/2020-12/schema';
 const SPDX = ['SPDX-License-Identifier: GPL-3.0-or-later', 'Copyright (C) 2026 Pau Aliagas'];
@@ -306,10 +307,15 @@ export function renderShapesC(root, dir) {
   return shapes.map((s) => ({ path: shapePath('c', s.name), text: renderShapeC(s) }));
 }
 
-/** The exact version package.json pins for json-schema-to-typescript. */
+/**
+ * The exact version package.json pins for json-schema-to-typescript.
+ * PRE: `root` is a tree with a package.json.
+ * POST: a `version` of the grammar; a range or no pin throws.
+ */
 export function tsGeneratorPin(root) {
+  if (typeof root !== 'string' || root === '') throw new Error('tsGeneratorPin: PRE broken: no tree root named');
   const pin = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).devDependencies?.['json-schema-to-typescript'];
-  if (!/^\d+\.\d+\.\d+$/.test(pin ?? '')) throw new Error('package.json pins no exact json-schema-to-typescript version under devDependencies');
+  if (!textForm('version').test(pin ?? '')) throw new Error('package.json pins no exact json-schema-to-typescript version under devDependencies');
   return pin;
 }
 

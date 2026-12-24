@@ -11,7 +11,7 @@
     "$id": {
       "description": "The stable id of the domain, the URL every cross-domain reference names.",
       "type": "string",
-      "pattern": "^https://openmixer\\.org/contract/[a-z][a-z0-9-]*(/[a-z][a-z0-9-]*)*$"
+      "pattern": "^https://openmixer\\.org/contract/[a-z][a-z0-9]*(-[a-z0-9]+)*(/[a-z][a-z0-9]*(-[a-z0-9]+)*)*$"
     },
     "x-omx-contract": {
       "description": "The omx-contract format the document is written in, MAJOR.MINOR of the schema's x-omx-schema-version (docs/contract-dir.md, \"Domains\"), as OpenAPI's openapi field: never the domain's own version, which is info.version. A reader refuses another MAJOR than its own.",
@@ -25,12 +25,12 @@
       "properties": {
         "title": { "type": "string", "minLength": 1 },
         "version": { "description": "The domain's own version.", "type": "string", "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$" },
-        "x-owner": { "description": "The package that owns the domain today: metadata, never a path.", "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+        "x-owner": { "description": "The package that owns the domain today: metadata, never a path.", "type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$" },
         "x-stability": { "description": "The domain's stability level: every document carries it, and there is no default.", "enum": ["experimental", "stable"] },
         "x-requires": {
           "description": "The packages (or domains) the domain's words take terms from, by name, in ascending order and each once, no version: the requires every data file rebuilt from the domain carries (docs/contract-dir.md, \"Domains\"). A map of floors and an empty list are refused (the devel wave 2026-11-24): a domain that refers to nothing has none.",
           "type": "array",
-          "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]*(/[a-z][a-z0-9-]*)*$" },
+          "items": { "type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*(/[a-z][a-z0-9]*(-[a-z0-9]+)*)*$" },
           "uniqueItems": true,
           "minItems": 1
         }
@@ -47,7 +47,7 @@
           "description": "The items of the domain, each named in upper snake case: a words item, a range item, a sheet, a scalar, a terms item or a map item.",
           "type": "object",
           "minProperties": 1,
-          "propertyNames": { "pattern": "^[A-Z][A-Z0-9_]*$" },
+          "propertyNames": { "pattern": "^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$" },
           "additionalProperties": { "oneOf": [{ "$ref": "#/$defs/words" }, { "$ref": "#/$defs/range" }, { "$ref": "#/$defs/sheet" }, { "$ref": "#/$defs/scalar" }, { "$ref": "#/$defs/terms" }, { "$ref": "#/$defs/map" }] }
         }
       }
@@ -179,11 +179,11 @@
       "required": ["const", "title", "x-code"],
       "additionalProperties": false,
       "properties": {
-        "const": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*(\\[[0-9]+\\])?([.:#/][A-Za-z0-9_][A-Za-z0-9_-]*(\\[[0-9]+\\])?)*$" },
+        "const": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*(\\[[0-9]+\\])?([#./:][A-Za-z0-9_][A-Za-z0-9_-]*(\\[[0-9]+\\])?)*$" },
         "title": { "type": "string", "minLength": 1 },
         "description": { "type": "string" },
         "x-code": { "type": "integer", "minimum": 0 },
-        "x-term": { "description": "The term link, <TERMS item>#<term>: the term of a terms item of the map's format (an x-kind terms item, its x-spec the standard) the field is; the data form's term.", "type": "string", "pattern": "^[A-Z][A-Z0-9_]*#[A-Za-z0-9][A-Za-z0-9._/+-]*$" },
+        "x-term": { "description": "The term link, <TERMS item>#<term>: the term of a terms item of the map's format (an x-kind terms item, its x-spec the standard) the field is; the data form's term.", "type": "string", "pattern": "^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*#[A-Za-z0-9][A-Za-z0-9+./_-]*$" },
         "x-from": { "description": "For a field no terms item holds: where it is defined, a link <path>#<symbol>[.<field>] or an http(s) URL; the data form's from.", "type": "string", "minLength": 1 },
         "x-word": {
           "description": "The outcome descriptor word: the word the field becomes, the transform that converts it and that transform's data, the lookup sub-table values (a code token or unit IRI to its value; a unit's value is a PARAM_UNITS id spelled as its standard symbol, plugin-hostd#215 decision 2) or factor. Never code. The data form's word, verbatim.",
@@ -244,7 +244,7 @@
           "type": "object",
           "oneOf": [
             { "required": ["type"], "properties": { "type": { "const": "integer" } }, "additionalProperties": false },
-            { "required": ["$ref"], "properties": { "$ref": { "type": "string", "pattern": "^https://openmixer\\.org/contract/[a-z][a-z0-9-]*(/[a-z][a-z0-9-]*)*#/components/schemas/[A-Z][A-Z0-9_]*$" } }, "additionalProperties": false }
+            { "required": ["$ref"], "properties": { "$ref": { "type": "string", "pattern": "^https://openmixer\\.org/contract/[a-z][a-z0-9]*(-[a-z0-9]+)*(/[a-z][a-z0-9]*(-[a-z0-9]+)*)*#/components/schemas/[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$" } }, "additionalProperties": false }
           ]
         },
         "x-basis": { "description": "V28 (#189): a word of the item x-bases names, how the hint's figure is known; the data form's basis.", "type": "string" },
@@ -266,7 +266,7 @@
             "required": ["$ref", "x-term"],
             "additionalProperties": false,
             "properties": {
-              "$ref": { "type": "string", "pattern": "^https://openmixer\\.org/contract/[a-z][a-z0-9-]*(/[a-z][a-z0-9-]*)*#/components/schemas/[A-Z][A-Z0-9_]*$" },
+              "$ref": { "type": "string", "pattern": "^https://openmixer\\.org/contract/[a-z][a-z0-9]*(-[a-z0-9]+)*(/[a-z][a-z0-9]*(-[a-z0-9]+)*)*#/components/schemas/[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$" },
               "x-term": { "description": "The term's key in a terms item, or the title of the target word in a words item.", "type": "string", "minLength": 1 }
             }
           }

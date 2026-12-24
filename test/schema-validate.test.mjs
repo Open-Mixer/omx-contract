@@ -26,6 +26,10 @@ test('validate: a misspelt keyword in the schema throws instead of passing every
   assert.equal(validate(SCHEMA, { name: 'a' }).ok, validate(SCHEMA, { name: 'b' }).ok);
 });
 
+test('validate: a schema that is no object is refused in the caller\'s words, not in those of what reading it throws', () => {
+  for (const schema of [null, undefined, true, '{}']) assert.throws(() => validate(schema, {}), { name: 'TypeError', message: 'validate: the schema is an object' });
+});
+
 test('validate is exported as @openmixer/omx-contract/validate and reads the contract\'s own schema', async () => {
   const pkg = JSON.parse(read('package.json'));
   assert.equal(pkg.exports['./validate'], './lib/schema-validate.mjs');

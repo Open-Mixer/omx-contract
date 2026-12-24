@@ -5,6 +5,7 @@
  * reference resolves with no cycle; every default inside its travel; every C name the render spells
  * is unique. Each failure names file, item and rule.
  */
+import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { posix } from 'node:path';
@@ -22,7 +23,9 @@ import { roleProblems } from './role-meanings.mjs';
 import { mapUnitProblems } from './units.mjs';
 import { renderC } from '../render/c.mjs';
 import { renderTs } from '../render/ts.mjs';
-import type { Json } from './json.mjs';
+import { TEXT_FORMS, textForm } from './text-form.mjs';
+import type { TextForm } from './text-form.mjs';
+import type { Json, JsonObject } from './json.mjs';
 import { fromDifference, fromDifferences } from './word-from.mjs';
 
 const SCHEMA = JSON.parse(readFileSync(new URL('../schema/omx-contract.schema.json', import.meta.url), 'utf8'));
@@ -37,8 +40,11 @@ let compiled;
  * another control of its kind with `when` a { control, is } of a choice of the kernel; an aggregate's fields naming
  * controls; a constant a scalar, a list or a sheet; `readouts` a list of readouts, unique by name.
  * A kernel file written as a flat item map (the 1.x shape) is refused as a whole. Any other data file returns [].
+ * PRE: `rel` is the file's path in the read and `doc` its parsed JSON.
+ * POST: one sentence per problem; empty is a kernel file of the shape.
  */
 export function shapeProblems(rel, doc) {
+  assert.ok(typeof rel === 'string', 'shapeProblems: PRE broken: the file has a path');
   if (!isKernelFile(rel) || isDescriptor(doc)) return [];
   const sections = KERNEL_SECTIONS;
   const keys = Object.keys(doc).filter((k) => !FILE_KEYS.includes(k));
@@ -61,7 +67,7 @@ export function shapeProblems(rel, doc) {
   if (!Array.isArray(controls)) return [...out, 'controls must be a list'];
   const seen = new Set();
   for (const [i, c] of controls.entries()) {
-    if (typeof c.name !== 'string' || !/^[a-z][A-Za-z0-9]*$/.test(c.name)) out.push(`controls[${i}]: name ${JSON.stringify(c.name)} is not a lowerCamel identifier`);
+    if (typeof c.name !== 'string' || !textForm('camel-name').test(c.name)) out.push(`controls[${i}]: name ${JSON.stringify(c.name)} is not a lowerCamel identifier`);
     if (seen.has(c.name)) out.push(`controls[${i}]: name ${c.name} declared twice`);
     seen.add(c.name);
     if (c.kind !== 'travel' && c.kind !== 'choice') out.push(`controls[${i}] ${c.name}: kind ${JSON.stringify(c.kind)} is neither travel nor choice`);
@@ -72,7 +78,7 @@ export function shapeProblems(rel, doc) {
       for (const k of ['doc', 'default', 'labels', 'c']) if (k in c) out.push(`controls[${i}] ${c.name}: a use carries no ${k}; ${c.global} holds it`);
     } else if (c.kind === 'travel' && !c.travel) out.push(`controls[${i}] ${c.name}: a travel without "travel"`);
     else if (c.kind === 'choice' && !Array.isArray(c.ids)) out.push(`controls[${i}] ${c.name}: a choice without "ids"`);
-    if ('count' in c && (typeof c.count !== 'string' || !/^[A-Z][A-Z0-9_]*$/.test(c.count))) out.push(`controls[${i}] ${c.name}: count ${JSON.stringify(c.count)} is not an item name`);
+    if ('count' in c && (typeof c.count !== 'string' || !textForm('item-name').test(c.count))) out.push(`controls[${i}] ${c.name}: count ${JSON.stringify(c.count)} is not an item name`);
     if ('of' in c || 'when' in c) {
       const target = controls.find((x) => x.name === c.of);
       const w = c.when;
@@ -95,6 +101,7 @@ export function shapeProblems(rel, doc) {
   for (const [n, it] of Object.entries((doc.constants ?? {}) as Record<string, Json>)) {
     if (!['scalar', 'list', 'sheet'].includes(it?.kind)) out.push(`constant ${n}: kind ${JSON.stringify(it?.kind)} is not scalar, list or sheet (a travel or a set is a control)`);
   }
+  assert.ok(out.every((p) => p !== ''), 'shapeProblems: POST broken: a problem is a sentence');
   return out;
 }
 
@@ -404,15 +411,25 @@ export function useProblems(data) {
 
 /**
  * The problems one file has on its own, before any merge: its `$schema` (the relative path in `data/`; a file read
- * from a contract directory carries `installed: true`, whose `$schema` the reader has checked already), its shape,
+ * from a contract directory carries `installed: true`, whose `$schema` the reader has checked already, and a file made
+ * from a domain document carries its `source`, and no `$schema` was written), its shape,
  * and the schema over the items it expands to with its file keys. A plugin descriptor (docs/descriptors.md) is held to
  * the schema whole, then to its own rules, whose problems also carry `code`, the CONTRACT_CODES code.
- * `[{ file, item, rule, message }]`.
+ * PRE: `f` is a file of a read, its path and its document.
+ * POST: `[{ file, item, rule, message }]`, each of this file.
  */
 export function fileProblems(f) {
+  assert.ok(typeof f?.rel === 'string' && f.doc !== undefined, 'fileProblems: PRE broken: a file has its path and its document');
+  const problems = ownProblems(f);
+  assert.ok(problems.every((p) => p.file === f.rel), 'fileProblems: POST broken: a problem is of the file read');
+  return problems;
+}
+
+/** The problems of fileProblems(), which checks both conditions. PRE: none. POST: none. */
+function ownProblems(f) {
   const problems: Json[] = [];
   const say = (file, item, rule, message, at?: string[]) => problems.push({ file, item, rule, message, ...(at ? { at } : {}) });
-  if (!f.installed) {
+  if (!f.installed && f.source === undefined) {
     const depth = f.rel.split('/').length - 1;
     const want = posix.join(...Array(depth).fill('..'), 'schema/omx-contract.schema.json');
     if (f.doc.$schema !== want) say(f.rel, '-', 'schema-path', `"$schema" must be "${want}"`);
@@ -455,36 +472,77 @@ function schemaProblems(doc, rel, say) {
   }
 }
 
-const SINCE = /^(\d+)\.(\d+)\.(\d+)$/;
+const SINCE = textForm('version');
+
+/** The items of a domain document, `[name, schema]` in its order. PRE: none. POST: none: no item for a document with no schemas. */
+const schemasOf = (doc: JsonObject): [string, JsonObject][] => Object.entries(((doc.components as JsonObject | undefined)?.schemas ?? {}) as Record<string, JsonObject>);
+
+/** The words of an item: its `oneOf`. PRE: none. POST: none: no word for an item of another shape. */
+const wordsOfSchema = (s: JsonObject): JsonObject[] => (Array.isArray(s?.oneOf) ? s.oneOf as JsonObject[] : []);
 
 /**
  * The x-since half of the domain check (omx-contract#124): every item of a domain document carries an x-since that is
- * MAJOR.MINOR.PATCH and not above the document's info.version. Only `validate` says it; no reader refuses on it.
+ * MAJOR.MINOR.PATCH and not above the document's info.version; a word that carries one keeps the same rule. Only
+ * `validate` says it; no reader refuses on it.
+ * PRE: `doc` is a domain document as written, an object.
+ * POST: one problem per x-since that breaks the rule, each naming its item, or one for a document with no version.
  */
-function domainSinceProblems(f): { item: string; message: string }[] {
-  // an installed domain's document (contract-dir.mts): its file is contract.d/<its path>, read under its own version,
-  // whether or not a package of its name is installed beside it
-  if (!f.installed || f.source !== `contract.d/${f.rel}`) return [];
-  const doc = JSON.parse(f.text);
-  const version = doc?.info?.version;
-  if (typeof version !== 'string') return [];
-  const manifest = { version };
+function domainSinceProblems(doc: JsonObject): { item: string; message: string }[] {
+  assert.ok(typeof doc === 'object' && doc !== null, 'domainSinceProblems: PRE broken: a domain document is an object');
+  const version = (doc.info as JsonObject | undefined)?.version;
+  if (typeof version !== 'string' || !SINCE.test(version)) return [{ item: '-', message: `info.version ${JSON.stringify(version)} is not MAJOR.MINOR.PATCH: no x-since can be held to it` }];
   const out: { item: string; message: string }[] = [];
-  const schemas = doc?.components?.schemas ?? {};
-  for (const [item, s] of Object.entries(schemas as Record<string, Json>)) {
-    const since = s?.['x-since'];
-    if (typeof since !== 'string' || !SINCE.test(since)) out.push({ item, message: `x-since ${JSON.stringify(since)} is not MAJOR.MINOR.PATCH: every item carries the info.version of its document that first carried it` });
-    else if (versionBelow(manifest.version, since)) out.push({ item, message: `x-since ${since} is above the document's info.version ${manifest.version}` });
+  const judge = (item: string, since: unknown, whose: string, why: string) => {
+    if (typeof since !== 'string' || !SINCE.test(since)) out.push({ item, message: `${whose}x-since ${JSON.stringify(since)} is not MAJOR.MINOR.PATCH: ${why}` });
+    else if (versionBelow(version, since)) out.push({ item, message: `${whose}x-since ${since} is above the document's info.version ${version}` });
+  };
+  for (const [item, s] of schemasOf(doc)) {
+    judge(item, s?.['x-since'], '', 'every item carries the info.version of its document that first carried it');
+    for (const e of wordsOfSchema(s)) {
+      if (e?.['x-since'] !== undefined) judge(item, e['x-since'], `the word ${JSON.stringify(e.const)}: `, 'a word\'s x-since is the info.version that first carried the word');
+    }
   }
+  assert.ok(out.every((p) => p.item !== '' && p.message !== ''), 'domainSinceProblems: POST broken: a problem names its item');
   return out;
 }
 
-/** Every problem of the loaded data: `[{ file, item, rule, message }]`; empty is valid. */
+/** The production of grammar/contract.abnf a word is written in, by the x-kind its item states; any other kind is a word-id. */
+const WORD_FORM: Record<string, TextForm> = { codes: 'code', terms: 'term-id', map: 'map-row-id' };
+
+/**
+ * The words of a domain document that are not written as the grammar says (docs/grammar.md, rule `text-form`): a code
+ * for an item whose x-kind says codes, a term, a map's source key, and a word anywhere else. An item with no x-kind is
+ * read as codes and holds bare words as often, so it is held to the word's form only.
+ * PRE: `doc` is a domain document as written, an object.
+ * POST: one problem per word, naming the item, the word and the production.
+ */
+function textFormProblems(doc: JsonObject): { item: string; message: string }[] {
+  assert.ok(typeof doc === 'object' && doc !== null, 'textFormProblems: PRE broken: a domain document is an object');
+  const out: { item: string; message: string }[] = [];
+  for (const [item, s] of schemasOf(doc)) {
+    const form = WORD_FORM[String(s?.['x-kind'])] ?? 'word-id';
+    for (const e of wordsOfSchema(s)) {
+      if (typeof e?.const === 'string' && !textForm(form).test(e.const)) out.push({ item, message: `the word ${JSON.stringify(e.const)} is not written as ${form} (docs/grammar.md): ${TEXT_FORMS[form]}` });
+    }
+  }
+  assert.ok(out.every((p) => p.item !== '' && p.message !== ''), 'textFormProblems: POST broken: a problem names its item');
+  return out;
+}
+
+/**
+ * Every problem of the loaded data: `[{ file, item, rule, message }]`; empty is valid.
+ * The rules of a domain document as written (`domain-x-since`, `text-form`) judge every document of `data.domains`: the
+ * installed ones, the ones `--with-domain` names and the ones of the tree's own contract.d/.
+ * PRE: `data` is a read (loadData or loadContractDir): its files, its items and its domain documents.
+ * POST: each problem names its rule and says what is wrong.
+ */
 export function validateData(data) {
+  assert.ok(Array.isArray(data?.files) && data.items instanceof Map && Array.isArray(data.domains), 'validateData: PRE broken: the read has files, items and domains');
   const problems: Json[] = [];
   const say = (file, item, rule, message) => problems.push({ file, item, rule, message });
   for (const f of data.files) problems.push(...fileProblems(f));
-  for (const f of data.files) for (const p of domainSinceProblems(f)) say(f.rel, p.item, 'domain-x-since', p.message);
+  for (const d of data.domains) for (const p of domainSinceProblems(d.doc)) say(d.rel, p.item, 'domain-x-since', p.message);
+  for (const d of data.domains) for (const p of textFormProblems(d.doc)) say(d.rel, p.item, 'text-form', p.message);
   for (const p of useProblems(data)) say(p.rel, p.item, 'use', p.message);
   if (problems.length) return problems;
 
@@ -540,5 +598,6 @@ export function validateData(data) {
       }
     }
   }
+  assert.ok(problems.every((p) => p.rule && p.message), 'validateData: POST broken: a problem names its rule');
   return problems;
 }

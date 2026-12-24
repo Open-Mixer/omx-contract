@@ -7,6 +7,6 @@
 # version is 0.M.m until 1.0) and the v3.* tags before it stay, unread here. No tag is deleted.
 #
 #   sh tools/previous-tag.sh <version>      prints the tag, or nothing; exit 2 on a version that is not x.y.z
-printf '%s\n' "$1" | grep -Eqx '[0-9]+\.[0-9]+\.[0-9]+' || { echo "previous-tag: '$1' is not a version x.y.z" >&2; exit 2; }
+printf '%s\n' "$1" | grep -Eqx '(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)' || { echo "previous-tag: '$1' is not a version x.y.z" >&2; exit 2; }
 major=${1%%.*}
 git tag --list "v$major.*" --sort=-v:refname --merged HEAD | grep -vx "v$1" | head -1

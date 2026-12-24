@@ -15,4 +15,8 @@ permissions:
 jobs:
   docs:
     uses: Open-Mixer/.github/.github/workflows/docs-publish.yml@openmixer-v1
+    with:
+      # make docs-site builds lib/ with tsc and renders the domains with bin/omx-contract.mjs; the image has neither
+      apt: node-typescript
+      node-version: '26'
     secrets: inherit

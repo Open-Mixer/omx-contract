@@ -113,11 +113,13 @@ typedef struct {
  * Everything a lookup returns is copied into the handle's own immutable storage, and the JSON document is released,
  * before this function returns.
  *
- * @param domain        the domain's name, a slash-separated path (`panel`, `dsp/kernels`): each segment letters, digits, `-` and `_`, none empty, `.` or `..`, no leading or trailing `/`; the document is `<contractdir>/<domain>/<last segment>.json`
+ * @param domain        the domain's name, a slash-separated path (`panel`, `dsp/kernels`): each segment lower-case letters and digits from a letter, words joined by one `-` (production domain-name, docs/grammar.md); the document is `<contractdir>/<domain>/<last segment>.json`
  * @param needs_version the floor `"x.y.z"` the consumer needs, or NULL for none
  * @param out           receives the handle on success; set to NULL on failure
  * @param err           receives the code and the message on failure; may be NULL
  * @return 0, or the OMX_CONTRACT_CODE_* value of the refusal
+ * @pre none
+ * @post on 0 @p out holds a handle, on a refusal NULL
  */
 int omx_domain_open(const char *domain, const char *needs_version, omx_domain **out, omx_domain_error *err);
 
@@ -131,6 +133,8 @@ int omx_domain_open(const char *domain, const char *needs_version, omx_domain **
  * @param out           receives the handle on success; set to NULL on failure
  * @param err           receives the code and the message on failure; may be NULL
  * @return 0, or the OMX_CONTRACT_CODE_* value of the refusal
+ * @pre none
+ * @post on 0 @p out holds a handle, on a refusal NULL
  */
 int omx_domain_open_at(const char *dir, const char *domain, const char *needs_version, omx_domain **out, omx_domain_error *err);
 

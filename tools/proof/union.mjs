@@ -28,6 +28,7 @@ import { renderC } from '../../render/c.mjs';
 import { renderJson } from '../../render/json.mjs';
 import { renderTs } from '../../render/ts.mjs';
 import { isMain } from '../../lib/entry.mjs';
+import { textForm } from '../../lib/text-form.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const INSTALL = join(ROOT, 'tools/install-contract-dir.sh');
@@ -228,6 +229,11 @@ export function union({ against, owners, perturbArms = false, allowBanner = fals
   }
 }
 
+/**
+ * The command: read the options, run the proof, print its one-line JSON.
+ * PRE: `argv` names a tag with --against and each owner in its form (anything else is refused by a throw, exit 2).
+ * POST: none, the caller exits with it: 0 when the proof holds, 1 when it does not.
+ */
 function main(argv) {
   const opt = (name) => { const i = argv.indexOf(name); if (i < 0) return undefined; if (!argv[i + 1] || argv[i + 1].startsWith('--')) throw new Usage(`${name} needs a value`); return argv[i + 1]; };
   const against = opt('--against');
@@ -235,8 +241,8 @@ function main(argv) {
   const owners = [];
   argv.forEach((a, i) => {
     if (a !== '--owner') return;
-    const m = /^([a-z][a-z0-9-]*)=(\d+\.\d+\.\d+)=(.+)$/.exec(argv[i + 1] ?? '');
-    if (!m) throw new Usage(`--owner ${argv[i + 1]} is not <package>=<version>=<data dir>`);
+    const m = /^([^=]+)=([^=]+)=(.+)$/.exec(argv[i + 1] ?? '');
+    if (!m || !textForm('name').test(m[1]) || !textForm('version').test(m[2])) throw new Usage(`--owner ${argv[i + 1]} is not <package>=<version>=<data dir>`);
     if (!existsSync(m[3])) throw new Usage(`no directory ${m[3]}`);
     owners.push({ pkg: m[1], version: m[2], dir: resolve(m[3]) });
   });

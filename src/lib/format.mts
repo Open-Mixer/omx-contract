@@ -6,6 +6,7 @@
  * runtime reader (domain-reader) and the build readers read the one value.
  */
 import { readFileSync } from 'node:fs';
+import { textForm } from './text-form.mjs';
 
 const SCHEMA = JSON.parse(readFileSync(new URL('../schema/omx-contract.schema.json', import.meta.url), 'utf8'));
 
@@ -19,4 +20,4 @@ export const FORMAT_MAJOR = Number(SCHEMA_VERSION.split('.')[0]);
 export const CONTRACT_FORMAT = SCHEMA_VERSION.split('.').slice(0, 2).join('.');
 
 /** A format as a document states it: MAJOR.MINOR, no leading zero. */
-export const FORMAT = /^(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
+export const FORMAT = textForm('format-version');

@@ -58,8 +58,8 @@ jobs:
           node tools/consumer-drift.mjs --base origin/devel
 
   # the contract ratchet (tools/contract-ratchet.mjs, which every OpenMixer repository runs as the installed
-  # omx-contract-ratchet): every exported TS/JS, C and Python function this change touches carries its docstring, PRE and
-  # POST, its PRE checked; red-first, judged against the merge base with devel
+  # omx-contract-ratchet): every TS/JS, C and Python function this change touches carries its docstring, PRE and
+  # POST, both checked; red-first, judged against the merge base with devel
   contract-ratchet:
     name: every touched function carries its contract
     runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || vars.OMX_RUNNER || 'ubuntu-latest' }}
@@ -136,9 +136,9 @@ jobs:
       - id: handback-restated-words
         name: No domain's word list is written again, and a planted copy is seen
         run: |
-          node bin/omx-contract.mjs restated-words . --all --known 16 --sabotage
+          node bin/omx-contract.mjs restated-words . --all --known 3 --sabotage
           printf '%s\n' "export const W1_SABOTAGE = ['level', 'gain-reduction'];" > w1-sabotage.ts && git add w1-sabotage.ts
-          if node bin/omx-contract.mjs restated-words . --all --known 16 2>/dev/null; then echo "restated-words sabotage: a planted METER_KINDS list was not seen" >&2; exit 1; fi
+          if node bin/omx-contract.mjs restated-words . --all --known 3 2>/dev/null; then echo "restated-words sabotage: a planted METER_KINDS list was not seen" >&2; exit 1; fi
           git rm -qf w1-sabotage.ts
       - id: handback-contract-dir
         name: The data installed as the contract directory renders the same bytes, and its links hold

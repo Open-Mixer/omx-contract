@@ -18,7 +18,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { PARAM_SCALE_IDS } from '../lib/descriptor.mjs';
-import { descriptorUnitWords, unitWords } from '../tools/unit-enum.mjs';
 import { ROOT } from './helpers.mjs';
 
 const GOLDEN = readFileSync(join(ROOT, 'test/golden/param-units.tsv'), 'utf8').trimEnd().split('\n').map((l) => {
@@ -45,7 +44,7 @@ test('(a) PARAM_SCALE_IDS, the descriptor check\'s scales, are the golden ids', 
   assert.deepEqual(PARAM_SCALE_IDS, ['linear', 'log', 'stepped']);
 });
 
-test('(a) unitWords and descriptorUnitWords, the schema\'s $defs.unit and $defs.descriptorUnit, are the golden ids by scope, in order', () => {
+test('(a) the schema\'s $defs.unit and $defs.descriptorUnit are the golden ids by scope, in order', () => {
   // C2 (coordinator %4, 2026-11-23, plugin-hostd#215 D1/D2): the schema enumerates the PARAM_UNITS ids, the word a
   // descriptor and a reply carry; x-symbol ('%', 'dB/oct') is the display rendering and never a wire word
   const param = GOLDEN.filter((g) => g.scope === 'param').map((g) => g.word);
@@ -57,11 +56,9 @@ test('(a) unitWords and descriptorUnitWords, the schema\'s $defs.unit and $defs.
   // a unit id is camelCase, "/" reads "Per" (docs/units.md, 2026-11-23): dBPerOct, nsPerSample, never dB-oct
   for (const id of [...param, ...own]) assert.match(id, /^[A-Za-z][A-Za-z0-9]*$/, `the unit id ${JSON.stringify(id)} is camelCase`);
   assert.ok(param.includes('dBPerOct') && param.includes('dBPerS'), 'dB/oct and dB/s are dBPerOct and dBPerS');
-  assert.deepEqual(unitWords(ROOT), param);
-  assert.deepEqual(descriptorUnitWords(ROOT), own);
   const defs = JSON.parse(readFileSync(join(ROOT, 'schema/omx-contract.schema.json'), 'utf8')).$defs;
   assert.deepEqual(defs.unit.enum, param);
-  assert.deepEqual(defs.descriptorUnit.anyOf, [{ $ref: '#/$defs/unit' }, { enum: own }]);
+  assert.deepEqual(defs.descriptorUnit.anyOf, [{ $ref: '#/$defs/unit' }, { $comment: 'words of PARAM_UNITS, group descriptor, and unknown', enum: own }]);
 });
 
 test('(a) the committed renders carry the golden words: the scales enum, a define per unit and per dimension', () => {
@@ -121,7 +118,7 @@ test('(c) sabotage: a domain without log and dBu: the scales lack log, the rende
     const r = spawnSync(process.execPath, [join(dir, 'tools/unit-enum.mjs'), '--check', '--root', dir], { encoding: 'utf8' });
     assert.equal(r.status, 1, 'unit-enum reads the units from the domain');
     assert.match(r.stderr, /\$defs\.descriptorUnit/);
-    assert.ok(!descriptorUnitWords(dir).includes('dBu'));
+    assert.doesNotMatch(r.stderr.split('; its ')[1], /"dBu"/, 'the words it asks for lack the one the domain lost');
   });
 });
 

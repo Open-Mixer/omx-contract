@@ -80,5 +80,8 @@
   {"case":"valid-word-uri","domain":"demo","needs":null,"verdict":"ok"},
   {"case":"word-uri-not-a-uri","domain":"demo","needs":null,"verdict":"ok","build":{"code":"contract.file.invalid"}},
   {"case":"item-source","domain":"demo","needs":null,"verdict":"ok"},
-  {"case":"item-source-invalid","domain":"demo","needs":null,"verdict":"ok","build":{"code":"contract.file.invalid"}}
+  {"case":"item-source-invalid","domain":"demo","needs":null,"verdict":"ok","build":{"code":"contract.file.invalid"}},
+  {"case":"domain-name-with-a-double-hyphen","domain":"de--mo","needs":null,"verdict":{"code":"contract.file.invalid","member":"de--mo"},"build":{"code":"contract.dir.absent"}},
+  {"case":"version-with-a-leading-zero","domain":"demo","needs":null,"verdict":{"code":"contract.manifest.invalid","member":"version"}},
+  {"case":"catalog-named-by-a-word","domain":"demo","needs":null,"verdict":{"code":"contract.catalog.invalid","member":"english.json"}}
 ]

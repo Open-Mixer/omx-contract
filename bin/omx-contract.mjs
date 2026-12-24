@@ -4,17 +4,7 @@
 /**
  * omx-contract — the declarations as data, validated and rendered.
  *
- *   omx-contract validate [<input>]                            schema + semantic checks
- *   omx-contract domain check <new.json> <committed.json>      a generated domain document against the committed one
- *   omx-contract fmt [--check] [<input>]                       the one formatting
- *   omx-contract render --target c|ts|json|lv2|md|py --out <dir> [--check] [--shapes [--shapes-dir <dir>]] [<input> [--package <name>]]
- *   omx-contract semver <previous tag> [--report] | --from-dir <data dir> --from-version <x.y.z>
- *   omx-contract links [--check] [--root <tree>] [<input>] [--package <name>] [--at <package>=<tree>]... [--require-impl]
- *   omx-contract translate [--check] [--lang <xx>] [--owner <tree> | <input> --catalogs <dir> | --source <file> --catalogs <dir>] [--package <name>] [--model <alias>]
- *   omx-contract units --check <path>...                       every unit an owner's JSON states is a PARAM_UNITS symbol
- *   omx-contract check-names <repo dir> [--module <m>] [--installed <includedir>]   the naming standard (docs/naming.md)
- *   omx-contract restated-words <repo dir> (--all | --item <NAME>...) [--known <n>] [--sabotage] [--contract-dir <dir>]   a domain's word list written again (docs/restated-words.md)
- *   omx-contract migrate-names [--check] <repo dir> [--module <m>]   the standard's renames, applied (docs/naming.md)
+ * The subcommands and what each takes are lib/usage.mts, which prints them and holds every command line to them.
  *
  * <input> is `--data <dir>` (the bundled data/ by default), or a contract directory (docs/contract-dir.md):
  * `--contract-dir <dir>`, or `--installed` ($OMX_CONTRACT_PATH, else pkg-config), each with `--needs
@@ -30,7 +20,7 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CONTRACT_CODES, ContractRefusal, refuse } from '../lib/codes.mjs';
-import { SCHEMA_MAJOR, contractVersion, installedSchemaUrl, loadContractDir } from '../lib/contract-dir.mjs';
+import { SCHEMA_MAJOR, contractVersion, installedSchemaUrl, loadContractDir, runtimeOnlyFile } from '../lib/contract-dir.mjs';
 import { FILE_KEYS, KERNEL_SECTIONS, entriesOf, SIDE_FILES, isKernelFile, kernelDocOf, loadData, packageVersion, resolveData, TREE_DOMAINS } from '../lib/data.mjs';
 import { domainCheckReport } from '../lib/domain-check.mjs';
 import { domainDataFiles, domainLeaf, domainPath, readDomain, requiresNames } from '../lib/domain.mjs';
@@ -41,7 +31,7 @@ import { fileProblems, validateData } from '../lib/validate.mjs';
 import { descriptionGrammarProblems } from '../lib/description-grammar.mjs';
 import { lineFinder, unitGate, unitProblems } from '../lib/units.mjs';
 import { catalogKeys, catalogProblems } from '../lib/catalog.mjs';
-import { admit, catalogText, releaseProblems, toMake } from '../lib/translate.mjs';
+import { admit, catalogText, releaseProblems, toMake, unreachedProblems } from '../lib/translate.mjs';
 import { placeholdersOf } from '../lib/placeholders.mjs';
 import { BASE_MODULE, checkInstalled, checkNames, moduleOfTree, tableProblems } from '../lib/naming.mjs';
 import { allWordItems, restatedFindingsOf, wordItems } from '../lib/restated-words.mjs';
@@ -53,11 +43,11 @@ import { renderMd } from '../render/md.mjs';
 import { renderJson } from '../render/json.mjs';
 import { renderOwnerTs, renderTs } from '../render/ts.mjs';
 import { renderShapes, shapePaths } from '../render/shapes.mjs';
+import { USAGE, Usage, readArgs } from '../lib/usage.mjs';
 import { isMain } from '../lib/entry.mjs';
+import { DOMAIN_BASE, textForm } from '../lib/text-form.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-
-class Usage extends Error {}
 
 function opt(argv, name) {
   const i = argv.indexOf(name);
@@ -78,25 +68,34 @@ function opts(argv, name) {
 }
 
 /**
- * The domain `--with-domain` names, a domain directory: its name, document and path. The name is the path after the
+ * The domain `--with-domain` names, a domain directory: its name, document, text and path. The name is the path after the
  * last `contract.d/`, as install-contract-dir.sh --domain names it (`contract.d/plugin-hostd/grouping` is the domain
  * plugin-hostd/grouping); a directory under no contract.d/ is named by its own name.
+ * PRE: `withDomain` is the option's value (a directory with no such document is a Usage thrown).
+ * POST: a DomainSource (lib/contract-dir.mjs), `doc` what `text` parses to.
  */
 function domainArg(withDomain) {
+  assert.ok(typeof withDomain === 'string' && withDomain !== '', 'domainArg: PRE broken: the option has a value');
   const ddir = resolve(withDomain);
   const at = ddir.lastIndexOf('/contract.d/');
   const name = at < 0 ? basename(ddir) : ddir.slice(at + '/contract.d/'.length);
   const path = join(ddir, `${domainLeaf(name)}.json`);
   if (!existsSync(path)) throw new Usage(`--with-domain ${withDomain}: no ${domainLeaf(name)}.json, the document of the domain ${name}`);
-  return { name, doc: JSON.parse(readFileSync(path, 'utf8')), path };
+  const text = readFileSync(path, 'utf8');
+  const doc = JSON.parse(text);
+  assert.ok(doc && typeof doc === 'object', 'domainArg: POST broken: a domain document is an object');
+  return { name, doc, text, path };
 }
 
 /**
  * The read of a data directory with the tool's own `contract` domain beside it (`contract.d/contract/contract.json`):
  * the domain's items but the table the tool reads raw, as ONE file `contract/contract.json`, the place and order an
  * installed tree reads it at, so the render of data/ and the render of the installed tree agree (docs/contract-dir.md).
+ * PRE: `data` is the read of the data directory `dir`.
+ * POST: `data` itself where the tree has no such item, else the read with that file in it and every item of `data`.
  */
 function withToolDomain(data, dir) {
+  assert.ok(Array.isArray(data?.files) && typeof dir === 'string', 'withToolDomain: PRE broken: a read and its directory');
   const path = join(dir, '..', 'contract.d/contract/contract.json');
   if (!existsSync(path)) return data;
   const { doc } = readDomain('contract', JSON.parse(readFileSync(path, 'utf8')), installedSchemaUrl(SCHEMA_MAJOR), SCHEMA_MAJOR);
@@ -106,7 +105,8 @@ function withToolDomain(data, dir) {
   const files = [{ rel, text: JSON.stringify(rest), doc: rest, source: 'contract.d/contract/contract.json' }, ...data.files].sort((a, b) => (a.rel < b.rel ? -1 : 1));
   const items = new Map();
   for (const f of files) for (const [name, item] of entriesOf(f.rel, f.doc)) items.set(name, { name, rel: f.rel, item, ...(f.source === undefined ? {} : { source: f.source }) });
-  return { files, items };
+  assert.ok([...data.items.keys()].every((k) => items.has(k)), 'withToolDomain: POST broken: every item of the read stays');
+  return { files, items, domains: data.domains };
 }
 
 /** Whether the input is a contract directory rather than a data directory. */
@@ -114,10 +114,10 @@ const fromContractDir = (argv) => argv.includes('--installed') || argv.includes(
 
 /**
  * A read as load() returns it, held to its POST.
- * PRE: none. POST: returns `read` itself when it holds `files`, an array, and `items`, a Map; an assertion error otherwise.
+ * PRE: none. POST: returns `read` itself when it holds `files` and `domains`, arrays, and `items`, a Map; an assertion error otherwise.
  */
 function ensureRead(read) {
-  assert.ok(Array.isArray(read?.files) && read.items instanceof Map, 'load: a read holds its files (an array) and its items (a Map)');
+  assert.ok(Array.isArray(read?.files) && Array.isArray(read.domains) && read.items instanceof Map, 'load: a read holds its files and domains (arrays) and its items (a Map)');
   return read;
 }
 
@@ -130,11 +130,11 @@ function ensureRead(read) {
  */
 function load(argv) {
   if (fromContractDir(argv)) {
-    if (opt(argv, '--data') !== undefined) throw new Usage('--data and a contract directory are two inputs: name one');
+    if (opt(argv, '--data') !== undefined || (argv.includes('--installed') && argv.includes('--contract-dir'))) throw new Usage('--data, --contract-dir and --installed are three inputs: name one');
     const needs = {};
     for (const n of opts(argv, '--needs')) {
-      const m = /^([a-z][a-z0-9-]*)@(.+)$/.exec(n);
-      if (!m) throw new Usage(`--needs ${n} is not <package>@'>= x.y.z'`);
+      const m = /^([^@]+)@(.+)$/.exec(n);
+      if (!m || !textForm('name').test(m[1])) throw new Usage(`--needs ${n} is not <package>@'>= x.y.z'`);
       needs[m[1]] = m[2];
     }
     const dir = argv.includes('--installed') ? undefined : resolve(opt(argv, '--contract-dir'));
@@ -147,6 +147,7 @@ function load(argv) {
     if (first) { const name = Object.keys(CONTRACT_CODES).find((k) => CONTRACT_CODES[k] === first.rule); if (name) refuse(name, first.file, first.message); }
     return ensureRead(read);
   }
+  if (argv.includes('--needs')) throw new Usage('--needs is a floor on an installed package: name --installed or --contract-dir');
   const dir = resolve(opt(argv, '--data') ?? join(ROOT, 'data'));
   if (!existsSync(dir)) throw new Usage(`no data directory ${dir}`);
   const withDomains = opts(argv, '--with-domain');
@@ -156,7 +157,10 @@ function load(argv) {
   const texts = Object.fromEntries(loadData(dir).files.map((f) => [f.rel, f.text]));
   // a rebuilt file's provenance is its domain's document, as the --installed form names it (omx-contract#241)
   const sources = {};
-  for (const { name, doc: raw } of withDomains.map(domainArg)) {
+  const read = [];
+  const named = withDomains.map(domainArg);
+  for (const source of named) {
+    const { name, doc: raw } = source;
     readDomain(name, raw, installedSchemaUrl(SCHEMA_MAJOR), SCHEMA_MAJOR);
     for (const [file, text] of Object.entries(domainDataFiles(name, raw))) {
       const rel = `${basename(dir)}/${file}`; // the place the file had in the data directory, as loadData names it
@@ -164,8 +168,15 @@ function load(argv) {
       texts[rel] = text;
       sources[rel] = `contract.d/${domainPath(name)}`;
     }
+    const { file, left } = runtimeOnlyFile(source, raw.info['x-owner']);
+    for (const l of left) console.error(`omx-contract: ${l.file}: ${l.message}`);
+    // a tree domain beside the data directory (TREE_DOMAINS) is in the read already: the same document, or two sources
+    if (file && !(file.rel in texts)) read.push(file);
+    else if (file && join(dir, '..', file.source) !== source.path) throw new Usage(`${source.path} and ${join(dir, '..', file.source)} are two documents of the domain ${name}: one source per domain`);
   }
-  return ensureRead(loadData(dir, texts, sources));
+  // the documents judged as written: the ones named, and the tree's own but for those the options name
+  const own = loadData(dir).domains.filter((d) => !named.some((w) => w.name === d.name));
+  return ensureRead({ ...loadData(dir, texts, sources, read), domains: [...own, ...named.map(({ name, doc, path }) => ({ name, rel: domainPath(name), doc, path }))] });
 }
 
 /**
@@ -194,16 +205,53 @@ function catalogFiles(argv) {
   });
 }
 
-/** The catalogs of the domains of a read, `<domain>/catalogs/<lang>.json` (docs/contract-dir.md, "Domains"). */
+/**
+ * The catalogs of the domains of a read, `<domain>/catalogs/<lang>.json` beside each document (docs/contract-dir.md,
+ * "Domains"): installed, named by `--with-domain`, or of the tree's own contract.d/.
+ * PRE: `data` is a read, its `domains` the documents.
+ * POST: a list of { domain, domainDoc, owner, root, rel, doc }: the domain, its document, its info.x-owner and the
+ * contract directory it was read from.
+ */
 function domainCatalogFiles(data) {
+  assert.ok(Array.isArray(data?.domains), 'domainCatalogFiles: PRE broken: a read has its domains');
   const out = [];
-  for (const [name, p] of data.packages ?? []) {
-    if (p.manifest.owner === undefined) continue;
-    const dir = join(p.dir, 'catalogs');
+  for (const { name, doc: domainDoc, path } of data.domains) {
+    const dir = join(dirname(path), 'catalogs');
     if (!existsSync(dir)) continue;
-    for (const f of readdirSync(dir).filter((x) => x.endsWith('.json')).sort()) out.push({ domain: p.manifest.owner, rel: `${name}/catalogs/${f}`, doc: JSON.parse(readFileSync(join(dir, f), 'utf8')) });
+    for (const f of readdirSync(dir).filter((x) => x.endsWith('.json')).sort()) out.push({ domain: name, domainDoc, owner: domainDoc.info['x-owner'], root: rootOfDomain(dirname(path), name), rel: `${name}/catalogs/${f}`, doc: JSON.parse(readFileSync(join(dir, f), 'utf8')) });
   }
+  assert.ok(out.every((c) => c.domain && c.owner), 'domainCatalogFiles: every catalog has its domain and its owner');
   return out;
+}
+
+/**
+ * The contract directory the directory `dir` of the domain `name` sits in: one level up for each segment of the name.
+ * PRE: `name` is not empty.
+ * POST: an absolute path that holds `dir`.
+ */
+function rootOfDomain(dir, name) {
+  assert.ok(name.length > 0, 'rootOfDomain: a domain has a name');
+  const root = resolve(dir, ...name.split('/').map(() => '..'));
+  assert.ok(resolve(dir).startsWith(root), 'rootOfDomain: the directory sits under it');
+  return root;
+}
+
+/**
+ * The domain the catalogs directory `dir` belongs to, by the document beside it (`<domain>/<last segment>.json`, whose
+ * `$id` is the domain's), or undefined for an owner's `catalogs/`.
+ * PRE: `dir` is an absolute path.
+ * POST: { name, doc, owner, root }, the domain, its document, its info.x-owner and the contract directory it sits in, or undefined.
+ */
+function domainOfCatalogs(dir) {
+  assert.ok(dir === resolve(dir), 'domainOfCatalogs: an absolute path');
+  const home = dirname(dir);
+  const file = join(home, `${basename(home)}.json`);
+  if (basename(dir) !== 'catalogs' || !existsSync(file)) return undefined;
+  const doc = JSON.parse(readFileSync(file, 'utf8'));
+  const id = doc.$id;
+  const name = typeof id === 'string' && id.startsWith(DOMAIN_BASE) ? id.slice(DOMAIN_BASE.length) : undefined;
+  assert.ok(name !== '', 'domainOfCatalogs: a domain has a name');
+  return name === undefined ? undefined : { name, doc, owner: doc.info?.['x-owner'], root: rootOfDomain(home, name) };
 }
 
 /** Every file under `dir`, relative to it. */
@@ -222,22 +270,18 @@ function filesUnder(dir) {
 }
 
 /**
- * The domain documents the description grammar parses (docs/description-grammar.md): every domain of a contract
- * directory, and every --with-domain document; of the tree's own read, the domains of its contract.d/.
- * PRE: none (`data` is a read; a --with-domain that names no domain is refused by domainArg's Usage).
- * POST: a list of { name, rel, doc }, each doc an object.
+ * The keys of the catalogs of one domain, read from its document alone, so they are the same for an installed domain,
+ * one `--with-domain` names and one of the tree's own contract.d/.
+ * PRE: `doc` is the document of the domain `name` (readDomain() refuses any other).
+ * POST: every key names an item of the document.
  */
-function grammarDomains(argv, data) {
-  let out;
-  if (Array.isArray(data.domains)) out = data.domains;
-  else {
-    out = opts(argv, '--with-domain').map(domainArg).map(({ name, doc }) => ({ name, rel: domainPath(name), doc }));
-    const cd = join(ROOT, 'contract.d');
-    if (!out.length && opt(argv, '--data') === undefined && existsSync(cd))
-      out = readdirSync(cd).filter((n) => existsSync(join(cd, n, `${n}.json`))).sort().map((n) => ({ name: n, rel: domainPath(n), doc: JSON.parse(readFileSync(join(cd, n, `${n}.json`), 'utf8')) }));
-  }
-  assert.ok(out.every((d) => d && typeof d.doc === 'object' && d.doc !== null), 'grammarDomains: every domain is a document');
-  return out;
+function domainCatalogKeys(name, doc) {
+  assert.ok(name && doc && typeof doc === 'object', 'domainCatalogKeys: PRE broken: a domain has its name and its document');
+  const items = Object.entries(readDomain(name, doc, installedSchemaUrl(SCHEMA_MAJOR), SCHEMA_MAJOR).doc).filter(([k]) => !FILE_KEYS.includes(k));
+  const resolved = Object.assign(new Map(items.map(([n, it]) => [n, { kind: it.kind, value: it[it.kind] }])), { packageOf: new Map(items.map(([n]) => [n, name])) });
+  const keys = catalogKeys(resolved, { domain: name });
+  assert.ok([...keys.keys()].every((k) => resolved.has(k.split('.')[0])), 'domainCatalogKeys: POST broken: a key names its item');
+  return keys;
 }
 
 /**
@@ -248,15 +292,16 @@ function grammarDomains(argv, data) {
 function cmdValidate(argv) {
   const data = load(argv);
   const tools = toolFiles(argv);
-  const problems = [...validateData(data), ...tools.flatMap(fileProblems), ...descriptionGrammarProblems(grammarDomains(argv, data))];
+  const problems = [...validateData(data), ...tools.flatMap(fileProblems), ...descriptionGrammarProblems(data.domains)];
   const catalogs = problems.length ? [] : [...catalogFiles(argv), ...domainCatalogFiles(data)];
   const ownerOf = new Map([...(data.packages ?? [])].filter(([, p]) => p.manifest.owner !== undefined).map(([n, p]) => [n, p.manifest.owner]));
   if (catalogs.length) {
     const resolved = resolveData(data);
     const extra = tools.flatMap((f) => Object.entries(f.doc).filter(([, v]) => v && typeof v === 'object' && v.kind));
-    // from a contract directory, a catalog's keys are its owner's package's codes and words only
-    for (const c of catalogs.filter((x) => x.domain !== undefined)) if (c.doc?.owner !== c.domain) problems.push({ file: c.rel, item: 'owner', rule: 'catalog-schema', message: `owner ${JSON.stringify(c.doc?.owner)} is not ${c.domain}, the info.x-owner of the domain it sits in` });
-    for (const c of catalogs) problems.push(...catalogProblems(c.rel, c.doc, catalogKeys(resolved, { extra, ownerOf, ...(data.packages ? { owner: c.doc?.owner } : {}) })));
+    // from a contract directory, a catalog's keys are its owner's package's codes and words only; a domain's own catalog holds its domain's, as the reader looks them up
+    for (const c of catalogs.filter((x) => x.domain !== undefined)) if (c.doc?.owner !== c.owner) problems.push({ file: c.rel, item: 'owner', rule: 'catalog-schema', message: `owner ${JSON.stringify(c.doc?.owner)} is not ${c.owner}, the info.x-owner of the domain it sits in` });
+    for (const c of catalogs) problems.push(...catalogProblems(c.rel, c.doc, c.domain !== undefined ? domainCatalogKeys(c.domain, c.domainDoc) : catalogKeys(resolved, { extra, ownerOf, ...(data.packages ? { owner: c.doc?.owner } : {}) })));
+    if (!problems.length) for (const [domain, root] of new Map(catalogs.filter((x) => x.domain !== undefined).map((x) => [x.domain, x.root]))) problems.push(...unreachedProblems(root, domain));
   }
   for (const p of problems) console.error(`${p.file}: ${p.item}: ${p.rule}: ${p.message}`);
   if (problems.length) {
@@ -268,15 +313,19 @@ function cmdValidate(argv) {
   return 0;
 }
 
-/** `domain check <new.json> <committed.json>`: the domain check of omx-contract#124, one line per problem. */
-function cmdDomain(argv) {
-  if (argv[1] !== 'check') throw new Usage(argv[1] ? `unknown domain command ${argv[1]}` : 'domain needs a command: check');
-  const [next, committed, ...rest] = argv.slice(2);
-  if (!next || !committed || rest.length) throw new Usage('domain check takes two documents: <new.json> <committed.json>');
+/**
+ * `domain check <new.json> <committed.json>`: the domain check of omx-contract#124, one line per problem.
+ * PRE: the words are `check` and two JSON documents (anything else is a Usage thrown).
+ * POST: 0 and the shifts on stdout, or 1 with each problem on stderr.
+ */
+function cmdDomain(argv, [command, next, committed]) {
+  if (command !== 'check') throw new Usage(command ? `unknown domain command ${command}` : 'domain needs a command: check');
+  if (!next || !committed) throw new Usage('domain check takes two documents: <new.json> <committed.json>');
   const read = (f) => {
     try { return JSON.parse(readFileSync(f, 'utf8')); } catch (e) { throw new Usage(`${f}: ${e.message}`); }
   };
   const { problems, shifts } = domainCheckReport(read(next), read(committed));
+  assert.ok([...problems, ...shifts].every((p) => typeof p === 'string'), 'cmdDomain: POST broken: each problem and shift is one line');
   for (const p of problems) console.error(p);
   if (problems.length) return 1;
   for (const s of shifts) console.log(s);
@@ -308,6 +357,20 @@ const TOOL_TABLE = 'CONTRACT_CODES';
 /** The data file the tool reads raw for its own table (toolFiles). */
 const TOOL_TABLE_FILE = 'codes.json';
 
+/**
+ * The resolved items a render or an owner's catalogs hold: every item of the read but those read at run time only (the
+ * items of a `--with-domain` domain that name no `x-file`, docs/render.md). They are resolved with the others first, as
+ * an item may refer to one.
+ * PRE: `data` is a read. POST: no item of a `runtimeOnly` file is left.
+ */
+function resolvedForRender(data) {
+  ensureRead(data);
+  const resolved = resolveData(data);
+  for (const it of data.items.values()) if (it.runtimeOnly) resolved.delete(it.name);
+  assert.ok([...resolved.keys()].every((n) => !data.items.get(n)?.runtimeOnly), 'resolvedForRender: POST broken: an item read at run time only is in no render');
+  return resolved;
+}
+
 /** Each item's effective source (its own, else its file's; a domain item's x-source), as `links` reads it, for the md pages. */
 const mdSources = (data) => new Map(sourcesOf(data).map((s) => [s.name, s.source]));
 
@@ -319,7 +382,7 @@ const mdSources = (data) => new Map(sourcesOf(data).map((s) => [s.name, s.source
  */
 export function renderTarget(target, argv) {
   const data = load(argv);
-  const resolved = resolveData(data);
+  const resolved = resolvedForRender(data);
   const pkg = opt(argv, '--package');
   if (pkg !== undefined) {
     // An owner renders its own, framed by its files' render words: from a contract directory that package's files,
@@ -327,7 +390,7 @@ export function renderTarget(target, argv) {
     if (data.packages && !data.packages.has(pkg)) throw new Usage(`no package ${pkg} is installed`);
     // the reference pages of the package's items (docs/render.md, #202)
     if (target === 'md') { resolved.delete(TOOL_TABLE); return renderMd(resolved, { pkg, fallback: pkg, sources: mdSources(data) }); }
-    const files = data.files.filter((f) => (f.pkg ?? pkg) === pkg);
+    const files = data.files.filter((f) => (f.pkg ?? pkg) === pkg && !f.runtimeOnly);
     // a domain's owner, as its info.x-owner names it: the hint carriers render for the package that owns the domain
     // declaring the hints (W12 D2), plugin-hostd-protocol's resource domain
     const ownerOf = (p) => data.packages?.get(p)?.manifest?.owner;
@@ -496,19 +559,26 @@ function domainsOf(root) {
 
 const RANKS = { none: 0, patch: 1, minor: 2, major: 3 };
 
-function cmdSemver(argv) {
+/**
+ * `semver`: what changed since a previous release, one line per change, and whether the version covers it. The release is
+ * a tag of this tree, or a data directory at a version; `--report` never refuses, `--schema-version` judges the version
+ * of the schema alone.
+ * PRE: one previous release, of this tree's major (anything else is a Usage thrown).
+ * POST: 0 when the version covers every change, 1 with the reason on stderr.
+ */
+function cmdSemver(argv, [tag]) {
   const fromDir = opt(argv, '--from-dir');
   const report = argv.includes('--report');
   let prev;
   let prevSchema;
   let from;
   if (fromDir) {
+    if (tag !== undefined) throw new Usage('a previous tag and --from-dir are two releases to compare with: name one');
     from = opt(argv, '--from-version');
     if (!from) throw new Usage('--from-dir needs --from-version');
     prev = loadData(resolve(fromDir));
   } else {
-    const tag = argv[1];
-    if (!tag || tag.startsWith('--')) throw new Usage('semver needs the previous tag');
+    if (!tag) throw new Usage('semver needs the previous tag');
     // one major line (the owner ruling of 2026-11-25): a tag of another major is no previous release of this tree, and
     // its documents are of another format; the release gate picks the tag with tools/previous-tag.sh
     const mine = opt(argv, '--version') ?? packageVersion(ROOT);
@@ -546,6 +616,7 @@ function cmdSemver(argv) {
   // an item new since the tag says the release of its domain that ships it (#246); only against a tag, whose domains are read
   const since = fromDir ? [] : sinceProblems(domainsAtTag(from), domainsOf(ROOT), from);
   for (const c of changes) console.log(`${c.level.toUpperCase()} ${c.item}: ${c.what}`);
+  assert.ok(level in RANKS && changes.every((c) => c.level in RANKS), 'cmdSemver: POST broken: every change has its level');
   const why = report ? null : (refusal(level, from, to) ?? (schemaWhy && `the schema: ${schemaWhy}`) ?? (since.length ? `x-since: ${since.join('; ')}` : null));
   console.log(JSON.stringify({ from: from.replace(/^v/, ''), to, level, changes: changes.length, ok: !why }));
   if (why) { console.error(`omx-contract semver: ${why}`); return 1; }
@@ -553,17 +624,14 @@ function cmdSemver(argv) {
 }
 
 /**
- * `links`: list every item's source links, or with `--check` check them against the owner's tree (lib/links.mjs).
- * A problem prints its CONTRACT_CODES code first; links that lie in a tree not named by `--at` are reported unchecked.
- */
-/**
  * `units --check <path>...`: every unit the JSON files under each path state is a PARAM_UNITS standard id
  * (lib/units.mjs; omx-contract#193). An owner runs it over its own files in its own CI, whatever their shape
  * (docs/unit-gate.md). Exit 1 names file:line, the JSON pointer and the value; exit 2 is a path that is absent,
  * a file that is no JSON, or files that state no unit at all (a wrong path is never a pass).
+ * PRE: `paths` are the files and directories to read, at least one (none is a Usage thrown).
+ * POST: 0 when every unit read is a standard id, 1 with each other one on stderr, 2 when nothing was measured.
  */
-function cmdUnits(argv) {
-  const paths = argv.slice(1).filter((a) => a !== '--check');
+function cmdUnits(argv, paths) {
   if (!argv.includes('--check')) throw new Usage('units: --check is the one mode');
   if (!paths.length) throw new Usage('units --check needs at least one path');
   const files = [];
@@ -573,10 +641,7 @@ function cmdUnits(argv) {
       for (const f of readdirSync(p).sort()) if (f !== 'node_modules' && !f.startsWith('.')) walk(join(p, f));
     } else if (p.endsWith('.json')) files.push(p);
   };
-  for (const p of paths) {
-    if (!existsSync(p)) { console.error(`omx-contract units: ${p}: no such file or directory`); return 2; }
-    walk(p);
-  }
+  for (const p of paths) walk(p);
   const gate = unitGate();
   let checked = 0;
   let refused = 0;
@@ -594,10 +659,17 @@ function cmdUnits(argv) {
   }
   if (!checked) { console.error(`omx-contract units: ${files.length} file${files.length === 1 ? '' : 's'} under ${paths.join(' ')} state no unit: name the owner's data`); return 2; }
   console.log(`omx-contract units: ${files.length} file${files.length === 1 ? '' : 's'}, ${checked} units, ${refused} refused`);
+  assert.ok(refused <= checked, 'cmdUnits: POST broken: a refused unit was checked');
   return refused ? 1 : 0;
 }
 
+/**
+ * `links`: the links of the read's items, or with `--check` whether each names something.
+ * PRE: `argv` is the command's arguments; a flag that names no package or tree is refused as a usage error.
+ * POST: the exit status, 1 exactly when a checked link has a problem.
+ */
 function cmdLinks(argv) {
+  assert.ok(Array.isArray(argv), 'cmdLinks: PRE broken: the arguments are a list');
   const data = load(argv);
   const only = opt(argv, '--package');
   if (only !== undefined && !data.packages) throw new Usage('--package names a package of a contract directory');
@@ -611,8 +683,8 @@ function cmdLinks(argv) {
   }
   const trees = {};
   for (const a of opts(argv, '--at')) {
-    const m = /^([a-z][a-z0-9-]*)=(.+)$/.exec(a);
-    if (!m) throw new Usage(`--at ${a} is not <package>=<tree>`);
+    const m = /^([^=]+)=(.+)$/.exec(a);
+    if (!m || !textForm('name').test(m[1])) throw new Usage(`--at ${a} is not <package>=<tree>`);
     trees[m[1]] = resolve(m[2]);
   }
   const root = resolve(opt(argv, '--root') ?? '.');
@@ -622,7 +694,9 @@ function cmdLinks(argv) {
   for (const p of problems) console.error(`${p.code} ${p.file}: ${p.item}: ${p.link}: ${p.message}`);
   for (const u of unchecked) console.log(`omx-contract links: unchecked ${u}`);
   console.log(`omx-contract links --check: ${checked} links checked under ${root}, ${problems.length} problems, ${unchecked.length} unchecked, ${none} items with no impl link`);
-  return problems.length ? 1 : 0;
+  const status = problems.length ? 1 : 0;
+  assert.ok((status === 1) === (problems.length > 0), 'cmdLinks: POST broken: a problem is exit 1');
+  return status;
 }
 
 // ---- translate (omx-contract#21, docs/data-layout.md "Language packs") ----------------------------------------------
@@ -760,6 +834,8 @@ async function answersOf(ask, batch, accepts = () => true) {
  * `_`-prefixed key (`_generated`) is the file's metadata, no sentence; any other key is a sentence or the file is
  * refused by name, so no source key is ever left out of the key set a catalog is checked against. `args` absent are
  * the sentence's own placeholders.
+ * PRE: `file` exists and holds a JSON object of key -> { text, args } (refused by name otherwise).
+ * POST: every key of the map is a sentence key of the file (no `_` metadata) with its English sentence and a list of args.
  */
 function sourceKeys(file) {
   if (!existsSync(file)) throw new Usage(`no source file ${file}`);
@@ -769,8 +845,9 @@ function sourceKeys(file) {
   for (const [key, v] of Object.entries(doc)) {
     if (key.startsWith('_')) continue;
     if (!v || typeof v !== 'object' || typeof v.text !== 'string' || v.text === '') throw new Usage(`${file}: ${key} is no sentence { text, args } (only a key starting with _ is file metadata)`);
-    keys.set(key, { args: Array.isArray(v.args) ? v.args : placeholdersOf(v.text), en: v.text });
+    keys.set(key, { args: Array.isArray(v.args) ? v.args : [...placeholdersOf(v.text)], en: v.text });
   }
+  assert.ok([...keys].every(([k, v]) => !k.startsWith('_') && v.en !== '' && Array.isArray(v.args)), 'sourceKeys: sentence keys with their sentence and args');
   return keys;
 }
 
@@ -834,7 +911,13 @@ function ownerData(owner, name, argv) {
   return { data, resolved: true };
 }
 
+/**
+ * What `translate` works on: the keys an owner or a domain declares, and the catalogs that hold them.
+ * PRE: none (a usage fault is a Usage).
+ * POST: { keys, dir, name }, with `domain` ({ name, owner, root }) when the catalogs are a domain's own.
+ */
 function translateInputs(argv) {
+  assert.ok(Array.isArray(argv), 'translateInputs: the arguments');
   const source = opt(argv, '--source');
   if (source !== undefined) {
     if (['--data', '--contract-dir', '--installed'].some((o) => argv.includes(o))) throw new Usage('--source and contract data are two inputs: name one');
@@ -848,29 +931,41 @@ function translateInputs(argv) {
     return { keys: sourceKeys(resolve(source)), dir, name };
   }
   const owner = opt(argv, '--owner');
+  if (owner !== undefined && ['--data', '--contract-dir', '--installed'].some((o) => argv.includes(o))) throw new Usage('--owner names its own data: name it or another input');
   const args = owner !== undefined ? [...argv, '--data', join(resolve(owner), 'data')] : argv;
   const dir = opt(argv, '--catalogs') !== undefined ? resolve(opt(argv, '--catalogs'))
     : owner !== undefined ? join(resolve(owner), 'catalogs')
     : join(resolve(opt(args, '--data') ?? join(ROOT, 'data')), '..', 'catalogs');
   const existing = existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.json')).map((f) => JSON.parse(readFileSync(join(dir, f), 'utf8'))) : [];
-  const name = opt(argv, '--package') ?? existing.find((c) => c?.kind === 'catalog')?.owner;
+  const domain = domainOfCatalogs(dir);
+  const name = opt(argv, '--package') ?? domain?.name ?? existing.find((c) => c?.kind === 'catalog')?.owner;
   if (name === undefined) throw new Usage(`no catalog in ${dir} names its owner: add --package <name>`);
+  if (domain !== undefined && name !== domain.name) throw new Usage(`${dir} holds the catalogs of the domain ${domain.name}, and --package names ${name}`);
+  // a domain's keys are its document's, whatever read the options name
+  if (domain !== undefined) return { keys: domainCatalogKeys(domain.name, domain.doc), dir, name, domain };
   const own = owner !== undefined ? ownerData(owner, name, argv) : undefined;
   const data = own?.data ?? load(args);
   const tools = toolFiles(args);
   const extra = tools.flatMap((f) => Object.entries(f.doc).filter(([, v]) => v && typeof v === 'object' && v.kind));
-  const keys = catalogKeys(resolveData(data), { extra, ...(data.packages || own?.resolved ? { owner: name } : {}) });
+  const keys = catalogKeys(resolvedForRender(data), { extra, ...(data.packages || own?.resolved ? { owner: name } : {}) });
   if (own && !keys.size && existing.some((c) => Object.keys(c?.messages ?? {}).length)) {
     refuse('ownerCodesUnlocated', 'owner', `no code or word was found in ${join(resolve(owner), 'data')} or ${join(resolve(owner), 'schema', 'codes.json')}, and the catalogs in ${dir} hold keys; declare the codes in one of them`);
   }
+  assert.ok(typeof name === 'string' && name.length > 0, 'translateInputs: the catalogs have an owner or a domain');
   return { keys, dir, name };
 }
 
+/**
+ * `translate`: one language's missing and stale entries made by a model and written, or with --check the release gate
+ * over every listed language.
+ * PRE: none (a usage fault, a package build among them, is a Usage).
+ * POST: 0 with every entry whole, 1 with each problem on stderr.
+ */
 async function cmdTranslate(argv) {
   if (process.env.RPM_BUILD_ROOT || process.env.DEB_HOST_ARCH || process.env.DEB_BUILD_ARCH) {
     throw new Usage('translate never runs inside a package build (no network, and a build is reproducible): run it at release preparation and commit the catalogs');
   }
-  const { keys, dir, name } = translateInputs(argv);
+  const { keys, dir, name, domain } = translateInputs(argv);
   const { shipped, test } = languageList();
   const lang = opt(argv, '--lang');
   if (lang !== undefined && !shipped.includes(lang) && !test.includes(lang)) throw new Usage(`--lang ${lang} is not in languages.json (${[...shipped, ...test].join(', ')})`);
@@ -881,7 +976,9 @@ async function cmdTranslate(argv) {
     const langs = lang !== undefined ? [lang] : shipped;
     const problems = releaseProblems(keys, langs, new Map(langs.map((l) => [l, read(l)])), (l) => relative(process.cwd(), fileOf(l)) || fileOf(l));
     for (const c of langs.map(read).filter(Boolean)) problems.push(...catalogProblems(relative(process.cwd(), fileOf(c.lang)), c, keys).map((p) => ({ file: p.file, key: p.item, message: `${p.rule}: ${p.message}` })));
+    if (!problems.length && domain !== undefined) problems.push(...unreachedProblems(domain.root, domain.name).map((p) => ({ file: p.file, key: p.item, message: `${p.rule}: ${p.message}` })));
     for (const p of problems) console.error(`${p.file}: ${p.key}: ${p.message}`);
+    assert.ok(problems.every((p) => p.message), 'cmdTranslate: every problem says why');
     if (problems.length) return 1;
     console.log(`omx-contract translate --check: ${name}: ${langs.length} language${langs.length === 1 ? '' : 's'} (${langs.join(', ')}), ${keys.size} keys, whole and none stale`);
     return 0;
@@ -902,10 +999,10 @@ async function cmdTranslate(argv) {
   if (!Number.isInteger(size) || size < 1) throw new Usage('--batch is a count of entries, at least 1');
 
   const before = read(lang);
-  // a new catalog of this tree names the schema beside it; one of another owner's (--source) names none, the path
+  // a new catalog of this tree names the schema beside it; one of another owner's (--source) or of a domain names none, the path
   // being this tree's
-  const ownSchema = opt(argv, '--source') === undefined ? { $schema: '../schema/omx-contract.schema.json#/$defs/catalog' } : {};
-  const catalog = before ?? { ...ownSchema, kind: 'catalog', lang, owner: name, messages: {} };
+  const ownSchema = opt(argv, '--source') === undefined && domain === undefined ? { $schema: '../schema/omx-contract.schema.json#/$defs/catalog' } : {};
+  const catalog = before ?? { ...ownSchema, kind: 'catalog', lang, owner: domain?.owner ?? name, messages: {} };
   const todo = [...toMake(keys, catalog)];
   const messages = { ...catalog.messages };
   const refused = [];
@@ -946,15 +1043,9 @@ export const NAMING_TABLE = join(ROOT, 'naming/modules.json');
  * POST: returns 1 when any name is off the rule or the tree is no module of the table, else 0; the per-rule count it
  * prints sums to the problems listed (an assertion error otherwise).
  */
-function cmdCheckNames(argv) {
-  const args = [];
-  for (let i = 1; i < argv.length; i++) {
-    if (argv[i] === '--module' || argv[i] === '--installed' || argv[i] === '--table') i++;
-    else args.push(argv[i]);
-  }
-  if (args.length !== 1) throw new Usage('check-names takes one tree: <repo dir>');
-  const root = resolve(args[0]);
-  if (!existsSync(root) || !statSync(root).isDirectory()) throw new Usage(`check-names: ${args[0]} is not a directory`);
+function cmdCheckNames(argv, [tree]) {
+  if (tree === undefined) throw new Usage('check-names takes one tree: <repo dir>');
+  const root = resolve(tree);
   const tablePath = resolve(opt(argv, '--table') ?? NAMING_TABLE);
   let table;
   try { table = JSON.parse(readFileSync(tablePath, 'utf8')); } catch (e) { throw new Usage(`check-names: ${tablePath}: ${e.message}`); }
@@ -991,15 +1082,9 @@ function cmdCheckNames(argv) {
  * POST: returns 2 when the table has problems (nothing migrated), 1 when `--check` leaves a rename or a conflict stands,
  * else 0; the per-kind count it prints sums to the renames (an assertion error otherwise).
  */
-function cmdMigrateNames(argv) {
-  const args = [];
-  for (let i = 1; i < argv.length; i++) {
-    if (argv[i] === '--module' || argv[i] === '--table') i++;
-    else if (argv[i] !== '--check') args.push(argv[i]);
-  }
-  if (args.length !== 1) throw new Usage('migrate-names takes one tree: <repo dir>');
-  const root = resolve(args[0]);
-  if (!existsSync(root) || !statSync(root).isDirectory()) throw new Usage(`migrate-names: ${args[0]} is not a directory`);
+function cmdMigrateNames(argv, [tree]) {
+  if (tree === undefined) throw new Usage('migrate-names takes one tree: <repo dir>');
+  const root = resolve(tree);
   const tablePath = resolve(opt(argv, '--table') ?? NAMING_TABLE);
   let table;
   try { table = JSON.parse(readFileSync(tablePath, 'utf8')); } catch (e) { throw new Usage(`migrate-names: ${tablePath}: ${e.message}`); }
@@ -1059,27 +1144,16 @@ const RESTATED_EXTS = /\.(ts|mts|cts|js|mjs|cjs|vue|py|c|h|json)$/;
  * POST: every restatement is printed as one `<file>:<line>: <rule>: <message>` line; returns 0 when the count found is
  * `--known` (0 without it) and, with `--sabotage`, the planted copy is found; else 1.
  */
-function cmdRestatedWords(argv) {
-  const args = [];
-  const names = [];
-  let all = false;
-  let sabotage = false;
-  let known = 0;
-  for (let i = 1; i < argv.length; i++) {
-    if (argv[i] === '--item') names.push(argv[++i]);
-    else if (argv[i] === '--all') all = true;
-    else if (argv[i] === '--sabotage') sabotage = true;
-    else if (argv[i] === '--known') {
-      const v = argv[++i];
-      if (v === undefined || !/^\d+$/.test(v)) throw new Usage(`restated-words: --known takes a whole number, the restatements the tree holds (not ${JSON.stringify(v)})`);
-      known = Number(v);
-    } else if (argv[i] === '--contract-dir') i++;
-    else args.push(argv[i]);
-  }
-  if (args.length !== 1) throw new Usage('restated-words takes one tree: <repo dir>');
-  if ((!all && !names.length) || names.some((n) => !n)) throw new Usage('restated-words: name the items to guard, --item <NAME> each, or --all');
-  const root = resolve(args[0]);
-  if (!existsSync(root) || !statSync(root).isDirectory()) throw new Usage(`restated-words: ${args[0]} is not a directory`);
+function cmdRestatedWords(argv, [tree]) {
+  const names = opts(argv, '--item');
+  const all = argv.includes('--all');
+  const sabotage = argv.includes('--sabotage');
+  const count = opt(argv, '--known') ?? '0';
+  if (!textForm('number').test(count)) throw new Usage(`restated-words: --known takes a whole number, the restatements the tree holds (not ${JSON.stringify(count)})`);
+  const known = Number(count);
+  if (tree === undefined) throw new Usage('restated-words takes one tree: <repo dir>');
+  if (!all && !names.length) throw new Usage('restated-words: name the items to guard, --item <NAME> each, or --all');
+  const root = resolve(tree);
   const dir = resolve(opt(argv, '--contract-dir') ?? fileURLToPath(new URL('../contract.d', import.meta.url)));
   const docs = execFileSync('find', [dir, '-name', '*.json', '-not', '-name', 'MANIFEST.json', '-not', '-name', 'owned.json'], { encoding: 'utf8' }).split('\n').filter(Boolean).sort()
     .map((f) => { try { return JSON.parse(readFileSync(f, 'utf8')); } catch { return null; } })
@@ -1088,7 +1162,7 @@ function cmdRestatedWords(argv) {
   const items = all ? [...named, ...allWordItems(docs).filter((it) => !names.includes(it.item))] : named;
   const files = execFileSync('git', ['-C', root, 'ls-files', '-z'], { encoding: 'utf8', maxBuffer: 1 << 28 }).split('\0')
     .filter((f) => RESTATED_EXTS.test(f) && !/(^|\/)(node_modules|vendor|test|tests|__tests__|fixtures|__fixtures__)\//.test(f) && !/\.(test|spec)\.[a-z]+$/.test(f) && !/(^|\/)test_[^/]*\.py$|_test\.py$/.test(f) && existsSync(join(root, f)));
-  const found = restatedFindingsOf(files.map((f) => join(root, f)), items, (f) => f.slice(root.length + 1));
+  const found = restatedFindingsOf(files.map((f) => join(root, f)), items, (f) => f.slice(root.length + 1), docs);
   assert.ok(found.every((p) => typeof p.file === 'string' && Number.isInteger(p.line) && p.line >= 1), 'restated-words: every finding names its file and line');
   if (sabotage) {
     // the positive control: a copy of the first item with two words, written to a file and read as the tree is read
@@ -1111,25 +1185,13 @@ function cmdRestatedWords(argv) {
   return 0;
 }
 
-const USAGE = `usage: omx-contract validate [<input>] [--catalogs <dir>]
-       omx-contract domain check <new.json> <committed.json>
-       omx-contract fmt [--check] [<input>]
-       omx-contract render --target c|ts|json|lv2|md|py --out <dir> [--check] [--shapes [--shapes-dir <dir>]] [<input> [--package <name>]]
-       omx-contract semver <previous tag> [--report] | --from-dir <data dir> --from-version <x.y.z> [--version <x.y.z>]
-       omx-contract links [--check] [--root <tree>] [<input>] [--package <name>] [--at <package>=<tree>]... [--require-impl] [--json]
-       omx-contract translate [--check] [--lang <xx>] [--owner <tree> | <input> --catalogs <dir> | --source <file> --catalogs <dir>] [--package <name>] [--model <alias>] [--batch <n>]
-       omx-contract units --check <path>...
-       omx-contract check-names <repo dir> [--module <m>] [--installed <includedir>] [--table <modules.json>]
-       omx-contract migrate-names [--check] <repo dir> [--module <m>] [--table <modules.json>]
-       omx-contract restated-words <repo dir> (--all | --item <NAME>...) [--known <n>] [--sabotage] [--contract-dir <dir>]
-  <input>: --data <dir> | --contract-dir <dir> | --installed, a contract directory with [--needs <package>@'>= x.y.z']... [--json]`;
-
 /**
  * The command: `argv[0]` names the subcommand, the rest are its arguments.
  * PRE: `argv` is an array of strings (a missing or unknown command is a usage error, exit 2, never a throw).
  * POST: returns the exit status, 0 done, 1 a finding or a refusal (printed), 2 a usage error (printed with USAGE).
  */
 export function main(argv) {
+  assert.ok(Array.isArray(argv) && argv.every((a) => typeof a === 'string'), 'main: PRE broken: the arguments are strings');
   const cmds = { validate: cmdValidate, domain: cmdDomain, fmt: cmdFmt, render: cmdRender, semver: cmdSemver, links: cmdLinks, translate: cmdTranslate, units: cmdUnits, 'check-names': cmdCheckNames, 'migrate-names': cmdMigrateNames, 'restated-words': cmdRestatedWords };
   const fail = (e) => {
     if (e instanceof Usage) { console.error(`omx-contract: ${e.message}\n${USAGE}`); return 2; }
@@ -1142,9 +1204,9 @@ export function main(argv) {
     return 1;
   };
   try {
-    const cmd = cmds[argv[0]];
-    if (!cmd) throw new Usage(argv[0] ? `unknown command ${argv[0]}` : 'no command');
-    const r = cmd(argv);
+    // the whole line is held to the usage first: an option a command does not take is never passed over
+    const words = readArgs(argv);
+    const r = cmds[argv[0]](argv, words);
     assert.ok(r instanceof Promise || r === 0 || r === 1 || r === 2, `omx-contract ${argv[0]}: the exit status ${r} is not 0, 1 or 2`);
     // translate answers later (a model call); every other command answers now, as before
     return r instanceof Promise ? r.catch(fail) : r;

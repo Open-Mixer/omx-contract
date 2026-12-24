@@ -176,21 +176,28 @@ static int version_below(const unsigned long have[3], const unsigned long floor_
   return 0;
 }
 
-static int is_segment_char(char c) {
-  return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' || c == '_';
-}
+/* The letters and the digits of the grammar, in no locale's sense: isalpha() would take others. */
+#define IS_LOWER(c) ((c) >= 'a' && (c) <= 'z')
+#define IS_UPPER(c) ((c) >= 'A' && (c) <= 'Z')
+#define IS_DIGIT(c) ((c) >= '0' && (c) <= '9')
 
-/* A domain name is a slash-separated path: each segment a name of letters, digits, - and _ (so never empty, "." or
-   ".."), no leading or trailing slash. */
+/**
+ * Whether s is the production domain-name (grammar/contract.abnf): names of lower-case letters and digits from a
+ * letter, their words joined by one '-', separated by '/' (so never empty, "." or "..", and no slash at either end).
+ * PRE: none; NULL is no name.
+ * POST: 1 or 0, and a name starts with a letter and does not end in '-' or '/'.
+ */
 static int is_name(const char *s) {
-  if (!s || !*s) return 0;
-  size_t seg = 0;
-  for (; *s; s++) {
-    if (*s == '/') { if (seg == 0) return 0; seg = 0; }
-    else if (is_segment_char(*s)) seg++;
-    else return 0;
+  if (!s) return 0;
+  const char *p = s;
+  while (IS_LOWER(*p)) {
+    while (IS_LOWER(*p) || IS_DIGIT(*p) || (*p == '-' && (IS_LOWER(p[1]) || IS_DIGIT(p[1])))) p++;
+    if (*p != '/') break;
+    p++;
   }
-  return seg > 0;
+  int ok = p != s && *p == '\0' && p[-1] != '/';
+  OMXC_POST(!ok || (IS_LOWER(s[0]) && p[-1] != '-'));
+  return ok;
 }
 
 /* The last segment of a valid name: the document's file stem. */
@@ -426,18 +433,23 @@ static int read_items(omx_domain *d, json_t *root, const char *path, const char 
   return 0;
 }
 
-/* A language tag: letters (2 to 8) then `-`-separated alphanumeric subtags (1 to 8 each): `es`, `pt-BR`, never `..` or `x.y`. */
+/**
+ * Whether the n characters at s are the production lang-tag (grammar/contract.abnf): 2 or 3 lower-case letters, then
+ * '-' and 2 to 8 letters or digits as often as needed: `es`, `pt-BR`, never `..` or `x.y`.
+ * PRE: s is not NULL.
+ * POST: 1 or 0; a tag is read to its end.
+ */
 static int is_lang_tag(const char *s, size_t n) {
-  size_t i = 0, part = 0, parts = 0;
-  for (; i <= n; i++) {
-    char c = i < n ? s[i] : '-';
-    if (c == '-') {
-      if (part < (parts == 0 ? 2u : 1u) || part > 8) return 0;
-      parts++;
-      part = 0;
-    } else if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (parts > 0 && c >= '0' && c <= '9')) part++;
-    else return 0;
+  OMXC_PRE(s != NULL);
+  size_t i = 0, part = 0;
+  while (i < n && IS_LOWER(s[i])) i++;
+  if (i < 2 || i > 3) return 0;
+  while (i < n) {
+    if (s[i++] != '-') return 0;
+    for (part = 0; i < n && (IS_LOWER(s[i]) || IS_DIGIT(s[i]) || IS_UPPER(s[i])); i++) part++;
+    if (part < 2 || part > 8) return 0;
   }
+  OMXC_POST(i == n);
   return 1;
 }
 
@@ -509,21 +521,13 @@ static int read_catalogs(omx_domain *d, const char *dir, const char *domain, omx
   return rc;
 }
 
-/* A package or domain name info.x-requires may name: [a-z][a-z0-9-]* segments joined by '/'. */
-static int required_name(const char *k) {
-  for (;;) {
-    if (*k < 'a' || *k > 'z') return 0;
-    for (k++; (*k >= 'a' && *k <= 'z') || (*k >= '0' && *k <= '9') || *k == '-'; k++) {}
-    if (*k == '\0') return 1;
-    if (*k != '/') return 0;
-    k++;
-  }
-}
-
-/* info.x-requires (docs/contract-dir.md, "Domains"), when present: a list of package or domain names in ascending
+/** info.x-requires (docs/contract-dir.md, "Domains"), when present: a list of package or domain names in ascending
  * order, each once, no version (the devel wave 2026-11-24), as the TypeScript reader reads it. A map of version floors, the form before
- * the devel wave 2026-11-24, is refused by name. Which names are in the read is the build's to hold: a loader opens one domain. */
+ * the devel wave 2026-11-24, is refused by name. Which names are in the read is the build's to hold: a loader opens one domain.
+ * PRE: domain and path are not NULL; req is NULL when the document has none.
+ * POST: 0 when every name was read in order, or the refusal's code with err filled. */
 static int check_requires(json_t *req, const char *domain, const char *path, omx_domain_error *err) {
+  OMXC_PRE(domain != NULL && path != NULL);
   if (!req) return 0;
   if (json_is_object(req)) return refuse(err, OMX_CONTRACT_CODE_MANIFEST_INVALID, "The domain %s at %s: info.x-requires is a map of version floors; it lists package or domain names, no version (the devel wave 2026-11-24).", domain, path);
   if (!json_is_array(req)) return refuse(err, OMX_CONTRACT_CODE_MANIFEST_INVALID, "The domain %s at %s: info.x-requires is not a list of package or domain names.", domain, path);
@@ -534,17 +538,18 @@ static int check_requires(json_t *req, const char *domain, const char *path, omx
   json_array_foreach(req, i, v) {
     const char *k = json_string_value(v);
     if (!k) return refuse(err, OMX_CONTRACT_CODE_MANIFEST_INVALID, "The domain %s at %s: info.x-requires names a non-string, which is no package or domain name.", domain, path);
-    if (!required_name(k)) return refuse(err, OMX_CONTRACT_CODE_MANIFEST_INVALID, "The domain %s at %s: info.x-requires names \"%s\", which is no package or domain name.", domain, path, k);
+    if (!is_name(k)) return refuse(err, OMX_CONTRACT_CODE_MANIFEST_INVALID, "The domain %s at %s: info.x-requires names \"%s\", which is no package or domain name.", domain, path, k);
     if (prev && strcmp(prev, k) >= 0) return refuse(err, OMX_CONTRACT_CODE_MANIFEST_INVALID, "The domain %s at %s: info.x-requires is not in ascending order, each name once (\"%s\" before \"%s\").", domain, path, prev, k);
     prev = k;
   }
+  OMXC_POST(prev != NULL && i == json_array_size(req));
   return 0;
 }
 
 int omx_domain_open_at(const char *dir, const char *domain, const char *needs_version, omx_domain **out, omx_domain_error *err) {
   if (out) *out = NULL;
   if (!out) return refuse(err, OMX_CONTRACT_CODE_FILE_INVALID, "omx_domain_open was given no place to put the handle.");
-  if (!is_name(domain)) return refuse(err, OMX_CONTRACT_CODE_FILE_INVALID, "\"%s\" is no domain name: slash-separated segments of letters, digits, - and _, none empty, \".\" or \"..\".", domain ? domain : "(null)");
+  if (!is_name(domain)) return refuse(err, OMX_CONTRACT_CODE_FILE_INVALID, "\"%s\" is no domain name: lower-case names of letters and digits, words joined by one -, separated by /.", domain ? domain : "(null)");
   if (strlen(domain) > OMX_DOMAIN_NAME_MAX) return refuse(err, OMX_CONTRACT_CODE_MANIFEST_INVALID, "The domain name is %zu bytes, longer than OMX_DOMAIN_NAME_MAX (%d).", strlen(domain), OMX_DOMAIN_NAME_MAX);
   if (!dir) return refuse(err, OMX_CONTRACT_CODE_DIR_ABSENT, "The domain %s was asked of no contract directory.", domain);
   unsigned long floor_[3] = {0, 0, 0};
@@ -583,11 +588,14 @@ int omx_domain_open_at(const char *dir, const char *domain, const char *needs_ve
   if (!rc) rc = read_catalogs(d, dir, domain, err);
   if (rc) { omx_domain_close(d); return rc; }
   *out = d;
+  OMXC_POST(*out != NULL && d->version != NULL);
   return 0;
 }
 
 int omx_domain_open(const char *domain, const char *needs_version, omx_domain **out, omx_domain_error *err) {
-  return omx_domain_open_at(OMX_CONTRACTDIR, domain, needs_version, out, err);
+  int rc = omx_domain_open_at(OMX_CONTRACTDIR, domain, needs_version, out, err);
+  OMXC_POST(!out || (rc == 0) == (*out != NULL));
+  return rc;
 }
 
 omx_domain *omx_domain_open_or_exit(const char *domain, const char *needs_version) {

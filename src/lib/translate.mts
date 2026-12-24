@@ -9,12 +9,16 @@
  * - {@link admit}: a model's answer for one key, behind the placeholder gate: its `{name}` placeholders are exactly
  *   the source sentence's, each one of the key's `args`, or it is refused and the run is red.
  * - {@link releaseProblems}: the release gate, with no model: a listed language with no catalog, a key it lacks, a
- *   stale entry.
+ *   stale entry, an entry whose placeholders are not the source sentence's (a person's too: a lost one renders raw),
+ *   by the same rule as {@link admit} (`placeholderMismatch`).
+ * - {@link unreachedProblems}: the sentences of a domain's own catalogs its reader does not return.
  * - {@link catalogText}: the catalog as written, one message a line, the existing order kept and new keys after it.
  */
-import type { Catalog, CatalogEntry, CatalogKey, CatalogRecord } from './catalog.mjs';
+import assert from 'node:assert/strict';
+import type { Catalog, CatalogEntry, CatalogKey, CatalogProblem, CatalogRecord } from './catalog.mjs';
 import { entryText, isStale, sourceHash } from './catalog.mjs';
-import { placeholdersOf } from './placeholders.mjs';
+import { openDomainAt } from './domain-reader.mjs';
+import { mismatchText, placeholderMismatch } from './placeholders.mjs';
 
 /** One key to make: its source sentence and its args. */
 export interface ToMake {
@@ -50,28 +54,32 @@ export function toMake(keys: ReadonlyMap<string, CatalogKey>, catalog: Catalog |
 /**
  * A model's answer `answer` for `want` as an entry, or the reason it is refused: no text, or placeholders that are not
  * exactly the source sentence's (each of which is one of the key's args).
+ * PRE: `want.text` is a source sentence, not empty (as `toMake` gives it).
+ * POST: an entry's text holds exactly the source sentence's placeholders and its `source` is that sentence's hash.
  */
 export function admit(want: ToMake, answer: unknown, model: string): { entry: CatalogRecord } | { refused: string } {
+  assert.ok(typeof want.text === 'string' && want.text.length > 0, 'admit: a source sentence to admit against');
   if (typeof answer !== 'string' || answer.trim() === '') return { refused: 'no translation in the answer' };
   const text = answer.trim();
-  const got = new Set(placeholdersOf(text));
-  const need = new Set(placeholdersOf(want.text));
-  const stray = [...got].filter((n) => !need.has(n) || !want.args.includes(n));
-  const lost = [...need].filter((n) => !got.has(n));
-  if (stray.length || lost.length) {
-    const list = (xs: string[]) => xs.map((x) => `{${x}}`).join(', ');
-    return { refused: `placeholders ${[stray.length ? `not in the source: ${list(stray)}` : '', lost.length ? `lost: ${list(lost)}` : ''].filter(Boolean).join('; ')}` };
-  }
-  return { entry: { text, by: 'machine', model, source: sourceHash(want.text) } };
+  const refused = mismatchText(placeholderMismatch(text, want.args, want.text));
+  if (refused !== undefined) return { refused };
+  const entry: CatalogRecord = { text, by: 'machine', model, source: sourceHash(want.text) };
+  assert.ok(mismatchText(placeholderMismatch(entry.text, want.args, want.text)) === undefined, 'admit: an admitted entry holds the source sentence\'s placeholders');
+  return { entry };
 }
 
-/** The release problems of the catalogs `catalogs` (by language, undefined when absent) against `keys`. */
+/**
+ * The release problems of the catalogs `catalogs` (by language, undefined when absent) against `keys`.
+ * PRE: `langs` are language codes, none empty.
+ * POST: every problem is filed under `fileOf` of one of `langs`; an empty list says every listed catalog may ship.
+ */
 export function releaseProblems(
   keys: ReadonlyMap<string, CatalogKey>,
   langs: readonly string[],
   catalogs: ReadonlyMap<string, Catalog | undefined>,
   fileOf: (lang: string) => string,
 ): ReleaseProblem[] {
+  assert.ok(langs.every((l) => typeof l === 'string' && l.length > 0), 'releaseProblems: language codes');
   const out: ReleaseProblem[] = [];
   for (const lang of langs) {
     const c = catalogs.get(lang);
@@ -79,13 +87,34 @@ export function releaseProblems(
       out.push({ file: fileOf(lang), key: '-', message: `no catalog: a listed language ships one (omx-contract translate --lang ${lang})` });
       continue;
     }
-    for (const [key, text] of sourced(keys)) {
+    for (const [key, text, args] of sourced(keys)) {
       const entry = c.messages[key];
       if (entry === undefined) out.push({ file: fileOf(lang), key, message: 'missing: the source sentence has no entry' });
       else if (isStale(entry, text)) out.push({ file: fileOf(lang), key, message: `stale: made from another source sentence${isHuman(entry) ? ' (a person\'s entry: review it)' : ''}` });
+      else {
+        const differs = mismatchText(placeholderMismatch(entryText(entry), args, text));
+        if (differs !== undefined) out.push({ file: fileOf(lang), key, message: differs });
+      }
     }
   }
+  assert.ok(out.every((p) => langs.some((l) => fileOf(l) === p.file)), 'releaseProblems: every problem is filed under a listed language');
   return out;
+}
+
+/**
+ * The sentences of `domain`'s own catalogs the domain reader does not return (`catalog-unreached`): the domain of the
+ * directory `root` is opened as a program opens it, and each sentence is asked back by its key. A program would show the
+ * English one and say nothing.
+ * PRE: `root` holds `<domain>/<last segment>.json` (the reader refuses one that does not).
+ * POST: every problem names a key of a catalog of that domain; an empty list says every translated sentence is reached.
+ */
+export function unreachedProblems(root: string, domain: string): CatalogProblem[] {
+  assert.ok(root.length > 0 && domain.length > 0, 'unreachedProblems: a directory and a domain');
+  const opened = openDomainAt([root], domain);
+  const problems = opened.catalogs.flatMap((c) => [...c.messages].filter(([key, text]) => opened.text(c.lang, key) !== text)
+    .map(([key]): CatalogProblem => ({ file: `${domain}/catalogs/${c.lang}.json`, item: key, rule: 'catalog-unreached', message: `the reader of the domain ${domain} does not return this sentence for ${key} in ${c.lang}` })));
+  assert.ok(problems.every((p) => p.file.startsWith(`${domain}/`)), 'unreachedProblems: every problem is of the domain');
+  return problems;
 }
 
 /** The catalog's text: its head, then one message a line, in `order` (existing keys first, new ones sorted after). */

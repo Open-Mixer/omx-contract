@@ -17,6 +17,7 @@
     "contract",
     "param",
     "law",
+    "term",
     "meter",
     "tempo",
     "rme",
@@ -1765,8 +1766,7 @@
     "plugin-hostd"
    ],
    "contractDirs": [
-    "plugin-hostd",
-    "machine"
+    "plugin-hostd"
    ],
    "migrate": {
     "headers": [
@@ -1873,7 +1873,8 @@
    "contractDirs": [
     "plugin-qualification",
     "qualify",
-    "qualification"
+    "qualification",
+    "machine"
    ],
    "migrate": {
     "words": [

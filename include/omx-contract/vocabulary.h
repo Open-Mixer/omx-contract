@@ -764,4 +764,115 @@
     X(4u, "lowpass", LOWPASS) X(5u, "notch", NOTCH) X(6u, "bandpass", BANDPASS) X(7u, "allpass1", ALLPASS1) \
     X(8u, "allpass2", ALLPASS2)
 
+/* TERM_KINDS (contract.d/term/term.json) */
+#define OMX_TERM_KINDS_SPECIFICATION "specification" ///< A specification as a whole.
+/** The source sentence (English) of OMX_TERM_KINDS_SPECIFICATION. */
+#define OMX_TERM_KINDS_SPECIFICATION_TEXT_EN "A specification as a whole."
+#define OMX_TERM_KINDS_CLASS "class" ///< A class of things a specification defines.
+/** The source sentence (English) of OMX_TERM_KINDS_CLASS. */
+#define OMX_TERM_KINDS_CLASS_TEXT_EN "A class of things a specification defines."
+#define OMX_TERM_KINDS_PLUGIN_CLASS "plugin-class" ///< A class a plugin is of.
+/** The source sentence (English) of OMX_TERM_KINDS_PLUGIN_CLASS. */
+#define OMX_TERM_KINDS_PLUGIN_CLASS_TEXT_EN "A class a plugin is of."
+#define OMX_TERM_KINDS_PROPERTY "property" ///< A property a thing may carry.
+/** The source sentence (English) of OMX_TERM_KINDS_PROPERTY. */
+#define OMX_TERM_KINDS_PROPERTY_TEXT_EN "A property a thing may carry."
+#define OMX_TERM_KINDS_DATATYPE "datatype" ///< A datatype a value may have.
+/** The source sentence (English) of OMX_TERM_KINDS_DATATYPE. */
+#define OMX_TERM_KINDS_DATATYPE_TEXT_EN "A datatype a value may have."
+#define OMX_TERM_KINDS_PORT_PROPERTY "port-property" ///< A property a port may carry.
+/** The source sentence (English) of OMX_TERM_KINDS_PORT_PROPERTY. */
+#define OMX_TERM_KINDS_PORT_PROPERTY_TEXT_EN "A property a port may carry."
+#define OMX_TERM_KINDS_FEATURE "feature" ///< A feature a plugin may require or offer.
+/** The source sentence (English) of OMX_TERM_KINDS_FEATURE. */
+#define OMX_TERM_KINDS_FEATURE_TEXT_EN "A feature a plugin may require or offer."
+#define OMX_TERM_KINDS_EXTENSION_DATA "extension-data" ///< Data a plugin hands a host to extend it.
+/** The source sentence (English) of OMX_TERM_KINDS_EXTENSION_DATA. */
+#define OMX_TERM_KINDS_EXTENSION_DATA_TEXT_EN "Data a plugin hands a host to extend it."
+#define OMX_TERM_KINDS_OPTION "option" ///< An option a host sets.
+/** The source sentence (English) of OMX_TERM_KINDS_OPTION. */
+#define OMX_TERM_KINDS_OPTION_TEXT_EN "An option a host sets."
+#define OMX_TERM_KINDS_PARAMETER "parameter" ///< A parameter a host or plugin states.
+/** The source sentence (English) of OMX_TERM_KINDS_PARAMETER. */
+#define OMX_TERM_KINDS_PARAMETER_TEXT_EN "A parameter a host or plugin states."
+#define OMX_TERM_KINDS_CHANNEL "channel" ///< A channel designation.
+/** The source sentence (English) of OMX_TERM_KINDS_CHANNEL. */
+#define OMX_TERM_KINDS_CHANNEL_TEXT_EN "A channel designation."
+#define OMX_TERM_KINDS_PORT_PROTOCOL "port-protocol" ///< A protocol a port speaks.
+/** The source sentence (English) of OMX_TERM_KINDS_PORT_PROTOCOL. */
+#define OMX_TERM_KINDS_PORT_PROTOCOL_TEXT_EN "A protocol a port speaks."
+#define OMX_TERM_KINDS_UNIT "unit" ///< A unit a value is measured in.
+/** The source sentence (English) of OMX_TERM_KINDS_UNIT. */
+#define OMX_TERM_KINDS_UNIT_TEXT_EN "A unit a value is measured in."
+#define OMX_TERM_KINDS_INDIVIDUAL "individual" ///< A named individual of a class.
+/** The source sentence (English) of OMX_TERM_KINDS_INDIVIDUAL. */
+#define OMX_TERM_KINDS_INDIVIDUAL_TEXT_EN "A named individual of a class."
+#define OMX_TERM_KINDS_EXTENSION "extension" ///< An extension a host or plugin may offer.
+/** The source sentence (English) of OMX_TERM_KINDS_EXTENSION. */
+#define OMX_TERM_KINDS_EXTENSION_TEXT_EN "An extension a host or plugin may offer."
+#define OMX_TERM_KINDS_FACTORY "factory" ///< A factory a library exposes.
+/** The source sentence (English) of OMX_TERM_KINDS_FACTORY. */
+#define OMX_TERM_KINDS_FACTORY_TEXT_EN "A factory a library exposes."
+#define OMX_TERM_KINDS_PLUGIN_FEATURE "plugin-feature" ///< A feature a plugin declares about itself.
+/** The source sentence (English) of OMX_TERM_KINDS_PLUGIN_FEATURE. */
+#define OMX_TERM_KINDS_PLUGIN_FEATURE_TEXT_EN "A feature a plugin declares about itself."
+#define OMX_TERM_KINDS_PORT_TYPE "port-type" ///< A type a port may have.
+/** The source sentence (English) of OMX_TERM_KINDS_PORT_TYPE. */
+#define OMX_TERM_KINDS_PORT_TYPE_TEXT_EN "A type a port may have."
+#define OMX_TERM_KINDS_WINDOW_API "window-api" ///< A windowing API a graphical interface may use.
+/** The source sentence (English) of OMX_TERM_KINDS_WINDOW_API. */
+#define OMX_TERM_KINDS_WINDOW_API_TEXT_EN "A windowing API a graphical interface may use."
+#define OMX_TERM_KINDS_EVENT_TYPE "event-type" ///< A type of event.
+/** The source sentence (English) of OMX_TERM_KINDS_EVENT_TYPE. */
+#define OMX_TERM_KINDS_EVENT_TYPE_TEXT_EN "A type of event."
+#define OMX_TERM_KINDS_NOTE_DIALECT "note-dialect" ///< A dialect a note port speaks.
+/** The source sentence (English) of OMX_TERM_KINDS_NOTE_DIALECT. */
+#define OMX_TERM_KINDS_NOTE_DIALECT_TEXT_EN "A dialect a note port speaks."
+#define OMX_TERM_KINDS_PROCESS_STATUS "process-status" ///< A status a process call returns.
+/** The source sentence (English) of OMX_TERM_KINDS_PROCESS_STATUS. */
+#define OMX_TERM_KINDS_PROCESS_STATUS_TEXT_EN "A status a process call returns."
+#define OMX_TERM_KINDS_LOG_SEVERITY "log-severity" ///< A severity a log line carries.
+/** The source sentence (English) of OMX_TERM_KINDS_LOG_SEVERITY. */
+#define OMX_TERM_KINDS_LOG_SEVERITY_TEXT_EN "A severity a log line carries."
+#define OMX_TERM_KINDS_FLAG "flag" ///< A bit of a set of flags.
+/** The source sentence (English) of OMX_TERM_KINDS_FLAG. */
+#define OMX_TERM_KINDS_FLAG_TEXT_EN "A bit of a set of flags."
+#define OMX_TERM_KINDS_ENUM_VALUE "enum-value" ///< A value of an enumeration.
+/** The source sentence (English) of OMX_TERM_KINDS_ENUM_VALUE. */
+#define OMX_TERM_KINDS_ENUM_VALUE_TEXT_EN "A value of an enumeration."
+#define OMX_TERM_KINDS_CONSTANT "constant" ///< A constant a header declares.
+/** The source sentence (English) of OMX_TERM_KINDS_CONSTANT. */
+#define OMX_TERM_KINDS_CONSTANT_TEXT_EN "A constant a header declares."
+/** The number of words of TERM_KINDS. */
+#define OMX_TERM_KINDS_COUNT 26u
+/** The words of TERM_KINDS in their declared order, as a C initializer list. */
+#define OMX_TERM_KINDS_INIT { "specification", "class", "plugin-class", "property", "datatype", "port-property", "feature", "extension-data", "option", "parameter", "channel", "port-protocol", "unit", "individual", "extension", "factory", "plugin-feature", "port-type", "window-api", "event-type", "note-dialect", "process-status", "log-severity", "flag", "enum-value", "constant" }
+/** Expands `X(code, "word", NAME)` once per word of TERM_KINDS, in order, the code being its place in the order. What a term of a plugin format is: the kind of a terms item's entry (docs/contract-dir.md, "Domains"). The schema's list of kinds is rendered from these words. */
+#define OMX_TERM_KINDS(X) \
+    X(0u, "specification", SPECIFICATION) X(1u, "class", CLASS) X(2u, "plugin-class", PLUGIN_CLASS) X(3u, "property", PROPERTY) \
+    X(4u, "datatype", DATATYPE) X(5u, "port-property", PORT_PROPERTY) X(6u, "feature", FEATURE) X(7u, "extension-data", EXTENSION_DATA) \
+    X(8u, "option", OPTION) X(9u, "parameter", PARAMETER) X(10u, "channel", CHANNEL) X(11u, "port-protocol", PORT_PROTOCOL) \
+    X(12u, "unit", UNIT) X(13u, "individual", INDIVIDUAL) X(14u, "extension", EXTENSION) X(15u, "factory", FACTORY) \
+    X(16u, "plugin-feature", PLUGIN_FEATURE) X(17u, "port-type", PORT_TYPE) X(18u, "window-api", WINDOW_API) X(19u, "event-type", EVENT_TYPE) \
+    X(20u, "note-dialect", NOTE_DIALECT) X(21u, "process-status", PROCESS_STATUS) X(22u, "log-severity", LOG_SEVERITY) X(23u, "flag", FLAG) \
+    X(24u, "enum-value", ENUM_VALUE) X(25u, "constant", CONSTANT)
+
+/* TERM_STATUSES (contract.d/term/term.json) */
+#define OMX_TERM_STATUSES_USED "used" ///< A consumer reads or writes the term today.
+/** The source sentence (English) of OMX_TERM_STATUSES_USED. */
+#define OMX_TERM_STATUSES_USED_TEXT_EN "A consumer reads or writes the term today."
+#define OMX_TERM_STATUSES_SUPPORTED_LATER "supported-later" ///< An issue brings the term.
+/** The source sentence (English) of OMX_TERM_STATUSES_SUPPORTED_LATER. */
+#define OMX_TERM_STATUSES_SUPPORTED_LATER_TEXT_EN "An issue brings the term."
+#define OMX_TERM_STATUSES_OUT_OF_SCOPE "out-of-scope" ///< A ruling keeps the term out.
+/** The source sentence (English) of OMX_TERM_STATUSES_OUT_OF_SCOPE. */
+#define OMX_TERM_STATUSES_OUT_OF_SCOPE_TEXT_EN "A ruling keeps the term out."
+/** The number of words of TERM_STATUSES. */
+#define OMX_TERM_STATUSES_COUNT 3u
+/** The words of TERM_STATUSES in their declared order, as a C initializer list. */
+#define OMX_TERM_STATUSES_INIT { "used", "supported-later", "out-of-scope" }
+/** Expands `X(code, "word", NAME)` once per word of TERM_STATUSES, in order, the code being its place in the order. What a term of a plugin format is to us: the status of a terms item's entry. The schema's list of statuses is rendered from these words. */
+#define OMX_TERM_STATUSES(X) \
+    X(0u, "used", USED) X(1u, "supported-later", SUPPORTED_LATER) X(2u, "out-of-scope", OUT_OF_SCOPE)
+
 #endif /* OMX_CONTRACT_VOCABULARY_H */

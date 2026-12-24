@@ -28,6 +28,7 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isMain } from '../lib/entry.mjs';
+import { textForm } from '../lib/text-form.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const PCS = ['omx-contract', 'omx-contract-domain'];
@@ -148,7 +149,7 @@ export function scanText(text, { macros, pc, noMajor = true }) {
       const bare = raw.replace(/^["']|["']$/g, '');
       const v = /^\$(?:\(([A-Za-z_][A-Za-z0-9_]*)\)|\{([A-Za-z_][A-Za-z0-9_]*)\})$/.exec(bare);
       const value = v ? vars.get(v[1] ?? v[2]) : bare;
-      if (value !== undefined && /^[0-9]+$/.test(value)) {
+      if (value !== undefined && textForm('number').test(value)) {
         findings.push({ n, what: `install-contract-dir.sh argument ${i + 1} (${raw}) is a schema major; the installer takes none` });
       }
     });

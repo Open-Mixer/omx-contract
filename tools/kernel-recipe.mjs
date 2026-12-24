@@ -21,6 +21,7 @@ import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 import { entriesOf, loadData, packageVersion, resolveData } from '../lib/data.mjs';
 import { formatDoc } from '../lib/fmt.mjs';
+import { textForm } from '../lib/text-form.mjs';
 import { validateData } from '../lib/validate.mjs';
 import { renderC } from '../render/c.mjs';
 import { renderJson } from '../render/json.mjs';
@@ -110,17 +111,22 @@ export function compareVersions(a, b) {
 /** The release that first carries an answered item: its own `since`, else its kernel's. */
 export const itemSince = (answers, it) => it.since ?? answers.since;
 
-/** The problems of one answers file, as sentences; empty is valid. */
+/**
+ * The problems of one answers file, as sentences; empty is valid.
+ * PRE: `answers` is the parsed file and `kernel` the kernel's name.
+ * POST: one non-empty sentence per problem.
+ */
 export function answersProblems(answers, kernel) {
+  if (typeof kernel !== 'string' || kernel === '') throw new Error('answersProblems: PRE broken: no kernel named');
   const bad = [];
   if (answers.kernel !== kernel) bad.push(`kernel is '${answers.kernel}', the file is ${kernel}'s`);
-  if (!/^\d+\.\d+\.\d+$/.test(answers.since ?? '')) bad.push(`since '${answers.since}' is not x.y.z`);
+  if (!textForm('version').test(answers.since ?? '')) bad.push(`since '${answers.since}' is not x.y.z`);
   if (typeof answers.engine?.repo !== 'string' || !/^[0-9a-f]{40}$/.test(answers.engine?.commit ?? '')) bad.push('engine needs repo and a 40-hex commit');
   if (!Array.isArray(answers.items) || !answers.items.length) bad.push('items is empty');
   const seen = new Set();
   for (const [i, it] of (answers.items ?? []).entries()) {
     const at = `items[${i}]${it?.name ? ` ${it.name}` : ''}`;
-    if (!/^[A-Z][A-Z0-9_]*$/.test(it?.name ?? '')) bad.push(`${at}: name`);
+    if (!textForm('item-name').test(it?.name ?? '')) bad.push(`${at}: name`);
     if (seen.has(it?.name)) bad.push(`${at}: answered twice`);
     seen.add(it?.name);
     const s = it?.source;
@@ -132,14 +138,15 @@ export function answersProblems(answers, kernel) {
       bad.push(`${at}: source must name a path and one of export or define, or an origin`);
     }
     if (it?.since !== undefined) {
-      if (!/^\d+\.\d+\.\d+$/.test(it.since)) bad.push(`${at}: since '${it.since}' is not x.y.z`);
-      else if (/^\d+\.\d+\.\d+$/.test(answers.since ?? '') && compareVersions(it.since, answers.since) <= 0) {
+      if (!textForm('version').test(it.since)) bad.push(`${at}: since '${it.since}' is not x.y.z`);
+      else if (textForm('version').test(answers.since ?? '') && compareVersions(it.since, answers.since) <= 0) {
         bad.push(`${at}: since ${it.since} is not later than the kernel's ${answers.since}; leave it out`);
       }
     }
     if (!('value' in (it ?? {}))) bad.push(`${at}: no value read from the source`);
     if (typeof it?.doc !== 'string' || !it.doc.trim()) bad.push(`${at}: no doc`);
   }
+  if (!bad.every((b) => b !== '')) throw new Error('answersProblems: POST broken: a problem is a sentence');
   return bad;
 }
 

@@ -93,7 +93,7 @@ int main(void) { const char *a = unit_id(260u), *b = unit_id(14u); return a && b
 function rootFormDomain() {
   const u = fixture('acme-units.json');
   const i = fixture('acme-unit-ids.json');
-  const sheet = (it, file) => ({ description: it.doc, 'x-kind': 'sheet', 'x-file': file, 'x-value': it.value, ...(it.docs ? { 'x-docs': it.docs } : {}) });
+  const sheet = (it, file) => ({ description: it.doc, 'x-since': '1.0.0', 'x-kind': 'sheet', 'x-file': file, 'x-value': it.value, ...(it.docs ? { 'x-docs': it.docs } : {}) });
   return {
     $schema: 'https://json-schema.org/draft/2020-12/schema',
     $id: 'https://openmixer.org/contract/acme-param', 'x-omx-contract': CONTRACT_FORMAT,

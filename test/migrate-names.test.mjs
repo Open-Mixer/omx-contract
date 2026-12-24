@@ -625,6 +625,12 @@ test('naming/modules.json: plugin-qualification owns the qualification contract 
   assert.ok(table.modules.find((m) => m.module === 'plugin-qualification').contractDirs.includes('plugin-qualification'));
 });
 
+test('naming/modules.json: plugin-qualification owns the machine contract directory, plugin-hostd no longer', () => {
+  const table = JSON.parse(readFileSync(join(ROOT, 'naming/modules.json'), 'utf8'));
+  const owners = table.modules.filter((m) => m.contractDirs.includes('machine')).map((m) => m.module);
+  assert.deepEqual(owners, ['plugin-qualification'], 'the words of a machine record: the qualification store reads them, with no plugin-hostd');
+});
+
 test('an old name left in a sed/grep pattern of a script is refused, escaped forms too, unless the file is kept (omx-contract#12)', () => {
   // omx-dsp's fastmath case: the header guard is renamed, the script's sed still anchors on the old one
   const files = {

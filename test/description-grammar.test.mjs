@@ -58,3 +58,13 @@ test('(d) the grammar reads every description: an item\'s, a word\'s, a range pa
   const got = descriptionGrammarProblems([{ name: 'd', rel: 'd/d.json', doc }]).map((p) => `${p.item}:${p.message.split(' ')[0]}`);
   assert.deepEqual(got, ['D_ITEM:description', 'D_ITEM:oneOf[0].description', 'D_RANGE:properties.gain.description']);
 });
+
+test('(d) the one brace of a description is {ITEM.word}: an argument, a bare item and a lone brace are refused', () => {
+  const read = (description) => descriptionGrammarProblems([{ name: 'pad', rel: 'pad/pad.json', doc: { components: { schemas: { PAD_KINDS: { description: 'The kinds.', oneOf: [{ const: 'a', description }, { const: 'b', description: 'The other.' }] } } } } }]).map((p) => `${p.rule}: ${p.message}`);
+  assert.deepEqual(read('As {PAD_KINDS.b}.'), []);
+  for (const [text, brace] of [['The skin {skin} is unknown.', '{skin}'], ['One of {PAD_KINDS}.', '{PAD_KINDS}'], ['A { in prose.', '{']]) {
+    const got = read(text);
+    assert.equal(got.length, 1, `${text}: ${got}`);
+    assert.ok(got[0].startsWith('description-ref: ') && got[0].includes(brace) && got[0].includes('is no {ITEM.word}'), got[0]);
+  }
+});

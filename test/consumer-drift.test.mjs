@@ -69,7 +69,7 @@ test('--base reports only the drift the change makes', () => {
   mkdirSync(join(repo, 'tools'), { recursive: true });
   mkdirSync(join(repo, 'packaging'));
   mkdirSync(join(repo, 'lib'));
-  for (const f of ['omx-contract.pc.in', 'omx-contract-domain.pc.in', 'tools/install-contract-dir.sh', 'tools/consumer-drift.mjs', 'lib/entry.mjs']) cpSync(join(ROOT, f), join(repo, f));
+  for (const f of ['omx-contract.pc.in', 'omx-contract-domain.pc.in', 'tools/install-contract-dir.sh', 'tools/consumer-drift.mjs', 'lib/entry.mjs', 'lib/text-form.mjs']) cpSync(join(ROOT, f), join(repo, f));
   const macros = join(repo, 'packaging/macros.omx-contract.in');
   const git = (cwd, ...a) => execFileSync('git', ['-C', cwd, '-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', ...a], { encoding: 'utf8' });
   writeFileSync(macros, '%omx_contract_dir /c\n%omx_contract_old /o\n');
@@ -100,7 +100,7 @@ test('--base: a change that adds a pc file is judged, and an unresolvable base s
   mkdirSync(join(repo, 'tools'), { recursive: true });
   mkdirSync(join(repo, 'packaging'));
   mkdirSync(join(repo, 'lib'));
-  for (const f of ['omx-contract.pc.in', 'tools/install-contract-dir.sh', 'tools/consumer-drift.mjs', 'lib/entry.mjs']) cpSync(join(ROOT, f), join(repo, f));
+  for (const f of ['omx-contract.pc.in', 'tools/install-contract-dir.sh', 'tools/consumer-drift.mjs', 'lib/entry.mjs', 'lib/text-form.mjs']) cpSync(join(ROOT, f), join(repo, f));
   writeFileSync(join(repo, 'packaging/macros.omx-contract.in'), '%omx_contract_dir /c\n');
   const git = (cwd, ...a) => execFileSync('git', ['-C', cwd, '-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', ...a], { encoding: 'utf8' });
   git(TMP, 'init', '-q', repo); git(repo, 'add', '.'); git(repo, 'commit', '-qm', 'base: no domain pc file');

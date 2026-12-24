@@ -79,4 +79,7 @@ test('semver: a text added to a word is MINOR, reworded PATCH, removed or an arg
   assert.equal(lvl((w) => { w.text.en = '{plugin} has no audio input: nothing to drive.'; }), 'patch');
   assert.equal(lvl((w) => { w.args = ['input']; w.text = { en: '{input}' }; }), 'major');
   assert.equal(classify(base, resolvedOf(texts(bare))).level, 'major');
+  // a text with no placeholder has no args that change with it: the lost text alone is MAJOR
+  const plain = resolvedOf(texts((d) => { const w = withText(d); w.text = { en: 'No audio in.' }; delete w.args; }));
+  assert.equal(classify(plain, resolvedOf(texts(bare))).level, 'major');
 });

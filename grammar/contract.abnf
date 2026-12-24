@@ -1,0 +1,73 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
+;
+; The text forms of the contract, one production each (RFC 5234, RFC 7405): what a name, a reference, a version, a code
+; or a number looks like when it is written as text. docs/grammar.md says who reads each one.
+;
+; This file is the one source. tools/text-form-ts.mjs writes src/lib/text-form.mts from it, the module every reader and
+; check takes a pattern from; the JSON schemas carry the same patterns, and test/text-form.test.mjs refuses a schema, a
+; module, a tool or a script that spells one of them in another way.
+;
+; Literal text in ABNF ignores case (RFC 5234, 2.3), so a letter whose case matters is given as a range or with %s.
+; The forms of other owners stay with them and take these names: the wire protocol's messages
+; (plugin-hostd-protocol, grammar/core.abnf) and the console's addresses (its path templates).
+
+; --- characters ---
+lower            = %x61-7A
+upper            = %x41-5A
+nonzero          = %x31-39
+number           = "0" / nonzero *DIGIT            ; no leading zero
+
+; --- names ---
+name             = lower *(lower / DIGIT) *("-" 1*(lower / DIGIT))
+                                                   ; a package, an owner, a transform: omx-contract
+domain-name      = name *("/" name)                ; param, dsp/kernels
+item-name        = upper *(upper / DIGIT) *("_" 1*(upper / DIGIT))
+                                                   ; PARAM_UNITS: no double and no final "_"
+key              = ALPHA *(ALPHA / DIGIT)          ; letters and digits from a letter
+camel-name       = lower *(ALPHA / DIGIT)          ; lowerCamel
+title            = key                             ; a word's key in code: impulseOnset
+unit-id          = key                             ; dBPerOct; it must also be a word of PARAM_UNITS
+arg-name         = camel-name                      ; an argument of a sentence
+word-id          = (ALPHA / DIGIT) *(ALPHA / DIGIT / "." / "_" / "+" / "-")
+                                                   ; a word as it is written on the wire
+term-id          = (ALPHA / DIGIT) *(ALPHA / DIGIT / "." / "_" / "+" / "-" / "/")
+                                                   ; a format's term: a CLAP id holds "/", a word does not
+map-row-id       = (ALPHA / "_") *(ALPHA / DIGIT / "_") [map-index] *(("." / ":" / "#" / "/") (ALPHA / DIGIT / "_") *(ALPHA / DIGIT / "_" / "-") [map-index])
+                                                   ; a source field of a format's map: units:unit, ports[0].name
+map-index        = "[" 1*DIGIT "]"
+
+; --- codes: one style, dotted lower case ---
+code             = name 1*("." name)               ; contract.item.prefix, reply.host.busy
+
+; --- references ---
+qualified-word   = item-name "." word-id           ; a word, and its key in a domain's catalog: PARAM_UNITS.dBFS
+catalog-key      = code / qualified-word           ; a bare code only in a package-level catalog
+marked-ref       = "{" qualified-word "}"          ; the one brace a description holds
+arg-ref          = "{" arg-name "}"                ; the one brace a sentence holds
+term-link        = item-name "#" term-id           ; LV2_CORE_TERMS#latency
+domain-base      = %s"https://openmixer.org/contract/"
+domain-id        = domain-base domain-name         ; a domain's $id
+item-uri         = domain-id %s"#/components/schemas/" item-name
+                                                   ; a $ref to an item of a domain
+
+; --- versions ---
+version          = number "." number "." number    ; 0.32.0
+format-version   = number "." number               ; the x-omx-contract of a document
+version-floor    = ">=" SP version                 ; a floor where the name is the field's key
+floor            = name SP version-floor           ; the one way to write "at least" in text
+
+; --- languages ---
+lang-tag         = 2*3lower *("-" 2*8(ALPHA / DIGIT)) ; es, pt-BR
+
+; --- numbers, as the wire protocol writes them (its core.abnf) ---
+int              = ["-"] 1*DIGIT
+float            = ["-" / "+"] (decimal / non-finite)
+decimal          = 1*DIGIT ["." *DIGIT] [exponent] / "." 1*DIGIT [exponent]
+exponent         = ("e" / "E") ["-" / "+"] 1*DIGIT
+non-finite       = "nan" / "infinity" / "inf"
+range            = float ".." float [SP unit-id]   ; in text only: a JSON range is a minimum and a maximum
+
+; --- comments ---
+invariant-line   = %s"@invariant" SP "`" name "`" ":" SP 1*(SP / VCHAR)
+                                                   ; what holds of a struct that keeps state between calls

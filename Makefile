@@ -31,15 +31,13 @@ all:
 	@test -n "$(VERSION)" || { echo "no version in package.json" >&2; exit 1; }
 
 # the contract ratchet of this repository (tools/contract-ratchet.mjs, the one every OpenMixer repository runs as the
-# installed omx-contract-ratchet): its self-test, then every touched TS/JS, C and Python function, internal ones too, against the
-# merge base with origin/devel (CONTRACT_BASE to name another); red-first, a touched function without its contract fails. It
-# comes after all, which stays the default goal (a package build runs a bare make), and reads lib/, so it builds it first
+# installed omx-contract-ratchet): its self-test, then every touched TS/JS, C and Python function of the whole tree,
+# internal ones too, against the merge base with origin/devel (CONTRACT_BASE to name another); red-first, a touched
+# function without its contract fails. It comes after all, which stays the default goal (a package build runs a bare make), and reads lib/, so it builds it first
 .PHONY: contract-ratchet
 contract-ratchet: build-lib
 	node tools/contract-ratchet.mjs --self-test
-	node tools/contract-ratchet.mjs ts . --src src --src tools --src bin --src render
-	node tools/contract-ratchet.mjs c . --src include --src src
-	node tools/contract-ratchet.mjs py . --src python --src share
+	node tools/contract-ratchet.mjs .
 
 # The library modules (#15): src/lib/*.mts, built by tsc into lib/*.mjs with their .d.mts, a build product the CLI,
 # the npm package and every checkout caller load from lib/. TSC is the checkout's (npm ci), else the system's
@@ -101,10 +99,11 @@ install: all
 	install -m 0644 catalogs/*.json $(DESTDIR)$(DATADIR)/omx-contract/catalogs/
 	# data/ declares no item since its last two files moved to their owners (W12): omx-contract is a
 	# package of domains only, its manifest naming them
-	sh tools/install-contract-dir.sh --owner omx-contract $(VERSION) $(DESTDIR)$(CONTRACTDIR) contract param law meter tempo rme graph oracle engine console
+	sh tools/install-contract-dir.sh --owner omx-contract $(VERSION) $(DESTDIR)$(CONTRACTDIR) contract param law term meter tempo rme graph oracle engine console
 	sh tools/install-contract-dir.sh --domain contract.d/contract $(DESTDIR)$(CONTRACTDIR) omx-contract
 	sh tools/install-contract-dir.sh --domain contract.d/param $(DESTDIR)$(CONTRACTDIR) omx-contract
 	sh tools/install-contract-dir.sh --domain contract.d/law $(DESTDIR)$(CONTRACTDIR) omx-contract
+	sh tools/install-contract-dir.sh --domain contract.d/term $(DESTDIR)$(CONTRACTDIR) omx-contract
 	sh tools/install-contract-dir.sh --domain contract.d/meter $(DESTDIR)$(CONTRACTDIR) omx-contract
 	sh tools/install-contract-dir.sh --domain contract.d/tempo $(DESTDIR)$(CONTRACTDIR) omx-contract
 	sh tools/install-contract-dir.sh --domain contract.d/rme $(DESTDIR)$(CONTRACTDIR) omx-contract
@@ -126,7 +125,7 @@ install-rpm-macros: all
 
 install-cli: all build-lib
 	install -d $(DESTDIR)$(CLIDIR)/bin $(DESTDIR)$(CLIDIR)/lib $(DESTDIR)$(CLIDIR)/render/c $(DESTDIR)$(CLIDIR)/schema $(DESTDIR)$(CLIDIR)/tools \
-	  $(DESTDIR)$(CLIDIR)/data $(DESTDIR)$(CLIDIR)/contract.d/contract $(DESTDIR)$(CLIDIR)/contract.d/param $(DESTDIR)$(CLIDIR)/contract.d/law $(DESTDIR)$(CLIDIR)/contract.d/meter $(DESTDIR)$(CLIDIR)/contract.d/tempo $(DESTDIR)$(CLIDIR)/contract.d/rme $(DESTDIR)$(CLIDIR)/contract.d/graph $(DESTDIR)$(CLIDIR)/contract.d/oracle $(DESTDIR)$(CLIDIR)/contract.d/engine $(DESTDIR)$(CLIDIR)/contract.d/console $(DESTDIR)$(BINDIR) $(DESTDIR)$(MANDIR)/man1
+	  $(DESTDIR)$(CLIDIR)/data $(DESTDIR)$(CLIDIR)/contract.d/contract $(DESTDIR)$(CLIDIR)/contract.d/param $(DESTDIR)$(CLIDIR)/contract.d/law $(DESTDIR)$(CLIDIR)/contract.d/term $(DESTDIR)$(CLIDIR)/contract.d/meter $(DESTDIR)$(CLIDIR)/contract.d/tempo $(DESTDIR)$(CLIDIR)/contract.d/rme $(DESTDIR)$(CLIDIR)/contract.d/graph $(DESTDIR)$(CLIDIR)/contract.d/oracle $(DESTDIR)$(CLIDIR)/contract.d/engine $(DESTDIR)$(CLIDIR)/contract.d/console $(DESTDIR)$(BINDIR) $(DESTDIR)$(MANDIR)/man1
 	install -m 0755 bin/omx-contract.mjs $(DESTDIR)$(CLIDIR)/bin/
 	install -m 0644 lib/*.mjs lib/*.d.mts $(DESTDIR)$(CLIDIR)/lib/
 	install -m 0644 render/*.mjs $(DESTDIR)$(CLIDIR)/render/
@@ -144,10 +143,12 @@ install-cli: all build-lib
 	install -m 0644 schema/omx-contract.schema.json schema/domain.schema.json $(DESTDIR)$(CLIDIR)/schema/
 	# the naming standard's table (docs/naming.md), read by check-names beside the command
 	install -D -m 0644 naming/modules.json $(DESTDIR)$(CLIDIR)/naming/modules.json
+	install -D -m 0644 grammar/contract.abnf $(DESTDIR)$(CLIDIR)/grammar/contract.abnf
 	cd data && find . -name '*.json' | LC_ALL=C sort | while read -r f; do install -D -m 0644 "$$f" "$(DESTDIR)$(CLIDIR)/data/$$f" || exit 1; done
 	install -m 0644 contract.d/contract/contract.json $(DESTDIR)$(CLIDIR)/contract.d/contract/
 	install -m 0644 contract.d/param/param.json $(DESTDIR)$(CLIDIR)/contract.d/param/
 	install -m 0644 contract.d/law/law.json $(DESTDIR)$(CLIDIR)/contract.d/law/
+	install -m 0644 contract.d/term/term.json $(DESTDIR)$(CLIDIR)/contract.d/term/
 	install -m 0644 contract.d/meter/meter.json $(DESTDIR)$(CLIDIR)/contract.d/meter/
 	install -m 0644 contract.d/tempo/tempo.json $(DESTDIR)$(CLIDIR)/contract.d/tempo/
 	install -m 0644 contract.d/rme/rme.json $(DESTDIR)$(CLIDIR)/contract.d/rme/
@@ -277,7 +278,7 @@ DOXYGEN_BASE ?= origin/main
 # shrink against a base is doxygen-check's, in ci.yml), then only what the tree generates or keeps: the C API reference
 # (api/), the contract's pages of docs/ (the gate's baseline left out), the man pages, README, BUILDING and LICENSE.
 .PHONY: docs-site
-docs-site:
+docs-site: build-lib
 	@case "$(DOCS_OUT)" in /*) ;; *) echo "docs-site: FAIL - DOCS_OUT '$(DOCS_OUT)' is not an absolute directory: name the directory the reference is written to" >&2; exit 1;; esac
 	sh tools/doxygen-gate.sh
 	rm -rf build/doxygen && mkdir -p build/doxygen

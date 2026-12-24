@@ -50,7 +50,9 @@ OpenAPI 3.1 document is (which is JSON Schema 2020-12, the format of our shapes,
   `x-text`, each once and no other name; one absent where the `x-text` names a placeholder; and one on a word with no
   `x-text`. A word whose `x-text` names no placeholder, or that has no `x-text`, carries none. A domain's catalog
   checks its placeholders against these args (`catalog-placeholders`); its keys are `<ITEM>.<word>` for every item,
-  a codes item's words included. An item C switches on carries `"x-c-codes": true`: the whole item becomes constants,
+  a codes item's words included. `validate` and
+  `translate --check` refuse a bare code there and name the key (`catalog-key`), then open the domain with its reader and
+  ask for every sentence back (`catalog-unreached`). An item C switches on carries `"x-c-codes": true`: the whole item becomes constants,
   its codes header (docs/render.md); one C also uses as struct fields or enum values carries `"x-c-xmacro": true` as
   well (ruling 5 of docs/runtime-data.md). `x-c-xmacro` without `x-c-codes` is invalid. An item's name starts with
   its domain's name in upper snake case (`PANEL_FAMILIES` in `panel`); a check refuses one that does not, naming the
@@ -167,7 +169,8 @@ OpenAPI 3.1 document is (which is JSON Schema 2020-12, the format of our shapes,
   - `"x-kind": "terms"` (3.21.0) is a format's terms item: `x-format`, `x-spec`, `x-version` and optional
     `x-deprecated` the item's, and a `oneOf` of one word per term, `const` and `title` both the term's key (which may
     hold `.`, `/`, `+` and `-`), `x-code` its place and `x-term` the term as the data form writes it (its `uri` or `id`,
-    `kind`, `status`, `by`, `issue`, `ruling`, ...). It rebuilds the data `terms` item; the build holds each term to the
+    `kind`, `status`, `by`, `issue`, `ruling`, ...). Its `kind` is a word of `TERM_KINDS` and its `status` a word of
+    `TERM_STATUSES`, the two items of omx-contract's `term` domain. It rebuilds the data `terms` item; the build holds each term to the
     schema's term, and the runtime readers serve the item as words, the words the term keys.
   - `"x-kind": "map"` (omx-contract#191, owner ruling 2026-11-23) is one format's mapping table: `x-format` the
     item's, and a `oneOf` of one row per source field, `const` and `title` both the field as the format names it
@@ -208,8 +211,8 @@ OpenAPI 3.1 document is (which is JSON Schema 2020-12, the format of our shapes,
   `{ "minimum": <number>, "maximum": <number>, "default": <number>, "x-unit": "<unit>", "x-scale": "<scale>" }`,
   `minimum` and `maximum` required, the others optional. A function of the C loader reads it
   (`omx_domain_range`, [runtime-data.md](runtime-data.md)).
-- **A domain name is a slash-separated path** (`panel`, `dsp/kernels`, `formats/clap`): one segment or more, each a name
-  (letters, digits, `-` and `_`), with no empty segment, no `.` or `..` segment and no leading or trailing `/`. The
+- **A domain name is a slash-separated path** (`panel`, `dsp/kernels`, `formats/clap`): one segment or more, each a `name`
+  of the grammar ([grammar.md](grammar.md): lower-case letters and digits from a letter, words joined by one `-`). The
   document of `dsp/kernels` is `<contractdir>/dsp/kernels/kernels.json` and its catalogs `dsp/kernels/catalogs/<lang>.json`;
   a one-segment domain is `<contractdir>/panel/panel.json` as before. The FILE path is `<contractdir>/<domain>/<last segment>.json`, named by the LAST segment; the `$id` is not a file path:
   it is `https://openmixer.org/contract/<domain>` with the whole domain path and no `.json` (`.../contract/dsp/kernels`). A C name made from a domain
@@ -244,7 +247,7 @@ OpenAPI 3.1 document is (which is JSON Schema 2020-12, the format of our shapes,
   `requires` names them: a list of names in ascending order, each once, no version (`["plugin-db"]`; the devel wave 2026-11-24, no
   hand-kept floors). It is the `requires` every data file rebuilt from the domain carries (docs/render.md,
   `render --with-domain`). A domain that refers to nothing has no `info.x-requires`. A map (the floors of before
-  the devel wave 2026-11-24, refused by name), an empty list, a name that is no package or domain name (`[a-z][a-z0-9-]*`, segments
+  the devel wave 2026-11-24, refused by name), an empty list, a name that is no package or domain name ([grammar.md](grammar.md), segments
   joined by `/`) and names out of order or twice are refused (`contract.manifest.invalid`, naming `x-requires`) by
   the build reader, the TypeScript runtime reader and the C loader alike. The names are held by the read of a
   contract directory (`contract.package.absent`, naming the package), for an installed domain and for one rebuilt
@@ -319,10 +322,16 @@ path.
 
   A domain-only owner, a package whose contract is only domains (plugin-hostd-protocol's `plugin-hostd`, omx-clap's
   `host` and `omx-clap`), installs no data file: `install-contract-dir.sh --owner <package> <version> <contractdir>
-  <domain>...` writes its manifest with `"files": {}` and `"domains"`, the domains its contract is, each
+  <domain>...` writes its manifest with `"files": {}` and `"domains"`, the domains at the top of the directory, each
   installed by its own `--domain` call, which names the same package. The reader refuses a listed domain that is not installed
   (`contract.manifest.mismatch`), and a manifest with no file and no `domains` (`contract.manifest.invalid`): a
   plain install of a directory with no data file is still refused.
+
+  `domains` holds the domains at the top of the contract directory only. A package whose domains are all nested
+  (plugin-hostd's `plugin-hostd/grouping` and `plugin-hostd/history`) names none: after they are installed it runs
+  `install-contract-dir.sh --owner <package> <version> <contractdir>`, and its manifest says `"domains": []`. The
+  installer writes that manifest, and the reader takes it, only where a nested domain of the package is installed;
+  otherwise the reader refuses it (`contract.manifest.invalid`), as it refuses a manifest that lists a nested domain.
 
   `package` is the directory's name and `x-omx-contract` the format its files were installed for, `MAJOR.MINOR` of
   the schema beside the installer, the field and the rule of a domain document (above): a manifest without it is
@@ -349,7 +358,7 @@ path.
   a package that does not own it is refused, the file and both names given (exit 1; omx-contract#88). The install is
   where the binding is checked, because only the installing build knows which package will own the path; the reader
   reads a contract directory whatever installed it. The domain is the path after the last `contract.d/` component; a name whose
-  segments are not `[a-z][a-z0-9-]*` is a usage error (exit 2). What the reader would refuse is refused (exit 1, the
+  segments are not a `name` of the grammar ([grammar.md](grammar.md)) is a usage error (exit 2). What the reader would refuse is refused (exit 1, the
   file named): no `<leaf>.json`, a document without `x-omx-contract` or of another MAJOR than the schema beside the
   script, any other file, a symlink, and a directory already holding the `MANIFEST.json` of
   another package than the document's owner. A subdirectory that holds its own `<its name>.json` is a

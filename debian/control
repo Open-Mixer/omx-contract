@@ -75,7 +75,7 @@ Description: one shared source of truth for every OpenMixer knob, range, default
 Package: omx-contract
 Architecture: all
 Section: devel
-Depends: ${misc:Depends}, nodejs, omx-contract-data (= ${source:Version})
+Depends: ${misc:Depends}, nodejs, node-typescript (>= 4.8.4~), python3, omx-contract-data (= ${source:Version})
 Recommends: pkgconf | pkg-config
 Description: command that checks and renders the OpenMixer declarations
  A fader range, a default, a plugin parameter, a supported sample rate: in
@@ -85,8 +85,9 @@ Description: command that checks and renders the OpenMixer declarations
  This package holds the omx-contract command, which validates, formats and
  renders the declarations, and reads the contract directory the packages
  install their definitions into as one checked set. It carries the npm
- packages it runs on (ajv and its dependencies), so it needs node and
- nothing else.
+ packages it runs on (ajv and its dependencies). It also holds
+ omx-contract-ratchet, the contract check of every OpenMixer repository,
+ which reads sources with typescript and python3.
  .
  Its documentation is on openmixer.org.
 

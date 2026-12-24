@@ -1972,6 +1972,227 @@ export declare const TEMPO_CLOCK: {
 };
 
 /**
+ * What a term of a plugin format is: the kind of a terms item's entry (docs/contract-dir.md, "Domains"). The schema's list of kinds is rendered from these words.
+ *
+ * Why: omx-contract reads the terms items of every plugin format, so it owns the words an entry states; the schema and the owners of the terms read this list.
+ * @see contract.d/term/term.json
+ */
+export declare const TERM_KINDS: {
+  readonly specification: {
+    readonly word: "specification";
+    readonly doc: "A specification as a whole.";
+    readonly text: {
+      readonly en: "A specification as a whole.";
+    };
+  };
+  readonly class: {
+    readonly word: "class";
+    readonly doc: "A class of things a specification defines.";
+    readonly text: {
+      readonly en: "A class of things a specification defines.";
+    };
+  };
+  readonly pluginClass: {
+    readonly word: "plugin-class";
+    readonly doc: "A class a plugin is of.";
+    readonly text: {
+      readonly en: "A class a plugin is of.";
+    };
+  };
+  readonly property: {
+    readonly word: "property";
+    readonly doc: "A property a thing may carry.";
+    readonly text: {
+      readonly en: "A property a thing may carry.";
+    };
+  };
+  readonly datatype: {
+    readonly word: "datatype";
+    readonly doc: "A datatype a value may have.";
+    readonly text: {
+      readonly en: "A datatype a value may have.";
+    };
+  };
+  readonly portProperty: {
+    readonly word: "port-property";
+    readonly doc: "A property a port may carry.";
+    readonly text: {
+      readonly en: "A property a port may carry.";
+    };
+  };
+  readonly feature: {
+    readonly word: "feature";
+    readonly doc: "A feature a plugin may require or offer.";
+    readonly text: {
+      readonly en: "A feature a plugin may require or offer.";
+    };
+  };
+  readonly extensionData: {
+    readonly word: "extension-data";
+    readonly doc: "Data a plugin hands a host to extend it.";
+    readonly text: {
+      readonly en: "Data a plugin hands a host to extend it.";
+    };
+  };
+  readonly option: {
+    readonly word: "option";
+    readonly doc: "An option a host sets.";
+    readonly text: {
+      readonly en: "An option a host sets.";
+    };
+  };
+  readonly parameter: {
+    readonly word: "parameter";
+    readonly doc: "A parameter a host or plugin states.";
+    readonly text: {
+      readonly en: "A parameter a host or plugin states.";
+    };
+  };
+  readonly channel: {
+    readonly word: "channel";
+    readonly doc: "A channel designation.";
+    readonly text: {
+      readonly en: "A channel designation.";
+    };
+  };
+  readonly portProtocol: {
+    readonly word: "port-protocol";
+    readonly doc: "A protocol a port speaks.";
+    readonly text: {
+      readonly en: "A protocol a port speaks.";
+    };
+  };
+  readonly unit: {
+    readonly word: "unit";
+    readonly doc: "A unit a value is measured in.";
+    readonly text: {
+      readonly en: "A unit a value is measured in.";
+    };
+  };
+  readonly individual: {
+    readonly word: "individual";
+    readonly doc: "A named individual of a class.";
+    readonly text: {
+      readonly en: "A named individual of a class.";
+    };
+  };
+  readonly extension: {
+    readonly word: "extension";
+    readonly doc: "An extension a host or plugin may offer.";
+    readonly text: {
+      readonly en: "An extension a host or plugin may offer.";
+    };
+  };
+  readonly factory: {
+    readonly word: "factory";
+    readonly doc: "A factory a library exposes.";
+    readonly text: {
+      readonly en: "A factory a library exposes.";
+    };
+  };
+  readonly pluginFeature: {
+    readonly word: "plugin-feature";
+    readonly doc: "A feature a plugin declares about itself.";
+    readonly text: {
+      readonly en: "A feature a plugin declares about itself.";
+    };
+  };
+  readonly portType: {
+    readonly word: "port-type";
+    readonly doc: "A type a port may have.";
+    readonly text: {
+      readonly en: "A type a port may have.";
+    };
+  };
+  readonly windowApi: {
+    readonly word: "window-api";
+    readonly doc: "A windowing API a graphical interface may use.";
+    readonly text: {
+      readonly en: "A windowing API a graphical interface may use.";
+    };
+  };
+  readonly eventType: {
+    readonly word: "event-type";
+    readonly doc: "A type of event.";
+    readonly text: {
+      readonly en: "A type of event.";
+    };
+  };
+  readonly noteDialect: {
+    readonly word: "note-dialect";
+    readonly doc: "A dialect a note port speaks.";
+    readonly text: {
+      readonly en: "A dialect a note port speaks.";
+    };
+  };
+  readonly processStatus: {
+    readonly word: "process-status";
+    readonly doc: "A status a process call returns.";
+    readonly text: {
+      readonly en: "A status a process call returns.";
+    };
+  };
+  readonly logSeverity: {
+    readonly word: "log-severity";
+    readonly doc: "A severity a log line carries.";
+    readonly text: {
+      readonly en: "A severity a log line carries.";
+    };
+  };
+  readonly flag: {
+    readonly word: "flag";
+    readonly doc: "A bit of a set of flags.";
+    readonly text: {
+      readonly en: "A bit of a set of flags.";
+    };
+  };
+  readonly enumValue: {
+    readonly word: "enum-value";
+    readonly doc: "A value of an enumeration.";
+    readonly text: {
+      readonly en: "A value of an enumeration.";
+    };
+  };
+  readonly constant: {
+    readonly word: "constant";
+    readonly doc: "A constant a header declares.";
+    readonly text: {
+      readonly en: "A constant a header declares.";
+    };
+  };
+};
+
+/**
+ * What a term of a plugin format is to us: the status of a terms item's entry. The schema's list of statuses is rendered from these words.
+ *
+ * Why: omx-contract reads the terms items of every plugin format, so it owns the words an entry states; the schema and the owners of the terms read this list.
+ * @see contract.d/term/term.json
+ */
+export declare const TERM_STATUSES: {
+  readonly used: {
+    readonly word: "used";
+    readonly doc: "A consumer reads or writes the term today.";
+    readonly text: {
+      readonly en: "A consumer reads or writes the term today.";
+    };
+  };
+  readonly supportedLater: {
+    readonly word: "supported-later";
+    readonly doc: "An issue brings the term.";
+    readonly text: {
+      readonly en: "An issue brings the term.";
+    };
+  };
+  readonly outOfScope: {
+    readonly word: "out-of-scope";
+    readonly doc: "A ruling keeps the term out.";
+    readonly text: {
+      readonly en: "A ruling keeps the term out.";
+    };
+  };
+};
+
+/**
  * The words of CONSOLE_DISPLAY_MODES, in their declared order.
  * @see contract.d/console/console.json
  */
@@ -2048,3 +2269,15 @@ export declare const PARAM_MEANINGS_WORDS: readonly ["gain", "threshold", "ratio
  * @see contract.d/param/param.json
  */
 export declare const PARAM_FILTER_RESPONSES_WORDS: readonly ["peaking", "lowShelf", "highShelf", "highpass", "lowpass", "notch", "bandpass", "allpass1", "allpass2"];
+
+/**
+ * The words of TERM_KINDS, in their declared order.
+ * @see contract.d/term/term.json
+ */
+export declare const TERM_KINDS_WORDS: readonly ["specification", "class", "plugin-class", "property", "datatype", "port-property", "feature", "extension-data", "option", "parameter", "channel", "port-protocol", "unit", "individual", "extension", "factory", "plugin-feature", "port-type", "window-api", "event-type", "note-dialect", "process-status", "log-severity", "flag", "enum-value", "constant"];
+
+/**
+ * The words of TERM_STATUSES, in their declared order.
+ * @see contract.d/term/term.json
+ */
+export declare const TERM_STATUSES_WORDS: readonly ["used", "supported-later", "out-of-scope"];

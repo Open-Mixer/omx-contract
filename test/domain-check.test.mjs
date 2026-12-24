@@ -10,6 +10,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { CONTRACT_FORMAT, loadContractDir } from '../lib/contract-dir.mjs';
+import { TEXT_FORMS } from '../lib/text-form.mjs';
 import { ROOT } from './helpers.mjs';
 
 const SCRATCH = mkdtempSync(join(tmpdir(), 'omx-domain-check-'));
@@ -201,11 +202,92 @@ test('validate: every bad item is one line, naming file, item and rule', () => {
   assert.match(lines[1], /pad\/pad\.json: PAD_MODES: domain-x-since/);
 });
 
+test('validate: a word may say when it came, and then by the item\'s rule', () => {
+  // only a verb carries one, and a verb's hosts are the words of HOSTING_VERB_HOSTS
+  const hosts = doc('1.0.0');
+  Object.assign(hosts, { $id: 'https://openmixer.org/contract/hosting', components: { schemas: { HOSTING_VERB_HOSTS: { description: 'The hosts.', 'x-since': '1.0.0', 'x-kind': 'words', oneOf: [word('hostd', 0)] } } } });
+  const at = (since) => {
+    const d = doc('1.2.0');
+    const verbs = d.components.schemas.PAD_KINDS;
+    verbs['x-kind'] = 'verbs';
+    for (const w of verbs.oneOf) Object.assign(w, { 'x-format': w.const, 'x-reply': 'resp 0', 'x-implemented-by': { hostd: 'required' } });
+    if (since !== undefined) verbs.oneOf[1]['x-since'] = since;
+    const root = dirWith(d);
+    mkdirSync(join(root, 'hosting'));
+    writeFileSync(join(root, 'hosting', 'hosting.json'), JSON.stringify(hosts));
+    return cli('validate', '--contract-dir', root);
+  };
+  const plain = at(undefined);
+  assert.equal(plain.status, 0, plain.stderr);
+  assert.equal(at('1.1.0').status, 0);
+  const above = at('1.3.0');
+  assert.equal(above.status, 1);
+  assert.match(above.stderr, /PAD_KINDS: domain-x-since: the word "beta": x-since 1\.3\.0 is above the document's info\.version 1\.2\.0/);
+});
+
+test('validate: a word is written as the grammar says, by the x-kind of its item (docs/grammar.md)', () => {
+  const at = (kind, bad) => { const d = doc('1.2.0'); const s = d.components.schemas.PAD_KINDS; if (kind) s['x-kind'] = kind; s.oneOf[1].const = bad; return cli('validate', '--contract-dir', dirWith(d)); };
+  const code = at('codes', 'PAD_BUSY');
+  assert.equal(code.status, 1, 'an upper-case code passed');
+  assert.ok(code.stderr.includes('pad/pad.json: PAD_KINDS: text-form: the word "PAD_BUSY" is not written as code'), code.stderr);
+  // any other word is refused earlier, by the same production in the schema
+  const bare = at(undefined, '<1.5GHz');
+  assert.equal(bare.status, 1);
+  assert.ok(bare.stderr.includes(`/words/beta/word must match pattern "^${TEXT_FORMS['word-id']}$"`), bare.stderr);
+  const ok = at(undefined, '1.5GHz');
+  assert.equal(ok.status, 0, ok.stderr);
+});
+
 test('the reader opens a document whose x-since is above its info.version: only validate refuses it', () => {
   const d = doc('1.2.0');
   d.components.schemas.PAD_MODES['x-since'] = '9.0.0';
   delete d.components.schemas.PAD_KINDS['x-since'];
   assert.ok(loadContractDir({ dir: dirWith(d) }).packages.has('pad'));
+});
+
+/** The document `d` and the Spanish catalog `messages` as `<root>/pad/`, `root` a contract.d of its own beside an empty data/. */
+function padTree(d, messages) {
+  const tree = join(SCRATCH, `t-${n++}`);
+  mkdirSync(join(tree, 'data'), { recursive: true });
+  mkdirSync(join(tree, 'contract.d/pad/catalogs'), { recursive: true });
+  writeFileSync(join(tree, 'contract.d/pad/pad.json'), JSON.stringify(d));
+  writeFileSync(join(tree, 'contract.d/pad/catalogs/es.json'), JSON.stringify({ kind: 'catalog', lang: 'es', owner: 'omx-pad', messages }));
+  return tree;
+}
+
+/** The three ways `validate` reads a domain: installed, named by --with-domain (over both kinds of read), and of the tree --data is in. */
+const READS = {
+  installed: (t) => ['--contract-dir', join(t, 'contract.d')],
+  'the own tree': (t) => ['--data', join(t, 'data')],
+  '--with-domain over a data directory': (t) => ['--data', join(padTree(doc(), {}), 'data'), '--with-domain', join(t, 'contract.d/pad')],
+  '--with-domain over a contract directory': (t) => {
+    const other = { ...doc(), $id: 'https://openmixer.org/contract/mat', components: { schemas: { MAT_KINDS: doc().components.schemas.PAD_KINDS } } };
+    const root = join(SCRATCH, `c-${n++}`);
+    mkdirSync(join(root, 'mat'), { recursive: true });
+    writeFileSync(join(root, 'mat/mat.json'), JSON.stringify(other));
+    return ['--contract-dir', root, '--with-domain', join(t, 'contract.d/pad')];
+  },
+};
+
+test('validate: the rules of a domain and of its catalogs hold however the domain is read', () => {
+  const codes = () => { const d = doc(); Object.assign(d.components.schemas.PAD_KINDS, { 'x-kind': 'codes', oneOf: [word('pad.busy', 0), word('pad.gone', 1)].map((w) => ({ ...w, title: w.const.replace('pad.', 'pad'), 'x-text': 'The pad.' })) }); return d; };
+  const since = codes(); since.components.schemas.PAD_MODES['x-since'] = '9.0.0';
+  const upper = codes(); upper.components.schemas.PAD_KINDS.oneOf[1].const = 'PAD_GONE';
+  const say = (key) => ({ [key]: { text: 'El pad ocupado.', by: 'human' } });
+  const cases = [
+    ['good', codes(), say('PAD_KINDS.pad.busy'), null],
+    ['a bare key', codes(), say('pad.busy'), /pad\/catalogs\/es\.json: pad\.busy: catalog-key: .*its key is PAD_KINDS\.pad\.busy$/m],
+    ['an unknown word', codes(), say('PAD_KINDS.pad.nope'), /pad\/catalogs\/es\.json: PAD_KINDS\.pad\.nope: catalog-key: .*is no code or word/],
+    ['a future x-since', since, {}, /pad\/pad\.json: PAD_MODES: domain-x-since: x-since 9\.0\.0 is above/],
+    ['an upper-case code', upper, {}, /pad\/pad\.json: PAD_KINDS: text-form: the word "PAD_GONE"/],
+  ];
+  for (const [read, args] of Object.entries(READS)) {
+    for (const [what, d, messages, refused] of cases) {
+      const r = cli('validate', ...args(padTree(d, messages)));
+      assert.equal(r.status, refused ? 1 : 0, `${read}: ${what}: ${r.stdout}${r.stderr}`);
+      if (refused) assert.match(r.stderr, refused, `${read}: ${what}`);
+    }
+  }
 });
 
 /** `doc(version)` marked stable: the append-only ratchet of omx-contract#89 holds it. */
@@ -231,6 +313,14 @@ test('domain check, stable: an item removed and a code shifted are refused withi
   assert.equal(r.status, 1);
   assert.match(r.stderr, /pad: PAD_KINDS: gamma: x-code shifted from 2 to 1 in the stable major 1/);
   assert.equal(check(s('2.0.0', true), s('1.2.0', false)).status, 0);
+});
+
+test('domain check, stable: a major going down is refused as that alone, whatever words went with it (#89)', () => {
+  const below = stable('1.3.0');
+  below.components.schemas.PAD_MODES.oneOf.pop();
+  const r = check(below, stable('2.0.0'));
+  assert.equal(r.status, 1, r.stdout);
+  assert.equal(r.stderr, "pad: info.version: 1.3.0 is below 2.0.0, the committed version: a domain's version only rises\n");
 });
 
 test('domain check, stable: a word added needs a MINOR, a PATCH is refused (#89)', () => {

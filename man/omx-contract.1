@@ -1,98 +1,41 @@
 .\" SPDX-License-Identifier: GPL-3.0-or-later
 .\" Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
-.TH OMX-CONTRACT 1 2026-10-17 omx-contract "User Commands"
+.TH OMX-CONTRACT 1 2026-12-23 omx-contract "User Commands"
 .SH NAME
 omx-contract \- validate, format and render the OpenMixer declarations
 .SH SYNOPSIS
 .B omx-contract validate
-.RI [ input ]
+[\fIinput\fR] [\fB\-\-catalogs\fR \fIdir\fR]
 .br
-.B omx-contract restated-words
-.I repo-dir
-.RB ( \-\-all " |"
-.BI \-\-item " NAME"
-.RB ...)
-.RB [ \-\-known
-.IR n ]
-.RB [ \-\-sabotage ]
-.RB [ \-\-contract\-dir
-.IR dir ]
-.br
-.B omx-contract check-names
-.I repo-dir
-.RB [ \-\-module
-.IR module ]
-.RB [ \-\-installed
-.IR includedir ]
-.br
-.B omx-contract migrate-names
-.RB [ \-\-check ]
-.I repo-dir
-.RB [ \-\-module
-.IR module ]
+.B omx-contract domain
+\fBcheck\fR \fInew.json\fR \fIcommitted.json\fR
 .br
 .B omx-contract fmt
-.RB [ \-\-check ]
-.RI [ input ]
+[\fB\-\-check\fR] [\fIinput\fR]
 .br
-.B omx-contract render \-\-target
-.BR c | ts | json | lv2 | md
-.B \-\-out
-.I dir
-.RB [ \-\-check ]
-.RI [ input
-.RB [ \-\-package
-.IR name ]
-|
-.B \-\-sheet
-.IR fixture.json ]
+.B omx-contract render
+\fB\-\-target\fR \fIc|ts|json|lv2|md|py\fR \fB\-\-out\fR \fIout\fR [\fB\-\-check\fR] [\fB\-\-shapes\fR [\fB\-\-shapes\-dir\fR \fIdir\fR]] [\fIinput\fR [\fB\-\-package\fR \fIname\fR]]
 .br
 .B omx-contract semver
-.I previous-tag
-|
-.B \-\-from\-dir
-.I dir
-.B \-\-from\-version
-.I x.y.z
-.RB [ \-\-version
-.IR x.y.z ]
+(\fIprevious\-tag\fR | \fB\-\-from\-dir\fR \fIdata\-dir\fR \fB\-\-from\-version\fR \fIx.y.z\fR) [\fB\-\-report\fR] [\fB\-\-schema\-version\fR] [\fB\-\-version\fR \fIx.y.z\fR] [\fIinput\fR]
 .br
 .B omx-contract links
-.RB [ \-\-check ]
-.RB [ \-\-root
-.IR tree ]
-.RI [ input ]
-.RB [ \-\-package
-.IR name ]
-.RB [ \-\-at
-.IR package = tree ]...
-.RB [ \-\-require\-impl ]
-.RB [ \-\-json ]
+[\fB\-\-check\fR] [\fB\-\-root\fR \fItree\fR] [\fIinput\fR] [\fB\-\-package\fR \fIname\fR] [\fB\-\-at\fR \fIpackage\fR=\fItree\fR]... [\fB\-\-require\-impl\fR]
 .br
 .B omx-contract translate
-.RB [ \-\-check ]
-.RB [ \-\-lang
-.IR xx ]
-.RB [ \-\-owner
-.I tree
-|
-.I input
-.B \-\-catalogs
-.I dir
-|
-.B \-\-source
-.I file
-.B \-\-catalogs
-.IR dir ]
-.RB [ \-\-package
-.IR name ]
-.RB [ \-\-model
-.IR alias ]
-.RB [ \-\-batch
-.IR n ]
+[\fB\-\-check\fR] [\fB\-\-lang\fR \fIxx\fR] [\fB\-\-owner\fR \fItree\fR | \fIinput\fR \fB\-\-catalogs\fR \fIcatalogs\fR | \fB\-\-source\fR \fIfile\fR \fB\-\-catalogs\fR \fIcatalogs\fR] [\fB\-\-package\fR \fIname\fR] [\fB\-\-model\fR \fIalias\fR] [\fB\-\-batch\fR \fIn\fR]
 .br
-.B omx-contract units \-\-check
-.IR path ...
+.B omx-contract units
+\fIpath\fR... \fB\-\-check\fR
+.br
+.B omx-contract check-names
+\fIrepo\-dir\fR [\fB\-\-module\fR \fIm\fR] [\fB\-\-installed\fR \fIinclude\-dir\fR] [\fB\-\-table\fR \fImodules.json\fR]
+.br
+.B omx-contract migrate-names
+[\fB\-\-check\fR] \fIrepo\-dir\fR [\fB\-\-module\fR \fIm\fR] [\fB\-\-table\fR \fImodules.json\fR]
+.br
+.B omx-contract restated-words
+\fIrepo\-dir\fR (\fB\-\-all\fR | \fB\-\-item\fR \fINAME\fR...) [\fB\-\-known\fR \fIn\fR] [\fB\-\-sabotage\fR] [\fB\-\-contract\-dir\fR \fIdir\fR]
 .SH DESCRIPTION
 .B omx-contract
 reads the OpenMixer declarations, the JSON data every knob, range and default
@@ -124,6 +67,13 @@ A contract directory input takes
 (repeatable) to require a package at a release, and
 .B \-\-json
 to print a refusal as JSON on standard output as well.
+.BI \-\-with\-domain " dir"
+(repeatable) joins the domain of a
+.I <domain>/<name>.json
+document that is not installed to any input.
+.PP
+A command line is held to the synopsis above: an unknown or misspelt option, one given twice, one with no value, a word
+too many and a file or directory that is not there are usage errors (exit 2).
 .SH COMMANDS
 .TP
 .B validate
@@ -174,7 +124,8 @@ and the run fails; a person's entry is never made again. It refuses to run
 inside a package build. With
 .BR \-\-check ,
 no endpoint is used: every language of languages.json must have a catalog,
-whole, with no stale entry. With
+whole, with no stale entry and no entry, a person's included, whose
+placeholders are not exactly the source sentence's. With
 .BR \-\-source ,
 the source sentences are a file mapping each key to its English sentence and
 its args, for strings that are no contract data (a surface's own).

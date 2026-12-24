@@ -114,6 +114,12 @@ test('a domain\'s catalogs/<lang>.json sit beside its document; a malformed one 
   assert.ok(loadContractDir({ dir: root }).items.has('PANEL_FAMILIES'));
   writeFileSync(join(root, 'panel', 'catalogs', 'ca.json'), JSON.stringify({ kind: 'catalog', lang: 'de', owner: 'omx-panel', messages: {} }));
   assert.equal(refusalOf(root), CONTRACT_CODES.catalogInvalid);
+  // the runtime reader needs lang and messages only; the directory's check wants kind and owner too, and names the file
+  for (const lacks of [{ owner: 'omx-panel' }, { kind: 'catalog' }, { kind: 'words', owner: 'omx-panel' }]) {
+    writeFileSync(join(root, 'panel', 'catalogs', 'ca.json'), JSON.stringify({ ...lacks, lang: 'ca', messages: {} }));
+    const e = refusalError(root);
+    assert.deepEqual([e.code, e.file], [CONTRACT_CODES.catalogInvalid, 'panel/catalogs/ca.json'], JSON.stringify(lacks));
+  }
 });
 
 test('refused: a second file beside the document, and no document', () => {

@@ -13,6 +13,7 @@ import { existsSync, lstatSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { refuse } from './codes.mjs';
 import { FORMAT, FORMAT_MAJOR } from './format.mjs';
+import { DOMAIN_BASE, textForm } from './text-form.mjs';
 import { parseStrict } from './json-strict.mjs';
 import { placeholdersOf } from './placeholders.mjs';
 
@@ -32,12 +33,10 @@ type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
 const str = (o: unknown, k: string): string | undefined => (isObj(o) && typeof o[k] === 'string' ? (o[k] as string) : undefined);
 
-const VERSION = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
+const VERSION = textForm('version');
 // info.x-requires: a list of package or domain names, no version (docs/contract-dir.md, "Domains"; the devel wave 2026-11-24)
-const REQUIRED = /^[a-z][a-z0-9-]*(?:\/[a-z][a-z0-9-]*)*$/;
-const NAME = /^[A-Za-z0-9_-]+(\/[A-Za-z0-9_-]+)*$/;
-const LANG = /^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$/;
-const ID_PREFIX = 'https://openmixer.org/contract/';
+const NAME = textForm('domain-name');
+const LANG = textForm('lang-tag');
 const triple = (v: string): bigint[] => VERSION.exec(v)!.slice(1, 4).map(BigInt);
 const below = (have: bigint[], floor: bigint[]): boolean => {
   for (let i = 0; i < 3; i++) if (have[i] !== floor[i]) return have[i]! < floor[i]!;
@@ -203,9 +202,11 @@ function readParams(item: string, props: Obj, path: string, domain: string): Ran
  * and validate it as the C loader does. `needs` is the version floor `x.y.z`, or null for none.
  * @throws ContractRefusal contract.dir.absent, contract.file.not-json, contract.file.invalid, contract.manifest.invalid,
  * contract.package.too-old or contract.catalog.invalid, with the message and the member the C loader gives.
+ * PRE: `domain` is a `domain-name` and `needs` a `version` of the grammar (docs/grammar.md), or it is refused.
+ * POST: every item of the document that is a words, range or scalar item is served, under one name each.
  */
 export function openDomainAt(dirs: string | readonly string[], domain: string, needs: string | null = null): Domain {
-  if (!NAME.test(domain)) refuse('fileInvalid', domain, `"${domain}" is no domain name: slash-separated segments of letters, digits, - and _, none empty, "." or "..".`);
+  if (!NAME.test(domain)) refuse('fileInvalid', domain, `"${domain}" is no domain name: lower-case names of letters and digits, words joined by one -, separated by /.`);
   if (Buffer.byteLength(domain) > DOMAIN_NAME_MAX) refuse('manifestInvalid', domain, `The domain name is ${Buffer.byteLength(domain)} bytes, longer than ${DOMAIN_NAME_MAX}.`);
   if (needs !== null && !VERSION.test(needs)) refuse('fileInvalid', domain, `The version floor "${needs}" asked of the domain ${domain} is not x.y.z.`);
   const roots = (typeof dirs === 'string' ? dirs.split(':') : [...dirs]).filter(Boolean);
@@ -217,7 +218,7 @@ export function openDomainAt(dirs: string | readonly string[], domain: string, n
   const lead = `The domain ${domain} at ${path}`;
   if (!isObj(doc)) refuse('fileInvalid', rel, `${lead} is not a JSON object.`);
   const d = doc as Obj;
-  const want = `${ID_PREFIX}${domain}`;
+  const want = `${DOMAIN_BASE}${domain}`;
   if (d.$id !== want) refuse('manifestInvalid', rel, `${lead}: $id is "${typeof d.$id === 'string' ? d.$id : '(absent)'}", and must be "${want}".`);
   const format = str(d, 'x-omx-contract');
   if (format === undefined || !FORMAT.test(format)) refuse('manifestInvalid', rel, `${lead}: x-omx-contract is ${format === undefined ? '(absent)' : `"${format}"`}, and must be the omx-contract format the document is written in, MAJOR.MINOR.`);
@@ -236,7 +237,7 @@ export function openDomainAt(dirs: string | readonly string[], domain: string, n
     let prev: string | undefined;
     for (const k of req as unknown[]) {
       if (typeof k !== 'string') refuse('manifestInvalid', rel, `${lead}: info.x-requires names a non-string, which is no package or domain name.`);
-      if (!REQUIRED.test(k as string)) refuse('manifestInvalid', rel, `${lead}: info.x-requires names "${k as string}", which is no package or domain name.`);
+      if (!NAME.test(k as string)) refuse('manifestInvalid', rel, `${lead}: info.x-requires names "${k as string}", which is no package or domain name.`);
       if (prev !== undefined && !(prev < (k as string))) refuse('manifestInvalid', rel, `${lead}: info.x-requires is not in ascending order, each name once ("${prev}" before "${k as string}").`);
       prev = k as string;
     }
@@ -259,5 +260,6 @@ export function openDomainAt(dirs: string | readonly string[], domain: string, n
     else if (o['x-kind'] === 'scalar') scalars.set(name, readScalar(name, o, rel, domain));
     // a schema that is no words, range or scalar item (a sheet) is not served
   }
+  if (words.size + ranges.size + scalars.size > Object.keys(schemas as Obj).length) throw new Error('openDomainAt: POST broken: an item is served once');
   return new Domain(words, ranges, readCatalogs(join(root, domain), domain), scalars);
 }

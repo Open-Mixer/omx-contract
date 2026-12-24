@@ -170,3 +170,39 @@ test('render --with-domain names a nested domain by its path after the last cont
   assert.equal(r.status, 0, r.stderr);
   assert.match(readFileSync(join(out, 'omx-owned/vocabulary.h'), 'utf8'), /OWNED_NESTED_MODES \(contract\.d\/owned\/nested\/nested\.json\)/);
 });
+
+// A domain's own catalog is keyed as its readers look a sentence up, <ITEM>.<word>, a reply code's too: keyed by the bare
+// code a sentence is never shown, and the reader says nothing (it gives the English one).
+test('a reply code in a domain\'s catalog is keyed <ITEM>.<word>: the reader returns it, and the bare code is refused by validate and translate --check', async () => {
+  const { openDomainAt } = await import('../lib/domain-reader.mjs');
+  const { catalogKeys } = await import('../lib/catalog.mjs');
+  const { unreachedProblems } = await import('../lib/translate.mjs');
+  const en = 'The host is busy; try again.';
+  const es = 'El host está ocupado; inténtalo de nuevo.';
+  const key = 'OWNED_HOST_REPLY_CODES.reply.owned-host.busy';
+  /** A contract directory whose owned-host domain has one Spanish sentence under `k`. */
+  const dirOf = (k) => {
+    const root = join(SCRATCH, `reach-${n++}`);
+    mkdirSync(join(root, 'owned-host/catalogs'), { recursive: true });
+    writeFileSync(join(root, 'owned-host/owned-host.json'), JSON.stringify(HOST));
+    writeFileSync(join(root, 'owned-host/catalogs/es.json'), JSON.stringify({ kind: 'catalog', lang: 'es', owner: 'omx-owned', messages: { [k]: { text: es, by: 'human' } } }));
+    return root;
+  };
+  const check = (root, ...more) => cli('translate', '--check', '--lang', 'es', '--contract-dir', root, '--catalogs', join(root, 'owned-host/catalogs'), ...more);
+
+  const good = dirOf(key);
+  assert.equal(openDomainAt([good], 'owned-host').text('es', key), es);
+  assert.deepEqual(unreachedProblems(good, 'owned-host'), []);
+  assert.equal(cli('validate', '--contract-dir', good).status, 0, cli('validate', '--contract-dir', good).stderr);
+  assert.equal(check(good).status, 0, check(good).stderr);
+  assert.match(check(good, '--package', 'owned').stderr, /holds the catalogs of the domain owned-host, and --package names owned/);
+
+  const bare = dirOf('reply.owned-host.busy');
+  assert.equal(openDomainAt([bare], 'owned-host').text('es', key), en, 'the reader cannot say it: English, and no error');
+  assert.deepEqual(unreachedProblems(bare, 'owned-host').map((p) => [p.rule, p.item]), [['catalog-unreached', 'reply.owned-host.busy']]);
+  for (const r of [cli('validate', '--contract-dir', bare), check(bare)]) {
+    assert.equal(r.status, 1, r.stdout);
+    assert.match(r.stderr, new RegExp(`reply\\.owned-host\\.busy: catalog-key: .*its key is ${key.replace(/\./g, '\\.')}`));
+  }
+  assert.throws(() => catalogKeys(new Map(), { owner: 'a', domain: 'b' }), /not both/);
+});

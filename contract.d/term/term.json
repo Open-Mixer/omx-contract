@@ -1,0 +1,234 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openmixer.org/contract/term",
+  "x-omx-contract": "0.23",
+  "info": {
+    "title": "What a term of a plugin format is, and what it is to us",
+    "version": "0.1.0",
+    "x-owner": "omx-contract",
+    "x-stability": "experimental"
+  },
+  "components": {
+    "schemas": {
+      "TERM_KINDS": {
+        "description": "What a term of a plugin format is: the kind of a terms item's entry (docs/contract-dir.md, \"Domains\"). The schema's list of kinds is rendered from these words.",
+        "x-since": "0.1.0",
+        "x-why": "omx-contract reads the terms items of every plugin format, so it owns the words an entry states; the schema and the owners of the terms read this list.",
+        "oneOf": [
+          {
+            "const": "specification",
+            "title": "specification",
+            "description": "A specification as a whole.",
+            "x-code": 0,
+            "x-text": "A specification as a whole."
+          },
+          {
+            "const": "class",
+            "title": "class",
+            "description": "A class of things a specification defines.",
+            "x-code": 1,
+            "x-text": "A class of things a specification defines."
+          },
+          {
+            "const": "plugin-class",
+            "title": "pluginClass",
+            "description": "A class a plugin is of.",
+            "x-code": 2,
+            "x-text": "A class a plugin is of."
+          },
+          {
+            "const": "property",
+            "title": "property",
+            "description": "A property a thing may carry.",
+            "x-code": 3,
+            "x-text": "A property a thing may carry."
+          },
+          {
+            "const": "datatype",
+            "title": "datatype",
+            "description": "A datatype a value may have.",
+            "x-code": 4,
+            "x-text": "A datatype a value may have."
+          },
+          {
+            "const": "port-property",
+            "title": "portProperty",
+            "description": "A property a port may carry.",
+            "x-code": 5,
+            "x-text": "A property a port may carry."
+          },
+          {
+            "const": "feature",
+            "title": "feature",
+            "description": "A feature a plugin may require or offer.",
+            "x-code": 6,
+            "x-text": "A feature a plugin may require or offer."
+          },
+          {
+            "const": "extension-data",
+            "title": "extensionData",
+            "description": "Data a plugin hands a host to extend it.",
+            "x-code": 7,
+            "x-text": "Data a plugin hands a host to extend it."
+          },
+          {
+            "const": "option",
+            "title": "option",
+            "description": "An option a host sets.",
+            "x-code": 8,
+            "x-text": "An option a host sets."
+          },
+          {
+            "const": "parameter",
+            "title": "parameter",
+            "description": "A parameter a host or plugin states.",
+            "x-code": 9,
+            "x-text": "A parameter a host or plugin states."
+          },
+          {
+            "const": "channel",
+            "title": "channel",
+            "description": "A channel designation.",
+            "x-code": 10,
+            "x-text": "A channel designation."
+          },
+          {
+            "const": "port-protocol",
+            "title": "portProtocol",
+            "description": "A protocol a port speaks.",
+            "x-code": 11,
+            "x-text": "A protocol a port speaks."
+          },
+          {
+            "const": "unit",
+            "title": "unit",
+            "description": "A unit a value is measured in.",
+            "x-code": 12,
+            "x-text": "A unit a value is measured in."
+          },
+          {
+            "const": "individual",
+            "title": "individual",
+            "description": "A named individual of a class.",
+            "x-code": 13,
+            "x-text": "A named individual of a class."
+          },
+          {
+            "const": "extension",
+            "title": "extension",
+            "description": "An extension a host or plugin may offer.",
+            "x-code": 14,
+            "x-text": "An extension a host or plugin may offer."
+          },
+          {
+            "const": "factory",
+            "title": "factory",
+            "description": "A factory a library exposes.",
+            "x-code": 15,
+            "x-text": "A factory a library exposes."
+          },
+          {
+            "const": "plugin-feature",
+            "title": "pluginFeature",
+            "description": "A feature a plugin declares about itself.",
+            "x-code": 16,
+            "x-text": "A feature a plugin declares about itself."
+          },
+          {
+            "const": "port-type",
+            "title": "portType",
+            "description": "A type a port may have.",
+            "x-code": 17,
+            "x-text": "A type a port may have."
+          },
+          {
+            "const": "window-api",
+            "title": "windowApi",
+            "description": "A windowing API a graphical interface may use.",
+            "x-code": 18,
+            "x-text": "A windowing API a graphical interface may use."
+          },
+          {
+            "const": "event-type",
+            "title": "eventType",
+            "description": "A type of event.",
+            "x-code": 19,
+            "x-text": "A type of event."
+          },
+          {
+            "const": "note-dialect",
+            "title": "noteDialect",
+            "description": "A dialect a note port speaks.",
+            "x-code": 20,
+            "x-text": "A dialect a note port speaks."
+          },
+          {
+            "const": "process-status",
+            "title": "processStatus",
+            "description": "A status a process call returns.",
+            "x-code": 21,
+            "x-text": "A status a process call returns."
+          },
+          {
+            "const": "log-severity",
+            "title": "logSeverity",
+            "description": "A severity a log line carries.",
+            "x-code": 22,
+            "x-text": "A severity a log line carries."
+          },
+          {
+            "const": "flag",
+            "title": "flag",
+            "description": "A bit of a set of flags.",
+            "x-code": 23,
+            "x-text": "A bit of a set of flags."
+          },
+          {
+            "const": "enum-value",
+            "title": "enumValue",
+            "description": "A value of an enumeration.",
+            "x-code": 24,
+            "x-text": "A value of an enumeration."
+          },
+          {
+            "const": "constant",
+            "title": "constant",
+            "description": "A constant a header declares.",
+            "x-code": 25,
+            "x-text": "A constant a header declares."
+          }
+        ],
+        "x-kind": "words"
+      },
+      "TERM_STATUSES": {
+        "description": "What a term of a plugin format is to us: the status of a terms item's entry. The schema's list of statuses is rendered from these words.",
+        "x-since": "0.1.0",
+        "x-why": "omx-contract reads the terms items of every plugin format, so it owns the words an entry states; the schema and the owners of the terms read this list.",
+        "oneOf": [
+          {
+            "const": "used",
+            "title": "used",
+            "description": "A consumer reads or writes the term today.",
+            "x-code": 0,
+            "x-text": "A consumer reads or writes the term today."
+          },
+          {
+            "const": "supported-later",
+            "title": "supportedLater",
+            "description": "An issue brings the term.",
+            "x-code": 1,
+            "x-text": "An issue brings the term."
+          },
+          {
+            "const": "out-of-scope",
+            "title": "outOfScope",
+            "description": "A ruling keeps the term out.",
+            "x-code": 2,
+            "x-text": "A ruling keeps the term out."
+          }
+        ],
+        "x-kind": "words"
+      }
+    }
+  }
+}

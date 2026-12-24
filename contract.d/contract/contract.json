@@ -4,7 +4,7 @@
   "x-omx-contract": "0.23",
   "info": {
     "title": "The refusal codes of the contract directory",
-    "version": "0.2.0",
+    "version": "0.2.1",
     "x-owner": "omx-contract",
     "x-stability": "experimental"
   },
@@ -639,7 +639,7 @@
           {
             "const": "contract.catalog.invalid",
             "title": "catalogInvalid",
-            "description": "a domain's catalog is not a regular file named by a language tag, or is not an object of {text, by} entries",
+            "description": "a domain's catalog is not a regular file named by a language tag, or is not an object whose entries each have a text and a by",
             "x-code": 56,
             "x-text": "The catalog at {path} cannot be read as a catalog of its domain. Fix the file or its name the detail points to.",
             "x-args": [

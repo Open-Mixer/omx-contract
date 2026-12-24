@@ -35,7 +35,7 @@ Python: `python3-omx-contract` (rpm and deb), the package `omx_contract` with th
 
 ```
 cc -c app.c $(pkg-config --cflags omx-contract)
-omx-contract render --target json --installed     # every declaration in the contract directory
+omx-contract render --target json --installed --out contract-json     # every declaration in the contract directory, one file each
 ```
 
 ```python

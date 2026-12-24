@@ -347,6 +347,13 @@ test('a header row that installs a hyphenated file name is refused by the table'
 test('moduleOfTree, headerProblems and hyphenatedFile, called alone', () => {
   assert.equal(moduleOfTree(join(SCRATCH, 'omx-dsp-core'), ROWS)?.module, 'omx-dsp', 'a tree under the repository the row renamed is the module');
   assert.equal(moduleOfTree(join(SCRATCH, 'nobody'), ROWS), undefined);
+  // a runner's checkout directory is no repository's name (j1-7): the origin says which module it is
+  const checkout = join(SCRATCH, 'j1-7');
+  for (const args of [['init', '-q', checkout], ['-C', checkout, 'remote', 'add', 'origin', 'https://forge.example/Open-Mixer/omx-dsp.git']]) {
+    const r = spawnSync('git', args, { encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr);
+  }
+  assert.equal(moduleOfTree(checkout, ROWS)?.module, 'omx-dsp', 'the origin names the module when the directory does not');
   assert.equal(hyphenatedFile('omx-dsp/meter-view.h'), 'meter-view.h');
   assert.equal(hyphenatedFile('plugin-hostd-protocol/mod_host.h'), undefined);
   const m = ROWS.modules[1];

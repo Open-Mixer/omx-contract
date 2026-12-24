@@ -62,7 +62,7 @@ test('the domain name is the path after the last contract.d/ component', () => {
   assert.ok(existsSync(join(to2, 'formats/clap/clap.json')));
 });
 
-test('a usage error is exit 2: no contract.d component, a name that is not [a-z][a-z0-9-]*, no directory', () => {
+test('a usage error is exit 2: no contract.d component, a segment that is no name, no directory', () => {
   const from = source();
   const plain = join(SCRATCH, `p-${n++}`, 'widget');
   cpSync(from, plain, { recursive: true });
@@ -148,6 +148,14 @@ function packageSource(files = { 'a.json': '{\n  "$schema": "../schema/omx-contr
   return from;
 }
 const SCHEMA_MAJOR_OF_TREE = Number(JSON.parse(readFileSync(join(ROOT, 'schema/omx-contract.schema.json'), 'utf8'))['x-omx-schema-version'].split('.')[0]);
+
+test('--owner lists domains at the top of the contract directory, as the reader does: a nested one is refused at install', () => {
+  const to = dest();
+  const r = run('--owner', 'pkg', '1.0.0', to, 'widget', 'pkg/part');
+  assert.equal(r.status, 2, r.stdout);
+  assert.ok(r.stderr.includes("'pkg/part' is no domain at the top of the contract directory"), r.stderr);
+  assert.ok(!existsSync(join(to, 'pkg/MANIFEST.json')));
+});
 
 test('the package mode installs at <contractdir>/<package>/, no major level: the manifest and $schema state the schema major', () => {
   const to = dest();

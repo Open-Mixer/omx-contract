@@ -9,7 +9,7 @@
 #   package-files.sh deb <dir of the debs>
 #
 # omx-contract-data holds data/ installed as contract.d/omx-contract/ (less scale-vectors.json, with its
-# MANIFEST.json), the contract, param, law, meter, tempo, rme, graph, oracle, engine and console domains (contract.d/contract/contract.json, contract.d/param/param.json, contract.d/law/law.json, contract.d/meter/meter.json, contract.d/tempo/tempo.json, contract.d/rme/rme.json, contract.d/graph/graph.json, contract.d/oracle/oracle.json, contract.d/engine/engine.json, contract.d/console/console.json), the schema, the committed renders and languages.json under share/omx-contract; each language pack its one catalog
+# MANIFEST.json), the contract, param, law, term, meter, tempo, rme, graph, oracle, engine and console domains (contract.d/contract/contract.json, contract.d/param/param.json, contract.d/law/law.json, contract.d/term/term.json, contract.d/meter/meter.json, contract.d/tempo/tempo.json, contract.d/rme/rme.json, contract.d/graph/graph.json, contract.d/oracle/oracle.json, contract.d/engine/engine.json, contract.d/console/console.json), the schema, the committed renders and languages.json under share/omx-contract; each language pack its one catalog
 # (share/omx-contract/catalogs/<lang>.json, a pack per language of languages.json); the development package the C
 # render, the hand-written C beside it (less omx-contract/domain.h and omx-contract/codes.h), omx-contract.pc, install-contract-dir.sh, the kernel recipe (recipes/, #227) and (RPM) the rpm macros; the command package the command, its tree under
 # /usr/lib/omx-contract and its man page; python3-omx-contract the package omx_contract (every module of python/omx_contract, and catalog and scale, the
@@ -71,6 +71,7 @@ for l in $langs; do packs="$packs $pack$l"; echo "/usr/share/omx-contract/catalo
   echo /usr/share/omx-contract/contract.d/contract/contract.json
   echo /usr/share/omx-contract/contract.d/param/param.json
   echo /usr/share/omx-contract/contract.d/law/law.json
+  echo /usr/share/omx-contract/contract.d/term/term.json
   echo /usr/share/omx-contract/contract.d/meter/meter.json
   echo /usr/share/omx-contract/contract.d/tempo/tempo.json
   echo /usr/share/omx-contract/contract.d/rme/rme.json
@@ -152,12 +153,15 @@ done
 # the command runs on node with no version (the code runs on every node the releases carry; a floor above a release's
 # node makes the package uninstallable there), and recommends pkg-config, which --installed
 # reads the contract directory through
+# omx-contract-ratchet reads TypeScript with typescript and Python with python3: without them a touched file is not measured
 f=$(pkgfile "$cli")
 if [ "$kind" = rpm ]; then
+  for r in typescript python3; do rpm -qp --requires "$f" | grep -Eq "^$r( |$)" || { echo "$cli: does not require $r"; bad=1; }; done
   rpm -qp --requires "$f" | grep -qx nodejs || { echo "$cli: does not require nodejs, with no version"; bad=1; }
   ! rpm -qp --requires "$f" | grep -q '^nodejs ' || { echo "$cli: requires nodejs at a version"; bad=1; }
   rpm -qp --recommends "$f" | grep -qx /usr/bin/pkg-config || { echo "$cli: does not recommend /usr/bin/pkg-config"; bad=1; }
 else
+  for r in node-typescript python3; do dpkg-deb -f "$f" Depends | tr ',' '\n' | sed 's/^ *//' | grep -Eq "^$r( |$)" || { echo "$cli: does not depend on $r"; bad=1; }; done
   dpkg-deb -f "$f" Depends | tr ',' '\n' | sed 's/^ *//' | grep -qx nodejs || { echo "$cli: does not depend on nodejs, with no version"; bad=1; }
   dpkg-deb -f "$f" Recommends | grep -Eq '(^|[ ,|])pkg-?conf' || { echo "$cli: does not recommend pkg-config"; bad=1; }
 fi

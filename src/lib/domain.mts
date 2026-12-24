@@ -8,12 +8,22 @@
 import assert from 'node:assert/strict';
 import { refuse } from './codes.mjs';
 import { FORMAT } from './format.mjs';
+import { DOMAIN_BASE, textForm } from './text-form.mjs';
 import type { JsonObject } from './json.mjs';
 import { readFileSync } from 'node:fs';
 import { placeholdersOf } from './placeholders.mjs';
 
-/** The stable `$id` of a domain: the URL every cross-domain reference names. */
-export const domainId = (name: string): string => `https://openmixer.org/contract/${name}`;
+/**
+ * The stable `$id` of a domain: the URL every cross-domain reference names.
+ * PRE: `name` is a `domain-name` of the grammar.
+ * POST: a `domain-id`.
+ */
+export function domainId(name: string): string {
+  assert.ok(textForm('domain-name').test(name), `domainId: PRE broken: ${JSON.stringify(name)} is no domain name`);
+  const id = `${DOMAIN_BASE}${name}`;
+  assert.ok(textForm('domain-id').test(id), 'domainId: POST broken: the id of a domain');
+  return id;
+}
 
 /** The one JSON Schema dialect a domain document is written in. */
 export const DOMAIN_SCHEMA = 'https://json-schema.org/draft/2020-12/schema';
@@ -71,9 +81,9 @@ export function domainOfPath(rel: string): string | undefined {
 }
 
 /** A domain's name: what a directory under a contractdir is called when it is not a schema major. */
-export const DOMAIN_NAME = /^[a-z][a-z0-9-]*$/;
+export const DOMAIN_NAME = textForm('name');
 
-const VERSION = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
+const VERSION = textForm('version');
 /** True when the MAJOR.MINOR.PATCH version `a` is below `b`. */
 export function versionBelow(a: string, b: string): boolean {
   const x = VERSION.exec(a)!.slice(1).map(Number);
@@ -82,16 +92,28 @@ export function versionBelow(a: string, b: string): boolean {
   return false;
 }
 
-const PACKAGE = /^[a-z][a-z0-9-]*$/;
-const ITEM = /^[A-Z][A-Z0-9_]*$/;
-const ARG = /^[a-z][A-Za-z0-9]*$/;
+const PACKAGE = textForm('name');
+const ITEM = textForm('item-name');
+const ARG = textForm('arg-name');
+const TITLE = textForm('title');
 /** A package or domain a domain's `info.x-requires` names: a package name, or a domain name with its `/` segments. */
-const REQUIRED = /^[a-z][a-z0-9-]*(?:\/[a-z][a-z0-9-]*)*$/;
-const PARAM_REF = /^https:\/\/openmixer\.org\/contract\/([a-z][a-z0-9-]*(?:\/[a-z][a-z0-9-]*)*)#\/components\/schemas\/([A-Z][A-Z0-9_]*)$/;
-const REF = /^https:\/\/openmixer\.org\/contract\/[a-z][a-z0-9-]*(?:\/[a-z][a-z0-9-]*)*#\/components\/schemas\/([A-Z][A-Z0-9_]*)$/;
+const REQUIRED = textForm('domain-name');
+const ITEM_URI = textForm('item-uri');
+/**
+ * The domain and the item a `$ref` to an item of a domain names.
+ * PRE: none; any value is read.
+ * POST: both names, or null for a value that is no such reference.
+ */
+function itemRef(ref: unknown): { domain: string; item: string } | null {
+  if (typeof ref !== 'string' || !ITEM_URI.test(ref)) return null;
+  const [id, at] = ref.split('#') as [string, string];
+  const to = { domain: id.slice(DOMAIN_BASE.length), item: at.slice(at.lastIndexOf('/') + 1) };
+  assert.ok(REQUIRED.test(to.domain) && ITEM.test(to.item), 'itemRef: POST broken: a domain name and an item name');
+  return to;
+}
 /** An absolute URI (RFC 3986): a scheme, a colon and the rest, no white space; any scheme, urn: as much as http:. */
 /** a unit id (docs/units.md, 2026-11-23): camelCase, letters and digits from a letter */
-const UNIT_ID = /^[A-Za-z][A-Za-z0-9]*$/;
+const UNIT_ID = textForm('unit-id');
 
 let unitIds: ReadonlySet<string> | undefined;
 /**
@@ -200,7 +222,7 @@ const MAP_OUTCOMES = [['x-word', 'word'], ['x-extension', 'extension'], ['x-drop
 const MAP_COVERS = [['x-term', 'term'], ['x-from', 'from']];
 /** A map row's keys in the data form's order (docs/descriptors.md): term, from, word, extension, dropped, doc. */
 const MAP_ROW_KEYS = [...MAP_COVERS, ...MAP_OUTCOMES, ['description', 'doc']];
-const TERM_LINK = /^[A-Z][A-Z0-9_]*#[A-Za-z0-9][A-Za-z0-9._/+-]*$/;
+const TERM_LINK = textForm('term-link');
 
 /** The data form's rows of a map item read with readMap(): each keyed by its `const`, in the `oneOf`'s order. */
 const mapRows = (s: JsonObject): JsonObject => Object.fromEntries((s.oneOf as JsonObject[]).map((e) => [e.const, Object.fromEntries(MAP_ROW_KEYS.filter(([k]) => e[k!] !== undefined).map(([k, d]) => [d, e[k!]]))]));
@@ -381,7 +403,7 @@ export function readDomain(name: string, doc: JsonObject, schemaUrl: string, sch
       if (e['x-transient'] !== undefined && typeof e['x-transient'] !== 'boolean') refuse('fileInvalid', at, `${ew}.x-transient is not true or false`);
       if (e['x-leaves-no-mark'] !== undefined && typeof e['x-leaves-no-mark'] !== 'boolean') refuse('fileInvalid', at, `${ew}.x-leaves-no-mark is not true or false`);
       if (typeof e.const !== 'string' || !e.const) refuse('fileInvalid', at, `${ew}.const is not a word`);
-      if (typeof e.title !== 'string' || !/^[A-Za-z][A-Za-z0-9]*$/.test(e.title)) refuse('fileInvalid', at, `${ew}.title is not the word's key`);
+      if (typeof e.title !== 'string' || !TITLE.test(e.title)) refuse('fileInvalid', at, `${ew}.title is not the word's key`);
       if (e.description !== undefined && typeof e.description !== 'string') refuse('fileInvalid', at, `${ew}.description is not the word's line`);
       if (e['x-code'] !== i) refuse('fileInvalid', at, `${ew}.x-code is ${JSON.stringify(e['x-code'])}, and a code is the word's place in the order (${i})`);
       if (e['x-text'] !== undefined && typeof e['x-text'] !== 'string') refuse('fileInvalid', at, `${ew}.x-text is not a sentence`);
@@ -426,15 +448,15 @@ export function readDomain(name: string, doc: JsonObject, schemaUrl: string, sch
           param = { type: 'integer' };
         } else {
           only(xp, ['$ref'], at, `${ew}.x-param`);
-          const m = typeof xp.$ref === 'string' ? PARAM_REF.exec(xp.$ref) : null;
-          if (!m) refuse('fileInvalid', at, `${ew}.x-param.$ref ${JSON.stringify(xp.$ref)} is not ${domainId('<domain>')}#/components/schemas/<ITEM>, a domain id and a words item`);
-          const [, dom, target] = m!;
+          const m = itemRef(xp.$ref);
+          if (!m) refuse('fileInvalid', at, `${ew}.x-param.$ref ${JSON.stringify(xp.$ref)} is not ${DOMAIN_BASE}<domain>#/components/schemas/<ITEM>, a domain id and a words item`);
+          const { domain: dom, item: target } = m!;
           if (dom === name) {
-            if (!Array.isArray(schemas[target!]?.oneOf)) refuse('fileInvalid', at, `${ew}.x-param.$ref names ${target}, no words item of this document`);
-          } else if (!((info!['x-requires'] ?? []) as string[]).includes(dom!) && dom !== 'omx-contract') {
+            if (!Array.isArray(schemas[target]?.oneOf)) refuse('fileInvalid', at, `${ew}.x-param.$ref names ${target}, no words item of this document`);
+          } else if (!((info!['x-requires'] ?? []) as string[]).includes(dom) && dom !== 'omx-contract') {
             refuse('fileInvalid', at, `${ew}.x-param.$ref names the domain ${dom}, which info.x-requires does not declare`);
           }
-          param = { type: 'words', domain: dom!, item: target! };
+          param = { type: 'words', domain: dom, item: target };
         }
       }
       const from: string[] = [];
@@ -444,10 +466,10 @@ export function readDomain(name: string, doc: JsonObject, schemaUrl: string, sch
           const rw = `${ew}.x-from[${j}]`;
           if (typeof r !== 'object' || r === null || Array.isArray(r)) refuse('fileInvalid', at, `${rw}: not an object`);
           only(r, ['$ref', 'x-term'], at, rw);
-          const m = typeof r.$ref === 'string' ? REF.exec(r.$ref) : null;
-          if (!m) refuse('fileInvalid', at, `${rw}.$ref ${JSON.stringify(r.$ref)} is not ${domainId('<domain>')}#/components/schemas/<ITEM>, a domain id and an item`);
+          const m = itemRef(r.$ref);
+          if (!m) refuse('fileInvalid', at, `${rw}.$ref ${JSON.stringify(r.$ref)} is not ${DOMAIN_BASE}<domain>#/components/schemas/<ITEM>, a domain id and an item`);
           if (typeof r['x-term'] !== 'string' || !r['x-term']) refuse('fileInvalid', at, `${rw}.x-term is not a term's key`);
-          from.push(`${m![1]}#${r['x-term']}`);
+          from.push(`${m!.item}#${r['x-term']}`);
         });
       }
       if (e.title in words) refuse('fileInvalid', at, `${ew}.title ${e.title} is used twice in ${item}`);
@@ -509,27 +531,48 @@ export interface DomainFrom {
   readonly code: number; readonly doc?: unknown; readonly text?: unknown;
 }
 
+/**
+ * The terms and words the words of one item take.
+ * PRE: the document passed readDomain(), so every `x-from` names an item.
+ * POST: one entry per `x-from`, in the document's order; none for a map.
+ */
 function fromsOf(item: string, s: JsonObject): DomainFrom[] {
+  assert.ok(textForm('item-name').test(item), 'fromsOf: PRE broken: an item is named');
   if (s['x-kind'] === 'map') return []; // a map row's x-from is the link of a field no terms item holds, no term taken
-  return ((s.oneOf ?? []) as JsonObject[]).flatMap((e, i) => ((e['x-from'] ?? []) as JsonObject[]).map((r, j) => ({
+  const out = ((s.oneOf ?? []) as JsonObject[]).flatMap((e, i) => ((e['x-from'] ?? []) as JsonObject[]).map((r, j) => ({
     where: `components.schemas.${item}.oneOf[${i}].x-from[${j}]`,
     word: e.const as string,
-    to: (r.$ref as string).slice(domainId('').length).split('#')[0]!,
-    item: REF.exec(r.$ref as string)![1]!,
+    to: itemRef(r.$ref)!.domain,
+    item: itemRef(r.$ref)!.item,
     term: r['x-term'] as string,
     code: i,
     doc: e.description,
     text: e['x-text'],
   })));
+  assert.ok(out.every((f) => f.to !== '' && f.item !== ''), 'fromsOf: POST broken: each names its domain and item');
+  return out;
+}
+
+/** A domain document of a read: its name, its path under contract.d/ (`rel`), the document as written, and its file. */
+export interface DomainDocument {
+  readonly name: string;
+  readonly rel: string;
+  readonly doc: JsonObject;
+  readonly path: string;
 }
 
 /**
  * The terms and words the words of a domain take (`x-from`), for the read of a contract directory to resolve in the
- * package or domain each names: with `rebuilt` (the default) only the words of the items with an `x-file`, the ones
- * `render --with-domain` rebuilds; else every word. Read the document with readDomain() first.
+ * package or domain each names. Read the document with readDomain() first.
+ * PRE: `doc` passed readDomain().
+ * POST: one entry per `x-from`, each naming its domain, item and term.
  */
-export function domainFroms(doc: JsonObject, { rebuilt = true }: { rebuilt?: boolean } = {}): DomainFrom[] {
-  return Object.entries((doc.components as JsonObject).schemas as Record<string, JsonObject>).filter(([, s]) => !rebuilt || s['x-file'] !== undefined).flatMap(([item, s]) => fromsOf(item, s));
+export function domainFroms(doc: JsonObject): DomainFrom[] {
+  const schemas = (doc.components as JsonObject | undefined)?.schemas;
+  assert.ok(typeof schemas === 'object' && schemas !== null, 'domainFroms: PRE broken: a domain document has its schemas');
+  const out = Object.entries(schemas as Record<string, JsonObject>).flatMap(([item, s]) => fromsOf(item, s));
+  assert.ok(out.every((f) => f.to !== '' && f.term !== ''), 'domainFroms: POST broken: each names its domain and term');
+  return out;
 }
 
 /**
@@ -542,10 +585,13 @@ export function domainFroms(doc: JsonObject, { rebuilt = true }: { rebuilt?: boo
  * and `x-kind` sheet with `value` and `docs`; the root's `x-render` goes to the file the root's `x-file`
  * names. A domain that declares `info.x-requires` gives every file it rebuilds `requires`, the declared package and
  * domain names in ascending order; a word whose `x-from` reaches a package beyond those, omx-contract, the
- * domain and its owner is refused by name. Read the document with readDomain() first. An item with no `x-file` is read
- * at run time only: it is not rebuilt, and not refused (a domain may hold both).
+ * domain and its owner is refused by name. Read the document with readDomain() first. An item with no `x-file` is rebuilt
+ * into no file and not refused (a domain may hold both): runtimeOnlyFile (lib/contract-dir.mjs) reads it beside these.
+ * PRE: `doc` passed readDomain() as the domain `name`.
+ * POST: one text per data file named, each a JSON document ending in a newline.
  */
 export function domainDataFiles(name: string, doc: JsonObject): Record<string, string> {
+  assert.ok(textForm('domain-name').test(name), 'domainDataFiles: PRE broken: the domain is named');
   const at = domainPath(name);
   const files: Record<string, JsonObject> = {};
   const declared = domainRequires(doc);
@@ -561,7 +607,7 @@ export function domainDataFiles(name: string, doc: JsonObject): Record<string, s
   if (doc['x-render'] !== undefined) fileOf(doc['x-file'], 'the root').render = doc['x-render'];
   for (const [item, s] of Object.entries((doc.components as JsonObject).schemas as Record<string, JsonObject>)) {
     const w = `components.schemas.${item}`;
-    if (s['x-file'] === undefined) continue; // read at run time only: no data file holds it
+    if (s['x-file'] === undefined) continue; // no data file holds it: runtimeOnlyFile reads it
     const f = fileOf(s['x-file'], w);
     const head = { kind: s['x-kind'] === 'map' ? 'formatMap' : s['x-kind'] ?? 'codes', ...itemHead(s) };
     if (s['x-kind'] === 'sheet') { f[item] = { ...head, value: s['x-value'], ...(s['x-docs'] === undefined ? {} : { docs: s['x-docs'] }) }; continue; }
@@ -583,7 +629,7 @@ export function domainDataFiles(name: string, doc: JsonObject): Record<string, s
     if (s['x-kind'] === 'words') {
       const words: JsonObject = {};
       for (const e of s.oneOf as JsonObject[]) {
-        const from = ((e['x-from'] ?? []) as JsonObject[]).map((r) => `${REF.exec(r.$ref as string)![1]}#${r['x-term']}`);
+        const from = ((e['x-from'] ?? []) as JsonObject[]).map((r) => `${itemRef(r.$ref)!.item}#${r['x-term']}`);
         words[e.title as string] = { word: e.const, ...(e['x-symbol'] === undefined ? {} : { symbol: e['x-symbol'] }), ...(e['x-uri'] === undefined ? {} : { uri: e['x-uri'] }), ...(e['x-dimension'] === undefined ? {} : { dimension: e['x-dimension'] }), ...(e['x-group'] === undefined ? {} : { group: e['x-group'] }), ...hintOf(e), ...(from.length ? { from } : {}), ...said(e) };
       }
       f[item] = { ...head, ...(s['x-groups'] === undefined ? {} : { groups: s['x-groups'] }), ...(s['x-dimensions'] === undefined ? {} : { dimensions: s['x-dimensions'] }), ...hintsOf(s), words };
@@ -597,5 +643,7 @@ export function domainDataFiles(name: string, doc: JsonObject): Record<string, s
     }
     f[item] = { ...head, codes };
   }
-  return Object.fromEntries(Object.entries(files).map(([rel, d]) => [rel, `${JSON.stringify(d, null, 2)}\n`]));
+  const out = Object.fromEntries(Object.entries(files).map(([rel, d]) => [rel, `${JSON.stringify(d, null, 2)}\n`]));
+  assert.ok(Object.keys(out).every((rel) => rel.endsWith('.json')), 'domainDataFiles: POST broken: a data file is JSON');
+  return out;
 }

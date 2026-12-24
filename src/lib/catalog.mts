@@ -13,16 +13,20 @@
  * lookup skips it and shows the source sentence, until `omx-contract translate` makes it again.
  *
  * A key is a code of the owner (`reply.plugin-hostd.no-param-contract`), or a word of the owner as `<ITEM>.<word>`
- * (`PLUGIN_DB_REASONS.no-cell`), since one word may belong to two items. Exported as `@openmixer/omx-contract/catalog`:
+ * (`PLUGIN_DB_REASONS.no-cell`), since one word may belong to two items. In a domain's own catalogs
+ * (`<domain>/catalogs/<lang>.json`) every key is `<ITEM>.<word>`, a reply code's too: the key the domain's readers look
+ * up (`Domain.text`, `omx_domain_text`). Exported as `@openmixer/omx-contract/catalog`:
  * the checks (`catalogProblems`) and the one lookup a surface makes (`loadCatalog`, `sentenceOf`, `fill`): the catalog's
  * sentence for the key, else the source sentence, its placeholders filled.
  */
+import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { validate } from './schema-validate.mjs';
-import { placeholdersOf } from './placeholders.mjs';
+import { textForm } from './text-form.mjs';
+import { placeholderMismatch } from './placeholders.mjs';
 import type { Json, JsonObject } from './json.mjs';
 
 /** A catalog entry made with its provenance: a person's, or a model's from a source sentence. */
@@ -54,7 +58,7 @@ export interface CatalogKey {
 export interface CatalogProblem {
   readonly file: string;
   readonly item: string;
-  readonly rule: 'catalog-schema' | 'catalog-key' | 'catalog-placeholders' | 'catalog-stale';
+  readonly rule: 'catalog-schema' | 'catalog-key' | 'catalog-placeholders' | 'catalog-stale' | 'catalog-unreached';
   readonly message: string;
 }
 
@@ -95,32 +99,42 @@ export const wordKey = (item: string, word: string): string => `${item}.${word}`
  * Every code and word an owner declares, by its catalog key: `Map<key, { args, en }>`. `resolved` is the resolved data
  * (`resolveData`), and `extra` more items as `[name, item]` (a tool's own table, data/codes.json); `owner`, when the
  * data names packages, keeps only that package's items; `ownerOf` maps a package to its owner (a domain's `info.x-owner`), the package itself when absent.
+ * `domain` makes the keys of that domain's own catalogs instead: its items only, every key `<ITEM>.<word>`.
+ * PRE: not both `owner` and `domain`.
+ * POST: with `domain`, every key of the read names its item.
  */
 export function catalogKeys(
   resolved: ResolvedItems,
-  { owner, extra = [], ownerOf }: { owner?: string; extra?: readonly [string, JsonObject][]; ownerOf?: ReadonlyMap<string, string> } = {},
+  { owner, domain, extra = [], ownerOf }: { owner?: string; domain?: string; extra?: readonly [string, JsonObject][]; ownerOf?: ReadonlyMap<string, string> } = {},
 ): Map<string, CatalogKey> {
+  assert.ok(owner === undefined || domain === undefined, 'catalogKeys: an owner\'s keys or a domain\'s, not both');
   const keys = new Map<string, CatalogKey>();
   const add = (name: string, kind: string, value: Json) => {
     for (const e of Object.values((value ?? {}) as Record<string, Json>)) {
-      const key = kind === 'codes' ? codeKey(e.code) : wordKey(name, e.word);
+      const key = kind !== 'codes' ? wordKey(name, e.word) : domain === undefined ? codeKey(e.code) : wordKey(name, e.code);
       keys.set(key, { args: e.args ?? [], en: e.text?.en });
     }
   };
   for (const [name, r] of resolved) {
     if (r.kind !== 'codes' && r.kind !== 'words') continue;
+    if (domain !== undefined && resolved.packageOf?.get(name) !== domain) continue;
     if (owner !== undefined && resolved.packageOf?.get(name) !== undefined && (ownerOf?.get(resolved.packageOf.get(name)!) ?? resolved.packageOf.get(name)) !== owner) continue;
     add(name, r.kind, r.value);
   }
-  for (const [name, item] of extra) add(name, item.kind, item.kind === 'codes' ? item.codes : item.words);
+  if (domain === undefined) for (const [name, item] of extra) add(name, item.kind, item.kind === 'codes' ? item.codes : item.words);
+  assert.ok(domain === undefined || [...keys.keys()].every((k) => k.indexOf('.') > 0), 'catalogKeys: a domain\'s key names its item');
   return keys;
 }
 
 /**
  * A catalog's problems, `[{ file, item, rule, message }]`: its schema (`catalog-schema`), a key that is no code or word
- * the owner declares (`catalog-key`), and a placeholder that is not one of that entry's `args` (`catalog-placeholders`).
+ * the owner declares (`catalog-key`; a bare code where the key names its item too is told the key), and a placeholder that
+ * is not one of that entry's `args` (`catalog-placeholders`).
+ * PRE: `rel` names the file.
+ * POST: every problem is of that file and says why.
  */
 export function catalogProblems(rel: string, catalog: Json, keys: ReadonlyMap<string, CatalogKey>): CatalogProblem[] {
+  assert.ok(rel.length > 0, 'catalogProblems: a catalog has a file name');
   const problems: CatalogProblem[] = [];
   const say = (item: string, rule: CatalogProblem['rule'], message: string) => problems.push({ file: rel, item, rule, message });
   const v = validate(catalogSchema(), catalog);
@@ -129,13 +143,15 @@ export function catalogProblems(rel: string, catalog: Json, keys: ReadonlyMap<st
   for (const [key, entry] of Object.entries(catalog.messages as Record<string, CatalogEntry>)) {
     const known = keys.get(key);
     if (known === undefined) {
-      say(key, 'catalog-key', `${key} is no code or word ${catalog.owner} declares`);
+      const named = [...keys.keys()].filter((k) => k.endsWith(`.${key}`) && textForm('item-name').test(k.slice(0, -key.length - 1)));
+      say(key, 'catalog-key', named.length ? `${key} is a word without its item: in a domain's catalog its key is ${named.join(' or ')}` : `${key} is no code or word ${catalog.owner} declares`);
       continue;
     }
-    for (const n of placeholdersOf(entryText(entry))) {
-      if (!known.args.includes(n)) say(key, 'catalog-placeholders', `${key}: {${n}} is not in its args (${known.args.map((a) => `{${a}}`).join(', ') || 'none'})`);
+    for (const n of placeholderMismatch(entryText(entry), known.args).stray) {
+      say(key, 'catalog-placeholders', `${key}: {${n}} is not in its args (${known.args.map((a) => `{${a}}`).join(', ') || 'none'})`);
     }
   }
+  assert.ok(problems.every((p) => p.file === rel && p.message.length > 0), 'catalogProblems: every problem says why');
   return problems;
 }
 

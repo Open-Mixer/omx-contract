@@ -4,9 +4,12 @@
  * The declaration as data: load every `data/**.json` file, then resolve each item's references
  * and derivations into plain values. The renderers are pure functions of the resolved items.
  */
+import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { readDomain } from './domain.mjs';
+import { domainPath, readDomain } from './domain.mjs';
+import type { DomainDocument } from './domain.mjs';
+import { textForm } from './text-form.mjs';
 import type { Json, JsonObject } from './json.mjs';
 
 /**
@@ -14,13 +17,14 @@ import type { Json, JsonObject } from './json.mjs';
  * read as the classic file of its items at `<name>/<name>.json`, the place a read of the installed contract directory
  * gives it, so the renders of data/ and of the installed tree agree. `param` holds the standard parameter words
  * (PARAM_SCALES, PARAM_UNITS, PARAM_UNIT_DIMENSIONS; sorting pass V21, V23a+b); `law` the law vocabulary (LAW_KINDS);
+ * `term` the kinds and statuses of a plugin format's term (TERM_KINDS, TERM_STATUSES);
  * `meter` the meter words (METER_KINDS, METER_MEASUREMENTS); `tempo` the console BPM clock (TEMPO_CLOCK); `rme` an RME card's TotalMix scale (RME_TOTALMIX); `graph` the graph
  * profile window (GRAPH_PROFILE); `oracle` the proof tone (ORACLE_TONE); `engine` the native engine's
  * limits and cadences (ENGINE_*); `console` the console server's cadences, request limits and measurement constants
  * (CONSOLE_*).
  * A data directory with no such domain beside it reads as before.
  */
-export const TREE_DOMAINS = ['param', 'law', 'meter', 'tempo', 'rme', 'graph', 'oracle', 'engine', 'console'];
+export const TREE_DOMAINS = ['param', 'law', 'term', 'meter', 'tempo', 'rme', 'graph', 'oracle', 'engine', 'console'];
 
 /** The files of the TREE_DOMAINS beside `dir`, `{ rel, text, doc, domain: true }`, each `doc` the classic file of its items. */
 export function treeDomainFiles(dir: string | null): Json[] {
@@ -32,6 +36,36 @@ export function treeDomainFiles(dir: string | null): Json[] {
     const { doc } = readDomain(name, JSON.parse(readFileSync(path, 'utf8')), '../schema/omx-contract.schema.json', 0);
     return [{ rel: `${name}/${name}.json`, text: `${JSON.stringify(doc, null, 2)}\n`, doc, domain: true, source: `contract.d/${name}/${name}.json` }];
   });
+}
+
+/**
+ * Every domain document of the tree a data directory is in, `contract.d/<domain>/<leaf>.json` beside `dir`, nested
+ * domains too, in the order of their names: `{ name, rel, doc, path }`, `doc` as written. The items of TREE_DOMAINS are
+ * read (treeDomainFiles); the rules of a document as written hold for all.
+ * PRE: `dir` is a data directory, or null for texts handed in. POST: one entry per document, each an object.
+ * @throws naming the file when one is not JSON or no object.
+ */
+export function treeDomains(dir: string | null): DomainDocument[] {
+  assert.ok(dir === null || dir !== '', 'treeDomains: PRE broken: a data directory has a path');
+  const root = dir === null ? undefined : join(dir, '..', 'contract.d');
+  const out: DomainDocument[] = [];
+  const walk = (at: string, segments: string[]) => {
+    for (const s of readdirSync(at).sort()) {
+      const name = [...segments, s].join('/');
+      if (!textForm('domain-name').test(name) || !statSync(join(at, s)).isDirectory()) continue;
+      const path = join(at, s, `${s}.json`);
+      if (existsSync(path)) {
+        let doc;
+        try { doc = JSON.parse(readFileSync(path, 'utf8')); } catch (e) { throw new Error(`${path}: not JSON: ${(e as Error).message}`); }
+        if (typeof doc !== 'object' || doc === null || Array.isArray(doc)) throw new Error(`${path}: a domain document is an object`);
+        out.push({ name, rel: domainPath(name), doc, path });
+      }
+      walk(join(at, s), [...segments, s]);
+    }
+  };
+  if (root !== undefined && existsSync(root)) walk(root, []);
+  assert.ok(new Set(out.map((d) => d.name)).size === out.length, 'treeDomains: POST broken: a domain has one document');
+  return out;
 }
 
 /**
@@ -56,17 +90,21 @@ export function dataFiles(dir) {
 }
 
 /**
- * The raw data: `{ files: [{ path, rel, doc }], items: Map<name, { name, rel, item }> }`, items in
- * file order then key order. `files` may be handed in as `{ rel: text }` (a tag's data, a test). `sources` names, by
+ * The raw data: `{ files: [{ path, rel, doc }], items: Map<name, { name, rel, item }>, domains }`, items in
+ * file order then key order, `domains` the tree's documents as written (treeDomains; none for texts handed in). `files` may be handed in as `{ rel: text }` (a tag's data, a test). `sources` names, by
  * rel, the document a handed-in file was rebuilt from (`render --data --with-domain`: the domain's
  * `contract.d/<domain>/<leaf>.json`); the file and its items carry it as `source`, the provenance sourceOf reads.
+ * `read` are files already read (runtimeOnlyFile, lib/contract-dir.mjs), joined to the others as they are.
+ * PRE: no file of `read` is of a rel the directory or `texts` holds.
+ * POST: every item is of one file, and carries `runtimeOnly` when its file does.
  * @throws naming the file when one is not JSON, and an item declared by two files.
  */
-export function loadData(dir: string, texts?: Readonly<Record<string, string>>, sources: Readonly<Record<string, string>> = {}): Json {
+export function loadData(dir: string, texts?: Readonly<Record<string, string>>, sources: Readonly<Record<string, string>> = {}, read: readonly Json[] = []): Json {
+  assert.ok(!texts || read.every((f) => !Object.hasOwn(texts, f.rel)), 'loadData: PRE broken: a file is read once');
   const files: Json[] = [];
   const entries: [string, string][] = texts ? Object.entries((texts) as Record<string, Json>).sort(([a], [b]) => (a < b ? -1 : 1)) : dataFiles(dir).map((p) => [relative(join(dir, '..'), p), readFileSync(p, 'utf8')]);
   // texts handed in (a tag's data, a test) take a tree domain only where they name its place: a tag before it has none
-  const domains = new Map(treeDomainFiles(dir).filter((f) => !texts || Object.hasOwn(texts, f.rel)).map((f) => [f.rel, f]));
+  const domains = new Map<string, Json>([...treeDomainFiles(dir).filter((f) => !texts || Object.hasOwn(texts, f.rel)), ...read].map((f) => [f.rel, f]));
   for (const rel of domains.keys()) if (!entries.some(([r]) => r === rel)) entries.push([rel, '']);
   entries.sort(([a], [b]) => (a < b ? -1 : 1));
   const items = new Map();
@@ -80,10 +118,11 @@ export function loadData(dir: string, texts?: Readonly<Record<string, string>>, 
     }
     for (const [name, item] of entriesOf(rel, doc)) {
       if (items.has(name)) throw new Error(`${rel}: ${name}: already declared by ${items.get(name).rel}`);
-      items.set(name, { name, rel, item, ...(source === undefined ? {} : { source }) });
+      items.set(name, { name, rel, item, ...(source === undefined ? {} : { source }), ...(domain?.runtimeOnly ? { runtimeOnly: true } : {}) });
     }
   }
-  return { files, items };
+  assert.ok([...items.values()].every((it) => (it.runtimeOnly === true) === read.some((f) => f.rel === it.rel && f.runtimeOnly === true)), 'loadData: POST broken: an item carries the mark of its file');
+  return { files, items, domains: treeDomains(texts ? null : dir) };
 }
 
 const snakeOf = (n) => n.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toUpperCase();

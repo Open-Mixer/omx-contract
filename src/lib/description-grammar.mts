@@ -11,8 +11,8 @@
  *   `takes an integer`, `carries the number`, `carries the probe signal word`, `where the kind takes one`) is refused, rule
  *   `description-param`;
  * - another word is named in ONE marked form, `{ITEM.word}` (`{PARAM_UNITS.dBFS}`, `{METER_KINDS.level}`): the item an
- *   item of a domain of the read and the word one of its words (by const or title), else refused, rule
- *   `description-ref`. A marked reference is the one place a unit's id may stand in a description.
+ *   item of a domain of the read and the word one of its words (by const or title). Any other brace, and a reference
+ *   that names none, is refused, rule `description-ref`. A marked reference is the one place a unit's id may stand in a description.
  *
  * The units are omx-contract's own PARAM_UNITS (their ids, their symbols, and the name each one's English sentence
  * opens with): the one list, so a unit added there is refused in prose at once. Every description of a document is
@@ -21,6 +21,7 @@
  */
 import { readFileSync } from 'node:fs';
 import type { JsonObject } from './json.mjs';
+import { textForm } from './text-form.mjs';
 
 /** One refusal of the grammar: the document, the item, the rule and what broke it. */
 export interface GrammarProblem { readonly file: string; readonly item: string; readonly rule: 'description-unit' | 'description-param' | 'description-ref'; readonly message: string }
@@ -106,7 +107,9 @@ function ensure(holds: boolean, what: string): void {
 }
 
 /** A marked reference, `{ITEM.word}`. */
-const MARKED = /\{([A-Z][A-Z0-9_]*)\.([A-Za-z0-9][A-Za-z0-9._+-]*)\}/g;
+const MARKED = textForm('marked-ref');
+/** Every brace of a description: closed, or alone. */
+const BRACE = /\{[^{}]*\}|[{}]/g;
 
 /**
  * Every description of a document, each with the item it belongs to and where in it.
@@ -167,12 +170,14 @@ export function descriptionGrammarProblems(domains: readonly GrammarDomain[]): G
   const out: GrammarProblem[] = [];
   for (const { rel, doc } of domains) {
     for (const { item, at, text } of descriptions(doc)) {
-      for (const m of text.matchAll(MARKED)) {
-        const words = known.get(m[1]!);
-        if (words === undefined) out.push({ file: rel, item, rule: 'description-ref', message: `${at}: ${m[0]} names ${m[1]}, no item of a domain of the read` });
-        else if (!words.has(m[2]!)) out.push({ file: rel, item, rule: 'description-ref', message: `${at}: ${m[0]} names ${m[2]}, no word of ${m[1]}` });
+      for (const [brace] of text.matchAll(BRACE)) {
+        if (!MARKED.test(brace)) { out.push({ file: rel, item, rule: 'description-ref', message: `${at}: ${brace} is no {ITEM.word}, the one brace a description holds` }); continue; }
+        const [name, word] = [brace.slice(1, brace.indexOf('.')), brace.slice(brace.indexOf('.') + 1, -1)];
+        const words = known.get(name);
+        if (words === undefined) out.push({ file: rel, item, rule: 'description-ref', message: `${at}: ${brace} names ${name}, no item of a domain of the read` });
+        else if (!words.has(word)) out.push({ file: rel, item, rule: 'description-ref', message: `${at}: ${brace} names ${word}, no word of ${name}` });
       }
-      const prose = text.replace(MARKED, ' ');
+      const prose = text.replace(BRACE, (brace) => (MARKED.test(brace) ? ' ' : brace));
       const units = [...new Set([...prose.matchAll(p.number), ...prose.matchAll(p.stated), ...prose.matchAll(p.strong)].map((m) => m[0]))];
       if (units.length) out.push({ file: rel, item, rule: 'description-unit', message: `${at} states a unit in its text (${units.map((u) => JSON.stringify(u)).join(', ')}): a unit is the word's x-unit, and another word is named as {ITEM.word}` });
       const params = [...new Set([...prose.matchAll(p.param)].map((m) => m[0]))];
@@ -203,6 +208,8 @@ export function descriptionGrammarSelfTest(): string[] {
     ['a parameter phrase with words between', 'The code carries the probe signal word.', ['description-param']],
     ['an unknown reference', 'A level in {PARAM_UNITS.dBZ}.', ['description-ref']],
     ['an unknown item', 'See {NO_SUCH_ITEM.x}.', ['description-ref']],
+    ['a brace of another form', 'The skin {skin} is unknown.', ['description-ref']],
+    ['a brace left open', 'See {DEMO_WORDS.a now.', ['description-ref']],
     ['a URI fragment is a term, not a unit', 'urn:openmixer:unit#dBFS is {PARAM_UNITS.dBFS}.', []],
   ];
   const bad: string[] = [];

@@ -178,7 +178,7 @@ static void test_open_refusals(void) {
 }
 
 /* A domain name is a slash-separated path (docs/contract-dir.md): `dsp/kernels` is dsp/kernels/kernels.json, its $id names
-   the whole path; a name with an empty, `.` or `..` segment, or a leading or trailing slash, is refused by name. */
+   the whole path; a name with a segment that is no name, or a leading or trailing slash, is refused by name. */
 static void test_nested_domains(void) {
   omx_domain *d = open_ok("dsp/kernels", "1.0.0");
   omx_domain_word_info w;
@@ -192,7 +192,9 @@ static void test_nested_domains(void) {
   refused("dsp/mismatch", NULL, OMX_CONTRACT_CODE_MANIFEST_INVALID, "$id");
   /* a path that is a valid name but holds no document: absent, naming the path */
   refused("dsp/none", NULL, OMX_CONTRACT_CODE_DIR_ABSENT, "dsp/none");
-  const char *bad[] = { "dsp/../demo", "/demo", "dsp//kernels", "dsp/", "./demo", "dsp/./kernels", "..", "a/b/../c", "dsp\\kernels", "dsp/ker nels" };
+  const char *bad[] = { "dsp/../demo", "/demo", "dsp//kernels", "dsp/", "./demo", "dsp/./kernels", "..", "a/b/../c", "dsp\\kernels", "dsp/ker nels",
+    /* a segment is a name of the grammar (docs/grammar.md): lower case, from a letter, words joined by one - */
+    "Demo", "dsp/Kernels", "1demo", "de_mo", "demo-", "-demo", "de--mo", "dsp/-kernels" };
   for (size_t i = 0; i < sizeof bad / sizeof bad[0]; i++) {
     omx_domain *x = (omx_domain *)0x1;
     omx_domain_error err;
@@ -589,6 +591,14 @@ static void test_bad_catalogs_refused(void) {
   CHECK(catalog_opens("a b.json", 0) == bad);
   CHECK(catalog_opens("-x.json", 0) == bad);
   CHECK(catalog_opens("x.y.json", 0) == bad);
+  /* the production lang-tag (docs/grammar.md): 2 or 3 lower-case letters, then parts of 2 to 8 */
+  CHECK(catalog_opens("zh-Hant-TW.json", 0) == 0);
+  CHECK(catalog_opens("e.json", 0) == bad);
+  CHECK(catalog_opens("ES.json", 0) == bad);
+  CHECK(catalog_opens("engl.json", 0) == bad);
+  CHECK(catalog_opens("es-x.json", 0) == bad);
+  CHECK(catalog_opens("es-.json", 0) == bad);
+  CHECK(catalog_opens("es-abcdefghi.json", 0) == bad);
   CHECK(catalog_opens("es.json", 2) == bad);
 }
 

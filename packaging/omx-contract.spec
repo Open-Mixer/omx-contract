@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 Name: omx-contract
-Version: 0.31.1
+Version: 0.33.0
 Release: %{?omx_build}%{!?omx_build:1}%{?dist}
 # the command carries ajv and its dependencies (vendor/): MIT, and BSD-3-Clause for fast-uri
 License: GPL-3.0-or-later AND MIT AND BSD-3-Clause
@@ -28,6 +28,10 @@ BuildRequires: typescript >= 4.8.4
 BuildRequires: python3-devel
 
 Requires: nodejs
+# omx-contract-ratchet reads TypeScript and JavaScript with the one, Python with the other; a touched file whose reader is
+# missing is not measured, which stops the check
+Requires: typescript >= 4.8.4
+Requires: python3
 # the command reads the installed contract directory, omx-contract's own files among them
 Requires: %{name}-data = %{version}-%{release}
 # --installed finds the contract directory through pkg-config
@@ -316,6 +320,34 @@ the library at a floor, the lowest release whose functions it calls.
 %{_mandir}/man1/omx-domain.1*
 
 %changelog
+* Thu Dec 24 2026 Pau Aliagas <linuxnow@gmail.com> - 0.33.0-1
+- translate --check refuses an entry whose placeholders are not exactly
+  the source sentence's (renamed, dropped, or an arg the source does not
+  use), an incompatible change: a catalog that passed can be refused. A
+  --source sentence with no args no longer stops the check.
+- The ratchet's thread rule, an incompatible change: a C check that
+  reads an atomic is a finding, with the way out declared (one writer at
+  the field, atomic read at the place).
+- The README's render example carries --out; tests for six wrong
+  answers of the readers and tools the suite let pass.
+
+* Tue Dec 22 2026 Pau Aliagas <linuxnow@gmail.com> - 0.32.0-1
+- omx-contract-ratchet <dir> judges the whole tree, every language in
+  one run, an incompatible change: the mode words ts, c and py and --src
+  are refused. The scripts of a Vue single-file component are read too,
+  and what no judge reads is printed.
+- OMXC_INVARIANT and OMXC_RT_INVARIANT, and their rule: a C struct that
+  keeps state between calls says its invariant, and a function that
+  takes it checks it.
+- A domain's own catalog is keyed ITEM.word for a reply code too, an
+  incompatible change: the bare code is refused.
+- One grammar for every text form (grammar/contract.abnf, RFC 5234), and
+  the forms that had more than one spelling have one, an incompatible
+  change (docs/grammar.md). A brace in a description is {ITEM.word} and
+  nothing else.
+- The term domain: the kinds and the status of a format's term
+  (TERM_KINDS, TERM_STATUSES). The schema is 0.32.0.
+
 * Tue Dec 22 2026 Pau Aliagas <linuxnow@gmail.com> - 0.31.1-1
 - The check of which file lands in which package reads the Python modules
   from the tree and expects no omx-resource-hints.ttl, which is plugin-hostd-

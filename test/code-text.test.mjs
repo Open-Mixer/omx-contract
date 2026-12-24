@@ -82,6 +82,9 @@ test('semver: a text added to a code is MINOR, reworded PATCH, an arg changed MA
   assert.equal(classify(resolvedOf(texts()), base).level, 'minor');
   assert.equal(lvl((c) => { c.text.en = 'No contract directory at {path}.'; }), 'patch');
   assert.equal(lvl((c) => { c.args = ['dir']; c.text = { en: '{dir}' }; }), 'major');
+  // a text with no placeholder has no args that change with it: the lost text alone is MAJOR
+  const plain = resolvedOf(texts((d) => { const c = withText(d); c.text = { en: 'No directory' }; delete c.args; }));
+  assert.equal(classify(plain, resolvedOf(texts())).level, 'major');
 });
 
 test('this repo\'s own codes (the contract domain, CONTRACT_CODES) all carry their source sentence and nothing else, against this schema (no schema floor: the devel wave 2026-11-24)', () => {

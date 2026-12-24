@@ -2,11 +2,11 @@
 <!-- Copyright (C) 2026 Pau Aliagas -->
 # Typed contracts and shared behaviour: one shape source, one implementation, bound per runtime
 
-Status: PART RULED by the owner, 2026-11-17: behaviour (§4, §5; decisions 3, 4, 6 and 7 of §9) is RULED — one C
+Status: RULED by the owner. Behaviour (§4, §5; decisions 3, 4, 6 and 7 of §9), 2026-11-17: one C
 implementation, bound by ctypes and the engine's native door and compiled to WebAssembly for every JavaScript
-runtime; the TypeScript and Python arithmetic go. Shapes (§3; decisions 1 and 2) stay PROPOSED, with the owner's
-question answered in §3.4 (what Protobuf and TypeSpec add). No lane starts before the shapes ruling: S1 of §8 is
-the first lane and needs it. A design, no code. It answers the owner's question of 2026-11-17: the
+runtime; the TypeScript and Python arithmetic go. Shapes (§3; decisions 1 and 2), 2026-11-17, confirmed 2026-12-22:
+JSON Schema is the one shape source, rendered to every language's types ([shapes.md](shapes.md)); §3.4 answers what
+Protobuf and TypeSpec would add. A design, no code. It answers the owner's question of 2026-11-17: the
 contracts are the basis of sharing; JSON is standard but untyped and carries no behaviour; TypeScript is expressive
 but one language. How does every surface (the console, TypeScript in Node and in a browser; Zynthian, Python; the
 renderer and the engine, C; a MOD GUI in a browser) use the SAME contract, with no twins? It evaluates the
@@ -342,10 +342,10 @@ the twin it removes: the test that holds the twin today is the test that holds t
 
 ## 9. What the owner decides
 
-1. PROPOSED — JSON Schema 2020-12 as the one shape source, written by hand, installed in the contract directory
+1. RULED YES (owner, 2026-11-17, confirmed 2026-12-22) — JSON Schema 2020-12 as the one shape source, written by hand, installed in the contract directory
    (§3.1, §3.4), as the consumed format; TypeSpec possibly later as an authoring layer for the console's REST map
    (§3.4); Protobuf only for a real binary wire need.
-2. PROPOSED — The generators: `json-schema-to-typescript` and `datamodel-code-generator` (TypedDict), pinned in the
+2. RULED YES (owner, 2026-11-17, confirmed 2026-12-22) — The generators: `json-schema-to-typescript` and `datamodel-code-generator` (TypedDict), pinned in the
    owner and their output committed; C gets defines and X-macros, and a hand-written struct per API shape held by a
    conformance test (§3.2).
 3. RULED YES (owner, 2026-11-17) — Gestures: the reference moves from JavaScript to C in omx-panel;
@@ -362,4 +362,4 @@ the twin it removes: the test that holds the twin today is the test that holds t
    the TypeScript twins go (§5.3).
 8. The tolerance rule: a wasm-versus-native miss is a reported finding with the function and the ulps, never a
    widened tolerance without a ruling (§4.3).
-9. The lane order and owners of §8; no lane starts before decisions 1 and 2 (S1 needs them).
+9. The lane order and owners of §8.

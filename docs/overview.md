@@ -27,7 +27,7 @@ that version (`pkg-config --exact-version=<version> omx-contract`), else the npm
 ## Where each subject is
 
 - A kernel's controls and readouts, in their order: the json render of the contract directory
-  (`omx-contract render --target json --installed`).
+  (`omx-contract render --target json --installed --out <directory>`).
 - How a declaration is written: [kernel-files.md](kernel-files.md); what a readout is: [readouts.md](readouts.md).
 - The hosting limits, the refusal codes and the `clap_host_limits.h` rendered from them: [hosting.md](hosting.md).
 - How an owner's own header is spelled by a `render` word in its file: [render.md](render.md).

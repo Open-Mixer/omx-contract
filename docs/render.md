@@ -148,9 +148,9 @@ A `--with-domain` directory is named as `install-contract-dir.sh --domain` names
 The rebuild, and nothing else:
 
 - an item carries `x-file`, the data path it came from (`hosting.json`, `hosting/clap.json`); the items of one
-  `x-file` make that file, in the document's order. An item with no `x-file` is read at run time only: it is not
-  rebuilt and not refused (plugin-db's `PLUGIN_DB_ADDRESS_FORMATS` beside its rebuilt words items), so its words never
-  reach a data render;
+  `x-file` make that file, in the document's order. An item with no `x-file` is read
+  beside those files, under the domain document's own path, and rebuilt into none: `validate` judges it, another
+  item's `x-from` may name one of its words (`--with-domain contract.d/term` gives `TERM_KINDS`), and no render holds it;
 - the root's `x-render` is the `render` block of the file the root's `x-file` names (`hosting.json`); the other
   rebuilt files carry none, so which items render themselves and which go to the vocabulary is what it is today;
 - every item carries `x-source` (its data `source`, when it had one), `x-since`, `description` and `x-why` (its data

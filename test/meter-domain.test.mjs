@@ -25,7 +25,8 @@ import { TREE_DOMAINS } from '../lib/data.mjs';
 import { METER_MEASURED_IN } from '../lib/descriptor.mjs';
 import { fileProblems } from '../lib/validate.mjs';
 import { descriptorProblems } from '../lib/descriptor.mjs';
-import { meterWords, renderSchema } from '../tools/unit-enum.mjs';
+import { renderMarked } from '../lib/word-marks.mjs';
+import { domainDocs } from '../tools/unit-enum.mjs';
 import { ROOT, scratchDir } from './helpers.mjs';
 
 /** The ruled words (2026-12-04), the oracle this test holds the domain to. */
@@ -149,14 +150,13 @@ test('(f) sabotage: a domain without vu leaves the schema stale (unit-enum --che
   }
 });
 
-test('(g) meterWords reads the domain; renderSchema rewrites a stale descriptorMeter enum and nothing else', () => {
-  assert.deepEqual(meterWords(ROOT), { kinds: KINDS, measurements: MEASUREMENTS });
+test('(g) the schema render rewrites a stale descriptorMeter enum from the domain and nothing else', () => {
   const text = readFileSync(join(ROOT, 'schema/omx-contract.schema.json'), 'utf8');
-  const stale = text.replace(/("measurement": \{ "enum": )\[[^\]\n]*\]/, '$1["peak"]').replace(/("descriptorMeter": \{\n(?:[^\n]*\n)*?\s+"kind": \{ "enum": )\[[^\]\n]*\]/, '$1["level"]');
+  const stale = text.replace(/("words of METER_MEASUREMENTS", "enum": )\[[^\]\n]*\]/, '$1["peak"]').replace(/("words of METER_KINDS", "enum": )\[[^\]\n]*\]/, '$1["level"]');
   assert.notEqual(stale, text, 'positive control: the stale copy differs');
-  const $ = JSON.parse(text).$defs;
-  const back = renderSchema(stale, $.unit.enum, $.descriptorUnit.anyOf[1].enum, $.meaning.enum, $.filterResponse.enum, meterWords(ROOT));
-  assert.equal(back, text);
+  const meter = JSON.parse(text).$defs.descriptorMeter.properties;
+  assert.deepEqual([meter.kind.enum, meter.measurement.enum], [KINDS, MEASUREMENTS]);
+  assert.equal(renderMarked(stale, domainDocs(ROOT)), text);
   // and descriptorProblems, the reader of the domain's kinds, names the group a word belongs to
   const p = descriptorProblems('x.json', { meters: [{ id: 0, symbol: 'gr', kind: 'gain-reduction', channels: 1, unit: 'dB', min: -60, max: 0, scale: 'linear', measurement: 'vu' }] });
   assert.ok(p.some((q) => q.message.includes('measurement vu on a gain-reduction meter: it measures a level')), JSON.stringify(p));

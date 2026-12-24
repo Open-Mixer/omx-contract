@@ -79,6 +79,22 @@ test('sabotage: a member whose x-code is not its source\'s is refused by name', 
   assert.deepEqual(gone.slice(1), [`PARAM_UNITS_CLAP_ENCODED: word ${doc().components.schemas[ITEM].oneOf.at(-1).const}: derived, missing from the item`]);
 });
 
+test('the command: --check names a word the item lacks, --write puts it back and the document is the committed one', () => {
+  const map = Object.fromEntries(doc().components.schemas[ITEM].oneOf.map((w, i) => [`t${i}`, w.const]));
+  scratch((s) => { s.oneOf.pop(); }, (dir) => {
+    const ids = join(dir, 'map.json');
+    writeFileSync(ids, JSON.stringify(map));
+    const tool = (what) => spawnSync(process.execPath, [join(ROOT, 'tools/clap-encoded.mjs'), '--root', dir, '--ids', ids, what], { encoding: 'utf8' });
+    const before = tool('--check');
+    assert.equal(before.status, 1);
+    assert.match(before.stderr, /derived, missing from the item/);
+    const written = tool('--write');
+    assert.equal(written.status, 0, written.stderr);
+    assert.equal(readFileSync(join(dir, PARAM), 'utf8'), readFileSync(join(ROOT, PARAM), 'utf8'));
+    assert.equal(tool('--check').status, 0);
+  });
+});
+
 test('sabotage: a served set that is no prefix of PARAM_UNITS is refused by name', () => {
   const all = units();
   assert.throws(() => encodedItem([all[0].const, all[2].const], all), /PARAM_UNITS_CLAP_ENCODED: the served set is not a prefix of PARAM_UNITS: a words copy cannot hold it/);

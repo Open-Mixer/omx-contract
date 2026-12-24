@@ -71,7 +71,8 @@ not the one its path gives.
   (`contract.dir.absent`), or a word as `<ITEM>.<word>` (`PLUGIN_DB_REASONS.no-cell`), since one word may belong to two
   items. `omx-contract validate` reads `catalogs/` beside the data directory and refuses a key that is no code or word
   the owner declares (`catalog-key`, a word key of an item that does not exist included) and a placeholder that is not
-  one of that entry's `args` (`catalog-placeholders`). A key may be missing: the surface shows the source sentence. A
+  one of that entry's `args` (`catalog-placeholders`). A domain's own catalogs name the item for a
+  code too (docs/contract-dir.md, "Domains"). A key may be missing: the surface shows the source sentence. A
   surface renders through `@openmixer/omx-contract/catalog`: `loadCatalog(owner, lang)`, then `sentenceOf(catalog, key,
   text.en)` (the catalog's sentence, else the source sentence) and `fill(sentence, args)`; `catalogProblems` and
   `catalogKeys` are the checks, for an owner that validates its catalogs in its own build. A Python surface (Zynthian)
@@ -111,7 +112,9 @@ not the one its path gives.
   reference undeclared that the tree does declare. It runs at an owner's
   release preparation and its catalogs are committed; it refuses to run inside a package build, which has no network
   and must be reproducible. `omx-contract translate --check` is the release gate, with no endpoint: a listed language
-  with no catalog, a key a catalog lacks, or a stale entry is red. Each language is its own package built from the
+  with no catalog, a key a catalog lacks, a stale entry, or an entry (a person's too) whose placeholders are not exactly
+  the source sentence's, by the rule that refuses a model's answer, is red (`placeholders not in the source: {minuts};
+  lost: {minutes}`). Each language is its own package built from the
   same spec and source: `<pkg>-langpack-<lang>` (rpm, `Supplements: (<data package> and langpacks-<lang>)`) and
   `<pkg>-l10n-<lang>` (deb), each holding its one catalog and requiring the data package at its own version.
 - Every word and code `data/` declares carries its own source sentence (omx-contract#2); a word another package

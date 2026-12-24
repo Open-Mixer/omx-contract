@@ -20,6 +20,8 @@
  * minor in the development phase, as an item's is); one appended, or its range, scale or rate changed, is minor; its
  * doc is patch.
  */
+import assert from 'node:assert/strict';
+import { textForm } from './text-form.mjs';
 import type { Json } from './json.mjs';
 
 const RANK = { none: 0, patch: 1, minor: 2, major: 3 };
@@ -306,11 +308,18 @@ export function classifySchema(prev, next) {
   return { level, changes };
 }
 
-const parse = (v) => {
-  const m = /^v?(\d+)\.(\d+)\.(\d+)$/.exec(v);
+/**
+ * The three numbers of a version, a leading `v` (a tag) taken off.
+ * PRE: `v` is a `version` of the grammar, or it throws.
+ * POST: three whole numbers.
+ */
+function parse(v: string): number[] {
+  const m = textForm('version').exec(v.replace(/^v/, ''));
   if (!m) throw new Error(`not a version: ${v}`);
-  return m.slice(1).map(Number);
-};
+  const n = m.slice(1).map(Number);
+  assert.ok(n.length === 3 && n.every(Number.isInteger), 'parse: POST broken: MAJOR, MINOR and PATCH');
+  return n;
+}
 
 /** The class of the bump from version `from` to `to`: 'major' | 'minor' | 'patch' | 'none'; throws if `to` is lower. */
 export function bumpOf(from, to) {

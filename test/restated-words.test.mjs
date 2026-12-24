@@ -6,11 +6,13 @@
 // detector with its list rule broken misses the planted list this test refuses.
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { pathToFileURL } from 'node:url';
+import { domainDocs } from '../tools/unit-enum.mjs';
+import { markedEnums, withoutRenders } from '../lib/word-marks.mjs';
 import { allWordItems, isDeclarationOrRender, respellings, restatedFindings, restatedFindingsOf, wordItems } from '../lib/restated-words.mjs';
 import { ROOT } from './helpers.mjs';
 
@@ -92,13 +94,14 @@ test('sabotage: a copy of the detector whose list rule needs 99 words misses the
   const dir = mkdtempSync(join(tmpdir(), 'restated-words-sabotage-'));
   try {
     const src = readFileSync(join(ROOT, 'lib/restated-words.mjs'), 'utf8');
-    assert.match(src, /p\.words\.size < 2/, 'positive control: the rule is where the sabotage aims');
-    writeFileSync(join(dir, 'restated-words.mjs'), src.replace('p.words.size < 2', 'p.words.size < 99'));
-    const broken = await import(pathToFileURL(join(dir, 'restated-words.mjs')).href);
+    assert.match(src, /p\.words\.size >= 2/, 'positive control: the rule is where the sabotage aims');
+    cpSync(join(ROOT, 'lib'), join(dir, 'lib'), { recursive: true });
+    cpSync(join(ROOT, 'schema'), join(dir, 'schema'), { recursive: true });
+    writeFileSync(join(dir, 'lib/restated-words.mjs'), src.replace('p.words.size >= 2', 'p.words.size >= 99'));
+    const broken = await import(pathToFileURL(join(dir, 'lib/restated-words.mjs')).href);
     const text = "export const LEVEL = ['peak', 'rms', 'vu', 'ppm'] as const;\n";
     assert.equal(restatedFindings('a.ts', text, ITEMS).length, 1, 'the real detector refuses it');
     assert.equal(broken.restatedFindings('a.ts', text, ITEMS).length, 0, 'the broken one does not: the arm above would go red');
-    copyFileSync(join(ROOT, 'lib/restated-words.mjs'), join(dir, 'ok.mjs'));
     writeFileSync(join(dir, 'f.ts'), text);
     assert.equal(restatedFindingsOf([join(dir, 'f.ts')], ITEMS).length, 1, 'read from disk the same');
   } finally {
@@ -148,9 +151,68 @@ test('an underscore spelling another item declares as its own word is that word,
   assert.deepEqual(rules('a.json', '{ "kind": "gain_reduction" }\n'), ['1:respelt-word'], 'positive control: a respelling no item declares');
 });
 
-test('a list two items hold is one finding, under the first item given', () => {
+// One list, several items that hold words of it (underOneItem): each `item:words` pair is an item of its own
+const itemsOf = (spec) => Object.entries(spec).map(([item, words]) => ({ item, words: words.split(' ').map((w) => ({ word: w, title: w })) }));
+const lines = (find, text, spec) => find('a.ts', text, itemsOf(spec)).map((f) => `${f.line}:${f.item}: ${f.message}`);
+const UNITS = "const U = [\n  'hz',\n  'ms', 's',\n  'ratio',\n];\n";
+const UNITS_OLD = { ITEM_ALL: 'hz ms s ratio' };
+// a domain served later, as its words stand to the ones the list was found by: a part of them, the same, more of them
+const LATER = { ITEM_PART: 'ms s bytes', ITEM_SAME: 'ratio s ms hz', ITEM_MORE: 'hz ms s ratio bytes' };
+
+test('a list that is a part of another item\'s list is no second finding, and the line names it, its words and its place', () => {
+  const read = 'read the list from the domain';
+  assert.deepEqual(lines(restatedFindings, UNITS, { ITEM_PART: 'ms s bytes', ...UNITS_OLD }),
+    [`2:ITEM_ALL: 4 words of ITEM_ALL written again (hz, ms, s, ratio): ${read}; the same list holds 2 words of ITEM_PART (ms, s; line 3)`]);
+  assert.deepEqual(lines(restatedFindings, UNITS, { ITEM_PART: 'ms s', ...UNITS_OLD, ITEM_LAST: 's ratio' }),
+    [`2:ITEM_ALL: 4 words of ITEM_ALL written again (hz, ms, s, ratio): ${read}; the same list holds 2 words of ITEM_PART (ms, s; line 3), 2 words of ITEM_LAST (s, ratio; line 3)`]);
+});
+
+test('two items that hold the same words of a list are one finding, under the first item given, and the line names both', () => {
   const two = [...wordItems([PLANTED], ['PLANTED_SHAPES']), { item: 'PLANTED_AGAIN', words: [{ word: 'peaking', title: 'peaking' }, { word: 'low-shelf', title: 'lowShelf' }] }];
-  assert.deepEqual(restatedFindings('a.ts', "const S = ['low-shelf', 'peaking'];\n", two).map((f) => f.item), ['PLANTED_SHAPES']);
+  const found = restatedFindings('a.ts', "const S = ['low-shelf', 'peaking'];\n", two);
+  assert.deepEqual(found.map((f) => f.item), ['PLANTED_SHAPES']);
+  assert.match(found[0].message, /; the same list holds 2 words of PLANTED_AGAIN \(peaking, low-shelf; line 1\)$/);
+});
+
+test('two items that share words of a list and each have one of their own are both a finding', () => {
+  const found = restatedFindings('a.ts', UNITS, itemsOf({ ITEM_LOW: 'hz ms s', ITEM_HIGH: 'ms s ratio' }));
+  assert.deepEqual(found.map((f) => `${f.line}:${f.item}`), ['2:ITEM_LOW', '3:ITEM_HIGH']);
+  assert.ok(found.every((f) => !f.message.includes('the same list holds')), 'neither covers the other');
+});
+
+test('a domain served later keeps the count of a tree nobody touched, whichever way its words stand to the list', () => {
+  assert.equal(lines(restatedFindings, UNITS, UNITS_OLD).length, 1);
+  for (const [item, words] of Object.entries(LATER)) for (const spec of [{ ...UNITS_OLD, [item]: words }, { [item]: words, ...UNITS_OLD }]) {
+    const found = lines(restatedFindings, UNITS, spec);
+    assert.equal(found.length, 1, `${Object.keys(spec)}: ${found}`);
+    for (const name of Object.keys(spec)) assert.ok(found[0].includes(name), `${name} is named in ${found[0]}`);
+  }
+});
+
+test('sabotage: each arm of underOneItem broken once turns the test of it red', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'restated-words-sabotage-under-'));
+  try {
+    const src = readFileSync(join(ROOT, 'lib/restated-words.mjs'), 'utf8');
+    cpSync(join(ROOT, 'lib'), join(dir, 'lib'), { recursive: true });
+    cpSync(join(ROOT, 'schema'), join(dir, 'schema'), { recursive: true });
+    const broken = async (name, from, to) => {
+      assert.equal(src.split(from).length, 2, `positive control: ${from} is where the sabotage aims`);
+      writeFileSync(join(dir, `lib/${name}.mjs`), src.replace(from, to));
+      return (await import(pathToFileURL(join(dir, `lib/${name}.mjs`)).href)).restatedFindings;
+    };
+    const part = { ITEM_PART: LATER.ITEM_PART, ...UNITS_OLD };
+    const noPart = await broken('no-part', 'sets[a].size < sets[b].size', 'false');
+    assert.equal(lines(noPart, UNITS, part).length, 2, 'the part is counted again: the part arm and the arm of a domain served later go red');
+    const same = { ...UNITS_OLD, ITEM_SAME: LATER.ITEM_SAME };
+    const noSame = await broken('no-same', ' || b < a)', ')');
+    assert.ok(!lines(noSame, UNITS, same).some((l) => l.includes('ITEM_SAME')), 'the second item disappears from the line: the same-words arm goes red');
+    const shared = { ITEM_LOW: 'hz ms s', ITEM_HIGH: 'ms s ratio' };
+    const anyWord = await broken('any-word', 'lists[a].words.every(', 'lists[a].words.some(');
+    assert.equal(lines(anyWord, UNITS, shared).length, 1, 'a list with a word of its own is swallowed: the shared-words arm goes red');
+    assert.equal(lines(restatedFindings, UNITS, shared).length, 2, 'the real detector tells both');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test('a declaration, a written record and a render are never read for their words', () => {
@@ -214,12 +276,45 @@ test('sabotage: a copy of the detector whose map rule takes any key misses no re
   try {
     const src = readFileSync(join(ROOT, 'lib/restated-words.mjs'), 'utf8');
     assert.match(src, /!isJson && g\.keys\.length && g\.bareKeys === 0/, 'positive control: the map rule is where the sabotage aims');
-    writeFileSync(join(dir, 'restated-words.mjs'), src.replace('!isJson && g.keys.length && g.bareKeys === 0', 'g.keys.length').replace(/keyItems = keyItems === undefined \? of : [^;]*;/, 'keyItems = new Set([...(keyItems ?? []), ...of]);').replace('if (!keyItems.size) break;', ''));
-    const broken = await import(pathToFileURL(join(dir, 'restated-words.mjs')).href);
+    cpSync(join(ROOT, 'lib'), join(dir, 'lib'), { recursive: true });
+    cpSync(join(ROOT, 'schema'), join(dir, 'schema'), { recursive: true });
+    writeFileSync(join(dir, 'lib/restated-words.mjs'), src.replace('!isJson && g.keys.length && g.bareKeys === 0', 'g.keys.length').replace(/keyItems = keyItems === undefined \? of : [^;]*;/, 'keyItems = new Set([...(keyItems ?? []), ...of]);').replace('if (!keyItems.size) break;', ''));
+    const broken = await import(pathToFileURL(join(dir, 'lib/restated-words.mjs')).href);
     const text = '{ "name": "x", "unit": "dB", "min": 0 }\n';
     assert.equal(restatedFindings('a.json', text, ALL).length, 0, 'the real detector reads a record');
     assert.ok(broken.restatedFindings('a.json', text, ALL).length > 0, 'the broken one calls it a copy: the arm above would go red');
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+// A rendered enum: the mark says of which words, and the gate believes the words, never the mark
+const MARK_DOCS = [{ components: { schemas: { WAVES: { oneOf: [{ const: 'sine', title: 'sine', 'x-group': 'smooth' }, { const: 'triangle', title: 'triangle', 'x-group': 'smooth' }, { const: 'saw-up', title: 'sawUp', 'x-group': 'sharp' }] } } } }];
+/** The rules found in a schema whose one enum is `words` under the mark `mark`. */
+const marked = (mark, words) => {
+  const dir = mkdtempSync(join(tmpdir(), 'restated-words-mark-'));
+  try {
+    writeFileSync(join(dir, 's.json'), `{\n  "$defs": { "wave": { ${mark === undefined ? '' : `"$comment": ${JSON.stringify(mark)}, `}"enum": ${JSON.stringify(words)} } }\n}\n`);
+    return restatedFindingsOf([join(dir, 's.json')], allWordItems(MARK_DOCS), () => 's.json', MARK_DOCS).map((f) => `${f.line}:${f.rule}:${f.item}`);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+};
+
+test('an enum that is exactly the words of its mark is a render; unmarked it is a copy', () => {
+  assert.deepEqual(marked('words of WAVES', ['sine', 'triangle', 'saw-up']), []);
+  assert.deepEqual(marked('words of WAVES, group smooth, and unknown', ['sine', 'triangle', 'unknown']), []);
+  assert.deepEqual(marked(undefined, ['sine', 'triangle', 'saw-up']), ['2:restated-list:WAVES']);
+});
+
+test('a mark exempts nothing it does not prove: a word lost, reordered or of an item not read is stale-render, and still a copy', () => {
+  for (const [mark, words] of [['words of WAVES', ['sine', 'triangle']], ['words of WAVES', ['triangle', 'sine', 'saw-up']], ['words of WAVES, group sharp', ['sine', 'saw-up']], ['words of PLANTED', ['sine', 'triangle']]])
+    assert.deepEqual(marked(mark, words).sort(), [`2:restated-list:WAVES`, `2:stale-render:${mark.includes('PLANTED') ? 'PLANTED' : 'WAVES'}`], mark);
+  assert.throws(() => marked('words of WAVES, or so', ['sine', 'triangle']), /s\.json: .*no mark of a rendered enum/);
+});
+
+test('this tree: a word edited in a rendered enum of the schema is red in the gate', () => {
+  const docs = domainDocs(ROOT);
+  const text = readFileSync(join(ROOT, 'schema/omx-contract.schema.json'), 'utf8');
+  assert.equal(withoutRenders(text, docs).stale.length, 0);
+  assert.ok(markedEnums(text).length >= 10, 'positive control: the marks are read');
+  assert.match(withoutRenders(text.replace('"enum": ["used"', '"enum": ["used-again"'), docs).stale[0].message, /TERM_STATUSES/);
 });

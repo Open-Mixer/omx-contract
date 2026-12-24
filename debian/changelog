@@ -1,3 +1,37 @@
+omx-contract (0.33.0) unstable; urgency=medium
+
+  * translate --check refuses an entry whose placeholders are not exactly
+    the source sentence's (renamed, dropped, or an arg the source does not
+    use), an incompatible change: a catalog that passed can be refused. A
+    --source sentence with no args no longer stops the check.
+  * The ratchet's thread rule, an incompatible change: a C check that
+    reads an atomic is a finding, with the way out declared (one writer at
+    the field, atomic read at the place).
+  * The README's render example carries --out; tests for six wrong
+    answers of the readers and tools the suite let pass.
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Thu, 24 Dec 2026 17:28:55 +0100
+
+omx-contract (0.32.0) unstable; urgency=medium
+
+  * omx-contract-ratchet <dir> judges the whole tree, every language in
+    one run, an incompatible change: the mode words ts, c and py and
+    --src are refused. The scripts of a Vue single-file component are
+    read too, and what no judge reads is printed.
+  * OMXC_INVARIANT and OMXC_RT_INVARIANT, and their rule: a C struct
+    that keeps state between calls says its invariant, and a function
+    that takes it checks it.
+  * A domain's own catalog is keyed ITEM.word for a reply code too, an
+    incompatible change: the bare code is refused.
+  * One grammar for every text form (grammar/contract.abnf, RFC 5234),
+    and the forms that had more than one spelling have one, an
+    incompatible change (docs/grammar.md). A brace in a description is
+    {ITEM.word} and nothing else.
+  * The term domain: the kinds and the status of a format's term
+    (TERM_KINDS, TERM_STATUSES). The schema is 0.32.0.
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Tue, 22 Dec 2026 22:21:08 +0100
+
 omx-contract (0.31.1) unstable; urgency=medium
 
   * The check of which file lands in which package reads the Python modules

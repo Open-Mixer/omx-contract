@@ -11,9 +11,10 @@
  * at least a minor.
  */
 import { versionBelow } from './domain.mjs';
+import { textForm } from './text-form.mjs';
 import type { JsonObject } from './json.mjs';
 
-const VERSION = /^(\d+)\.(\d+)\.(\d+)$/;
+const VERSION = textForm('version');
 
 const objectOf = (v: unknown): JsonObject => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as JsonObject) : {});
 

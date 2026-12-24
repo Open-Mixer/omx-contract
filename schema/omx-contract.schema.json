@@ -3,7 +3,7 @@
   "$id": "https://openmixer.org/schema/omx-contract/v0/omx-contract.schema.json",
   "title": "omx-contract data file",
   "description": "A map from an export name to one item: a scalar, a travels table or travel, a sheet, a list, a set, codes, words, a format's terms or a host's verbs. GPL-3.0-or-later.",
-  "x-omx-schema-version": "0.31.0",
+  "x-omx-schema-version": "0.32.0",
   "type": "object",
   "if": { "required": ["origin"] },
   "then": { "$ref": "#/$defs/descriptor" },
@@ -15,24 +15,27 @@
       "render": { "$ref": "#/$defs/render" },
       "checks": { "$ref": "#/$defs/checks" }
     },
-    "propertyNames": { "anyOf": [{ "enum": ["$schema", "requires", "source", "render", "checks"] }, { "pattern": "^[A-Z][A-Z0-9_]*$" }] },
+    "propertyNames": { "anyOf": [{ "enum": ["$schema", "requires", "source", "render", "checks"] }, { "pattern": "^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$" }] },
     "additionalProperties": { "$ref": "#/$defs/item" }
   },
   "$defs": {
     "unit": {
       "description": "The closed list of units the items use, each a PARAM_UNITS id (rendered by tools/unit-enum.mjs; the symbol is the display rendering, never this word): \"s\" is seconds and \"min\" minutes, \"none\" a ratio or a fraction, \"percent\" a percentage, \"dBPerOct\" a slope in dB per octave (a tilt), \"LUFS\" a loudness (ITU-R BS.1770), \"dBPerS\" a gain change per second and \"coef\" a coefficient, a plain multiplier (omx-contract#167: it replaces \"x\").",
+      "$comment": "words of PARAM_UNITS, group param",
       "enum": ["dB", "dBFS", "ms", "s", "min", "Hz", "oct", "cents", "st", "percent", "none", "dBPerOct", "LUFS", "dBPerS", "frames", "coef"]
     },
     "descriptorUnit": {
       "description": "A descriptor's unit: a unit of the items ($defs.unit), a unit of PARAM_UNITS of scope descriptor, which only a descriptor's control states (rendered from the param domain by tools/unit-enum.mjs, docs/units.md), or unknown, the plugin states none (docs/descriptors.md).",
-      "anyOf": [{ "$ref": "#/$defs/unit" }, { "enum": ["dBTP", "dBu", "LU", "kHz", "MHz", "bpm", "bar", "beat", "m", "cm", "mm", "km", "inch", "mile", "deg", "midiNote", "ratio", "us", "bytes", "nsPerSample", "plainCount", "flag", "unknown"] }]
+      "anyOf": [{ "$ref": "#/$defs/unit" }, { "$comment": "words of PARAM_UNITS, group descriptor, and unknown", "enum": ["dBTP", "dBu", "LU", "kHz", "MHz", "bpm", "bar", "beat", "m", "cm", "mm", "km", "inch", "mile", "deg", "midiNote", "ratio", "us", "bytes", "nsPerSample", "plainCount", "flag", "unknown"] }]
     },
     "meaning": {
       "description": "A control's ROLE, what it does: a word of PARAM_MEANINGS (the param domain, contract.d/param/param.json), which renders this enum (tools/unit-enum.mjs); required on every control since 3.22.0, declared and never inferred (omx-contract#61, docs/descriptors.md). The LV2 param: or lv2:designation name where LV2 has the term. unknown: the plugin states none.",
+      "$comment": "words of PARAM_MEANINGS",
       "enum": ["gain", "threshold", "ratio", "attack", "release", "hold", "decay", "frequency", "cutoffFrequency", "resonance", "bypass", "wetDryRatio", "delay", "enabled", "range", "knee", "hysteresis", "makeup", "lookahead", "ceiling", "output", "q", "bandwidth", "slope", "width", "drive", "tone", "rate", "depth", "feedback", "spread", "predelay", "size", "damping", "lowCut", "highCut", "shift", "fine", "sync", "division", "listen", "shape", "model", "algorithm", "mode", "type", "pingpong", "amount", "number", "balance", "link", "solo", "order", "acceleration", "dispersion", "window", "position", "unknown"]
     },
     "filterResponse": {
       "description": "The response of the filter a control sets: a word of PARAM_FILTER_RESPONSES (the param domain, contract.d/param/param.json), which renders this enum (tools/unit-enum.mjs); omx-dsp's EQ design reads its codes. Optional on a control, never inferred from a name: a consumer finds an EQ's edges (highpass, lowpass) by this word in any language (omx-contract#208, docs/descriptors.md).",
+      "$comment": "words of PARAM_FILTER_RESPONSES",
       "enum": ["peaking", "lowShelf", "highShelf", "highpass", "lowpass", "notch", "bandpass", "allpass1", "allpass2"]
     },
     "handle": {
@@ -91,13 +94,13 @@
       },
       "minProperties": 1
     },
-    "sourceField": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*(\\[[0-9]+\\])?([.:#/][A-Za-z0-9_][A-Za-z0-9_-]*(\\[[0-9]+\\])?)*$", "description": "A field a scan of a format reads, as the format names it: a CLAP struct field (clap_param_info.min_value), an element of a struct's fixed array by its index (omx_clap_panel_display.meter_ids[0]) or an LV2 predicate (units:unit)." },
+    "sourceField": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*(\\[[0-9]+\\])?([#./:][A-Za-z0-9_][A-Za-z0-9_-]*(\\[[0-9]+\\])?)*$", "description": "A field a scan of a format reads, as the format names it: a CLAP struct field (clap_param_info.min_value), an element of a struct's fixed array by its index (omx_clap_panel_display.meter_ids[0]) or an LV2 predicate (units:unit)." },
     "overrideTravel": {
       "type": "object",
       "description": "A correction of a control's travel: the unit and scale of the plugin's plain value, a narrower range, a come-up value. Never wider than the plugin states (docs/overrides.md).",
       "properties": {
         "unit": { "allOf": [{ "$ref": "#/$defs/descriptorUnit" }, { "not": { "const": "unknown" } }] },
-        "scale": { "enum": ["linear", "log", "stepped"] },
+        "scale": { "$comment": "words of PARAM_SCALES", "enum": ["linear", "log", "stepped"] },
         "min": { "type": "number" },
         "max": { "type": "number" },
         "default": { "type": "number" }
@@ -111,7 +114,7 @@
       "properties": {
         "points": { "type": "array", "minItems": 2, "items": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number" } } },
         "unit": { "allOf": [{ "$ref": "#/$defs/descriptorUnit" }, { "not": { "const": "unknown" } }] },
-        "scale": { "enum": ["linear", "log", "stepped"] }
+        "scale": { "$comment": "words of PARAM_SCALES", "enum": ["linear", "log", "stepped"] }
       },
       "required": ["points", "unit", "scale"],
       "additionalProperties": false
@@ -302,13 +305,13 @@
         "symbol": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$" },
         "name": { "$ref": "#/$defs/text" },
         "doc": { "$ref": "#/$defs/text" },
-        "kind": { "enum": ["level", "gain-reduction"] },
+        "kind": { "$comment": "words of METER_KINDS", "enum": ["level", "gain-reduction"] },
         "channels": { "type": "integer", "minimum": 1 },
         "unit": { "allOf": [{ "$ref": "#/$defs/descriptorUnit" }, { "not": { "const": "unknown" } }] },
         "min": { "type": "number" },
         "max": { "type": "number" },
         "scale": { "type": "string", "pattern": "^[a-z]+$" },
-        "measurement": { "enum": ["peak", "true-peak", "lufs-m", "lufs-s", "lufs-i", "lra", "gain-reduction", "rms", "vu", "ppm"], "description": "What the meter measures, a word of METER_MEASUREMENTS (the meter domain, contract.d/meter/meter.json), which renders this enum (tools/unit-enum.mjs): a level is a peak, an rms, a vu or a ppm (dBFS), a true-peak (dBTP), a momentary, short-term or integrated loudness (lufs-m, lufs-s, lufs-i; LUFS) or a loudness range (lra; LU); a gain reduction is its own. A word is grouped under the meter kind it measures." },
+        "measurement": { "$comment": "words of METER_MEASUREMENTS", "enum": ["peak", "true-peak", "lufs-m", "lufs-s", "lufs-i", "lra", "gain-reduction", "rms", "vu", "ppm"], "description": "What the meter measures, a word of METER_MEASUREMENTS (the meter domain, contract.d/meter/meter.json), which renders this enum (tools/unit-enum.mjs): a level is a peak, an rms, a vu or a ppm (dBFS), a true-peak (dBTP), a momentary, short-term or integrated loudness (lufs-m, lufs-s, lufs-i; LUFS) or a loudness range (lra; LU); a gain reduction is its own. A word is grouped under the meter kind it measures." },
         "held": { "type": "boolean", "description": "The plugin holds the block value until the host reads it; a foreign plugin that holds nothing is false and its meter is called unheld." },
         "clip": { "type": "boolean", "description": "A level meter carries a sticky clip word, latched by the reader; false declares it absent. Only a level meter in dBFS or dBTP can say true." },
         "group": { "type": "array", "items": { "$ref": "#/$defs/text" }, "minItems": 1 },
@@ -400,10 +403,10 @@
         "$schema": { "type": "string" },
         "kind": { "const": "catalog" },
         "lang": { "type": "string", "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$", "not": { "const": "en" } },
-        "owner": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+        "owner": { "type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$" },
         "messages": {
           "type": "object",
-          "propertyNames": { "pattern": "^([a-z0-9]+(-[a-z0-9]+)*(\\.[a-z0-9]+(-[a-z0-9]+)*)+|[A-Z][A-Z0-9_]*\\.[^\\s]+)$" },
+          "propertyNames": { "pattern": "^([a-z][a-z0-9]*(-[a-z0-9]+)*(\\.[a-z][a-z0-9]*(-[a-z0-9]+)*)+|[A-Z][A-Z0-9]*(_[A-Z0-9]+)*\\.[A-Za-z0-9][A-Za-z0-9+._-]*)$" },
           "additionalProperties": { "$ref": "#/$defs/catalogEntry" }
         }
       },
@@ -457,12 +460,12 @@
       "items": { "type": "string", "pattern": "^[a-z][A-Za-z0-9]*$" },
       "uniqueItems": true
     },
-    "since": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$", "description": "The release that first carried an item declared outside the kernels (rates.json, primitives.json); a kernel's items record it in recipes/answers/." },
-    "name": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$" },
+    "since": { "type": "string", "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$", "description": "The release that first carried an item declared outside the kernels (rates.json, primitives.json); a kernel's items record it in recipes/answers/." },
+    "name": { "type": "string", "pattern": "^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$" },
     "requires": {
       "type": "array",
       "description": "The packages and domains whose items a file refers to, by name, in ascending order and each once; no version, never a map of floors, never empty: a file that refers to nothing has no requires (the devel wave 2026-11-24: a file is read by the installed schema, and the packages it names are the ones installed beside it).",
-      "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]*(/[a-z][a-z0-9-]*)*$" },
+      "items": { "type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*(/[a-z][a-z0-9]*(-[a-z0-9]+)*)*$" },
       "uniqueItems": true,
       "minItems": 1
     },
@@ -528,7 +531,7 @@
       },
       "minItems": 1
     },
-    "checkTerm": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*(\\.[A-Za-z][A-Za-z0-9]*)*$", "description": "An item name, or an item and the path to one of its leaves (`EQ_BAND_COUNTS.channel.max`)." },
+    "checkTerm": { "type": "string", "pattern": "^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*(\\.[A-Za-z][A-Za-z0-9]*)*$", "description": "An item name, or an item and the path to one of its leaves (`EQ_BAND_COUNTS.channel.max`)." },
     "renderLine": { "type": "string", "minLength": 1, "pattern": "^(?!.*\\*/)[^\\n\\r]*$", "description": "One line of prose inside a C comment: no line break, no comment end." },
     "renderGlob": { "type": "string", "pattern": "^\\*?[A-Za-z][A-Za-z0-9]*\\*?$", "description": "A field name, its start (`worker*`), its end (`*Dbfs`) or a part of it (`*Ring*`)." },
     "renderHeader": {
@@ -548,7 +551,7 @@
             "prefix": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*_$" },
             "omit": { "type": "array", "items": { "$ref": "#/$defs/renderGlob" }, "uniqueItems": true },
             "levels": { "$ref": "#/$defs/renderGlob" },
-            "table": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$" }
+            "table": { "type": "string", "pattern": "^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$" }
           },
           "required": ["comment", "prefix"],
           "additionalProperties": false
@@ -575,7 +578,7 @@
           "properties": {
             "comment": { "$ref": "#/$defs/renderLine" },
             "prefix": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*_$" },
-            "table": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$" }
+            "table": { "type": "string", "pattern": "^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$" }
           },
           "required": ["comment", "prefix", "table"],
           "additionalProperties": false
@@ -587,7 +590,7 @@
     },
     "ref": {
       "type": "object",
-      "properties": { "ref": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*(\\.[A-Za-z][A-Za-z0-9]*)*$" } },
+      "properties": { "ref": { "type": "string", "pattern": "^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*(\\.[A-Za-z][A-Za-z0-9]*)*$" } },
       "required": ["ref"],
       "additionalProperties": false
     },
@@ -769,7 +772,7 @@
           "additionalProperties": {
             "type": "object",
             "properties": {
-              "code": { "type": "string", "anyOf": [{ "pattern": "^(hosting(\\.[a-z0-9]+(-[a-z0-9]+)*){1,}|(contract|reply)(\\.[a-z0-9]+(-[a-z0-9]+)*){2,})$" }, { "pattern": "^panel(\\.[a-z0-9]+(-[a-z0-9]+)*){2,}$" }, { "pattern": "^[A-Z][A-Z0-9_]*$", "description": "A console refusal code (owner openmixer), as the console spells it: UPPER_SNAKE." }, { "pattern": "^(?!(hosting|contract|reply|panel)\\.)[a-z][a-z0-9-]*(\\.[a-z0-9]+(-[a-z0-9]+)*)+$", "description": "A console message code (owner openmixer), as the console spells it: dotted kebab, never in another family (hosting, contract, reply, panel keep their own rules)." }] },
+              "code": { "type": "string", "anyOf": [{ "pattern": "^(hosting(\\.[a-z0-9]+(-[a-z0-9]+)*){1,}|(contract|reply)(\\.[a-z0-9]+(-[a-z0-9]+)*){2,})$" }, { "pattern": "^panel(\\.[a-z0-9]+(-[a-z0-9]+)*){2,}$" }, { "pattern": "^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$", "description": "A console refusal code (owner openmixer), as the console spells it: UPPER_SNAKE." }, { "pattern": "^(?!(hosting|contract|reply|panel)\\.)[a-z][a-z0-9-]*(\\.[a-z0-9]+(-[a-z0-9]+)*)+$", "description": "A console message code (owner openmixer), as the console spells it: dotted kebab, never in another family (hosting, contract, reply, panel keep their own rules)." }] },
               "resp": { "type": "integer", "maximum": -1, "description": "The number a host's reply carries for this refusal, the n of `resp <n>`: a reply code only." },
               "transient": { "type": "boolean", "description": "Since 3.18.0, a reply code only: true when the refusal says nothing about the plugin or the request and the same request may be taken later (a worker not up, a storm bound spent); absent or false, it says something the request must change. A client asks this property, never a list of codes (plugin-hostd-protocol#23)." },
               "leavesNoMark": { "type": "boolean", "description": "Since 3.22.0, a reply code only: true when the refusal leaves no mark on the plugin (no verdict and no history is written for it), whether or not the same request may pass later (a refused pin); absent or false, the refusal may mark it. A property apart from transient: a code may carry either, both or neither. The package vocabulary header has <CODE>_LEAVES_NO_MARK 1 for it." },
@@ -798,6 +801,13 @@
         "source": { "$ref": "#/$defs/source" },
         "doc": { "$ref": "#/$defs/text" },
         "why": { "$ref": "#/$defs/text" },
+        "unit": { "$ref": "#/$defs/unit" },
+        "values": {
+          "description": "The value each id carries, in `unit`, one per id in id order; null for an id that carries none (the drive's `off` roll-off has no corner). Only a set of named ids carries values: a numeric id is its own value.",
+          "type": "array",
+          "items": { "oneOf": [{ "$ref": "#/$defs/number" }, { "type": "null" }] },
+          "minItems": 1
+        },
         "ids": {
           "oneOf": [
             { "type": "array", "items": { "type": "string", "pattern": "^[A-Za-z0-9]+$" }, "minItems": 1, "uniqueItems": true },
@@ -806,13 +816,6 @@
         },
         "default": { "oneOf": [{ "type": "string", "pattern": "^[A-Za-z0-9]+$" }, { "type": "integer", "minimum": 0 }, { "$ref": "#/$defs/ref" }] },
         "labels": { "type": "array", "items": { "$ref": "#/$defs/text" }, "minItems": 1 },
-        "unit": { "$ref": "#/$defs/unit" },
-        "values": {
-          "description": "The value each id carries, in `unit`, one per id in id order; null for an id that carries none (the drive's `off` roll-off has no corner). Only a set of named ids carries values: a numeric id is its own value.",
-          "type": "array",
-          "items": { "oneOf": [{ "$ref": "#/$defs/number" }, { "type": "null" }] },
-          "minItems": 1
-        },
         "standard": {
           "description": "The standard unit each id stands for, one per id in id order: a const of PARAM_UNITS (contract.d/param), of any group (omx-dsp's CURVE_UNITS: hz is Hz, coef is coef). The ids stay the owner's words; this names the standard id each is.",
           "type": "array",
@@ -824,8 +827,8 @@
       "dependentRequired": { "values": ["unit"], "unit": ["values"] },
       "additionalProperties": false
     },
-    "word": { "type": "string", "pattern": "^[A-Za-z0-9<][A-Za-z0-9._+<-]*$", "description": "A word of a vocabulary as it is written on the wire: letters, digits, '-', '_', '.', '+' and a leading '<' (a band such as <1.5GHz)." },
-    "termRef": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*#[A-Za-z0-9][A-Za-z0-9._/+-]*$", "description": "<TERMS item>#<term>: one term of a format's vocabulary (data/formats/), the format word a word of ours borrows its name from; or <WORDS item>#<word key>: a word of another words item (a domain word's title), the word it is taken from." },
+    "word": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9+._-]*$", "description": "A word of a vocabulary as it is written on the wire: letters, digits, '-', '_', '.' and '+', from a letter or a digit (the production word-id, docs/grammar.md)." },
+    "termRef": { "type": "string", "pattern": "^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*#[A-Za-z0-9][A-Za-z0-9+./_-]*$", "description": "<TERMS item>#<term>: one term of a format's vocabulary (data/formats/), the format word a word of ours borrows its name from; or <WORDS item>#<word key>: a word of another words item (a domain word's title), the word it is taken from." },
     "words": {
       "type": "object",
       "description": "A closed vocabulary the qualification and its hosts speak (docs/data-layout.md): a lowerCamel name per word, the word as written, optionally the group it falls in (a word of the item `groups` names), its unit and basis (words of the items `units` and `bases` name), the axes it is drawn on (words of the item `axes` names) or, for an axis, its unit and scale, the format terms it is name-compatible with and one line of prose. The words and their order are the contract; a word is never reworded.",
@@ -836,10 +839,10 @@
         "doc": { "$ref": "#/$defs/text" },
         "why": { "$ref": "#/$defs/text" },
         "groups": { "$ref": "#/$defs/name" },
+        "dimensions": { "$ref": "#/$defs/name", "description": "The words item whose words are the dimensions of this item's words (since 3.21.0, PARAM_UNITS): every word may name its dimension, what the unit measures." },
         "axes": { "$ref": "#/$defs/name", "description": "The words item whose words are the axes this item's words are drawn on (docs/curves.md): every word then names its x and its y." },
         "units": { "$ref": "#/$defs/name" },
         "bases": { "$ref": "#/$defs/name" },
-        "dimensions": { "$ref": "#/$defs/name", "description": "The words item whose words are the dimensions of this item's words (since 3.21.0, PARAM_UNITS): every word may name its dimension, what the unit measures." },
         "extension": {
           "type": "object",
           "description": "The carriers of a words item that declares what a plugin states about itself (docs/resource-hints.md): clap, the id of the CLAP extension, clapFactory, the id of the CLAP factory that answers the same by plugin id before any instance exists, and lv2, the prefix and the namespace of the properties.",
@@ -876,7 +879,7 @@
                 "type": "object",
                 "oneOf": [
                   { "required": ["type"], "properties": { "type": { "const": "integer" } }, "additionalProperties": false },
-                  { "required": ["type", "domain", "item"], "properties": { "type": { "const": "words" }, "domain": { "type": "string", "pattern": "^[a-z][a-z0-9-]*(/[a-z][a-z0-9-]*)*$" }, "item": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$" } }, "additionalProperties": false }
+                  { "required": ["type", "domain", "item"], "properties": { "type": { "const": "words" }, "domain": { "type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*(/[a-z][a-z0-9]*(-[a-z0-9]+)*)*$" }, "item": { "type": "string", "pattern": "^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$" } }, "additionalProperties": false }
                 ]
               },
               "symbol": { "type": "string", "description": "A unit word's symbol as written (`%`, `\"\"`, `dB/oct`), the one a wire word cannot spell (PARAM_UNITS, since 3.21.0)." },
@@ -907,15 +910,8 @@
         "uri": { "type": "string", "pattern": "^https?://[^\\s]+$" },
         "id": { "type": "string", "pattern": "^CLAP_[A-Z0-9_]+$" },
         "value": { "type": ["string", "integer"], "minimum": 0 },
-        "kind": {
-          "enum": [
-            "specification", "class", "plugin-class", "property", "datatype", "port-property", "feature", "extension-data", "option",
-            "parameter", "channel", "port-protocol", "unit", "individual",
-            "extension", "factory", "plugin-feature", "port-type", "window-api", "event-type", "note-dialect", "process-status",
-            "log-severity", "flag", "enum-value", "constant"
-          ]
-        },
-        "status": { "enum": ["used", "supported-later", "out-of-scope"] },
+        "kind": { "$comment": "words of TERM_KINDS", "enum": ["specification", "class", "plugin-class", "property", "datatype", "port-property", "feature", "extension-data", "option", "parameter", "channel", "port-protocol", "unit", "individual", "extension", "factory", "plugin-feature", "port-type", "window-api", "event-type", "note-dialect", "process-status", "log-severity", "flag", "enum-value", "constant"] },
+        "status": { "$comment": "words of TERM_STATUSES", "enum": ["used", "supported-later", "out-of-scope"] },
         "by": { "type": "array", "items": { "$ref": "#/$defs/termCite" }, "minItems": 1, "uniqueItems": true },
         "issue": { "type": "string", "pattern": "^(FreeMixer|Open-Mixer)/[a-z0-9-]+#[1-9][0-9]*$" },
         "ruling": { "$ref": "#/$defs/text" },
@@ -946,7 +942,7 @@
         "deprecated": { "const": true },
         "terms": {
           "type": "object",
-          "propertyNames": { "pattern": "^[A-Za-z0-9][A-Za-z0-9._/+-]*$" },
+          "propertyNames": { "pattern": "^[A-Za-z0-9][A-Za-z0-9+./_-]*$" },
           "additionalProperties": { "$ref": "#/$defs/term" },
           "minProperties": 1
         }
@@ -1018,7 +1014,7 @@
           "description": "The refusals the verb answers besides its reply, each a code of a codes item ({ ref: <ITEM>.<name> }), whose resp is the number the reply carries.",
           "items": {
             "type": "object",
-            "properties": { "ref": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*\\.[a-z][A-Za-z0-9]*$" } },
+            "properties": { "ref": { "type": "string", "pattern": "^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*\\.[a-z][A-Za-z0-9]*$" } },
             "required": ["ref"],
             "additionalProperties": false
           },

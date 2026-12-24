@@ -15,6 +15,7 @@
       "properties": {
         "scale": {
           "type": "string",
+          "$comment": "words of PARAM_SCALES, and unknown",
           "enum": ["linear", "log", "stepped", "unknown"],
           "description": "The scale word: a law of PARAM_SCALES, or `unknown` when the descriptor states none (served linear)."
         },

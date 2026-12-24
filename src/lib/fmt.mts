@@ -12,22 +12,50 @@
  * order is their `x-code`) and the entries of an `x-from` keep the order the author gave them.
  */
 
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { FILE_KEYS } from './data.mjs';
+
+const DEFS = JSON.parse(readFileSync(new URL('../schema/omx-contract.schema.json', import.meta.url), 'utf8')).$defs;
+
+/**
+ * The keys of a `$defs` entry of the data file schema, in the order it declares them.
+ * PRE: `def` is an entry with `properties`.
+ * POST: at least one key.
+ */
+function keysOf(def: string): string[] {
+  assert.ok(DEFS[def]?.properties !== undefined, `keysOf: PRE broken: the schema's $defs.${def} declares no properties`);
+  const keys = Object.keys(DEFS[def].properties);
+  assert.ok(keys.length > 0, 'keysOf: POST broken: no key');
+  return keys;
+}
+
+/**
+ * An item's keys in the order the schema's entry of its kind declares them.
+ * PRE: `kind` is what the item states, whatever it is (validate refuses a wrong one).
+ * POST: the keys; none for a kind the schema does not know, whose keys keep the author's order.
+ */
+function itemKeys(kind: unknown): string[] {
+  const kinds: string[] = DEFS.item.properties.kind.enum;
+  assert.ok(kinds.length > 0, 'itemKeys: PRE broken: the schema names no kind of item');
+  const keys = kinds.includes(kind as string) ? keysOf(kind as string) : [];
+  assert.ok(keys.length === 0 || keys[0] === 'kind', 'itemKeys: POST broken: an item starts with its kind');
+  return keys;
+}
 
 const ORDER = {
   control: ['name', 'kind', 'global', 'table', 'rearms', 'since', 'source', 'doc', 'why', 'unit', 'ids', 'default', 'labels', 'travel', 'c'],
   sections: ['controls', 'readouts', 'tables', 'aggregates', 'constants'],
-  readout: ['name', 'doc', 'unit', 'min', 'max', 'scale', 'rateHz'],
-  item: ['kind', 'since', 'source', 'doc', 'why', 'format', 'spec', 'version', 'deprecated', 'groups', 'dimensions', 'axes', 'units', 'bases', 'extension', 'unit', 'value', 'docs', 'values', 'ids', 'default', 'labels', 'standard', 'fields', 'travel', 'codes', 'words', 'terms', 'rows', 'verbs', 'roles', 'c'],
+  readout: keysOf('readout'),
   word: ['word', 'symbol', 'dimension', 'group', 'valueUnit', 'param', 'x', 'y', 'unit', 'scale', 'figureUnit', 'basis', 'from', 'doc', 'text', 'args'],
-  verb: ['verb', 'format', 'reply', 'codes', 'implementedBy', 'since', 'doc'],
-  row: ['term', 'from', 'word', 'extension', 'dropped', 'doc'],
+  verb: keysOf('verb'),
+  row: keysOf('formatMapRow'),
   rowWord: ['word', 'transform', 'values', 'factor'],
-  term: ['uri', 'id', 'value', 'kind', 'status', 'by', 'issue', 'ruling', 'word', 'deprecated'],
-  travel: ['min', 'max', 'step', 'unit', 'default', 'defaultFrom', 'scale', 'byKind', 'doc', 'why'],
+  term: keysOf('term'),
+  travel: keysOf('travel'),
   c: ['render'],
   number: ['ref', 'derive', 'of', 'order'],
-  source: ['from', 'impl', 'at'],
+  source: keysOf('source'),
   renderHeader: ['header', 'guard', 'project', 'banner', 'brief', 'includes', 'scope', 'numbers', 'codes', 'strings', 'scalars', 'limits'],
   renderSection: ['comment', 'prefix', 'omit', 'levels', 'table'],
 };
@@ -57,9 +85,15 @@ function travel(t) {
   return o;
 }
 
+/**
+ * One item with its keys, and those of the objects in it, in the schema's order.
+ * PRE: none: what is no object is returned as it is.
+ * POST: the item has the keys it had.
+ */
 function item(it) {
   if (!isObj(it)) return it;
-  const o = ordered(it, ORDER.item);
+  const had = Object.keys(it).length;
+  const o = ordered(it, itemKeys(it.kind));
   if (isObj(o.source)) o.source = ordered(o.source, ORDER.source);
   if ('value' in o) o.value = o.kind === 'sheet' ? sheet(o.value) : number(o.value);
   if (isObj(o.codes)) o.codes = Object.fromEntries(Object.entries(o.codes).map(([k, c]) => [k, ordered(c, ['code', 'resp', 'transient', 'leavesNoMark', 'doc'])]));
@@ -80,6 +114,7 @@ function item(it) {
   if (isObj(o.fields)) o.fields = Object.fromEntries(Object.entries(o.fields).map(([k, t]) => [k, isObj(t) ? travel(t) : t]));
   if (isObj(o.travel)) o.travel = travel(o.travel);
   if (isObj(o.c)) o.c = ordered(o.c, ORDER.c);
+  assert.ok(Object.keys(o).length === had, 'item: POST broken: no key is lost or added');
   return o;
 }
 

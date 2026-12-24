@@ -9,7 +9,6 @@ import { cpSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileProblems } from '../lib/validate.mjs';
-import { meaningWords } from '../tools/unit-enum.mjs';
 import { ROOT, scratchDir } from './helpers.mjs';
 
 const example = (name) => JSON.parse(readFileSync(join(ROOT, 'examples/descriptors', name), 'utf8'));
@@ -20,7 +19,6 @@ test('PARAM_MEANINGS is a words item of the param domain, and $defs.meaning is i
   const words = domainWords();
   assert.ok(Array.isArray(words) && words.length > 0, 'contract.d/param/param.json has PARAM_MEANINGS');
   assert.deepEqual(JSON.parse(readFileSync(join(ROOT, 'schema/omx-contract.schema.json'), 'utf8')).$defs.meaning.enum, words);
-  assert.deepEqual(meaningWords(ROOT), words);
 });
 
 test('bandwidth is a role apart from q, and unknown is the last word', () => {

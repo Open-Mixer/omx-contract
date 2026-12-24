@@ -36,7 +36,7 @@ export function contractLine(doc, { unit, since } = {}) {
 export function constCase(name) {
   if ((typeof name !== 'string' && typeof name !== 'number') || String(name) === '') throw new TypeError(`constCase: ${JSON.stringify(name)} is no name`);
   const out = String(name).replace(/([a-z0-9])([A-Z])/g, '$1_$2').replace(/[^A-Za-z0-9]+/g, '_').toUpperCase();
-  if (!/^[A-Z0-9_]+$/.test(out)) throw new Error(`constCase: ${JSON.stringify(name)} spells no C identifier part (${out})`);
+  if (out === '' || /[^A-Z0-9_]/.test(out)) throw new Error(`constCase: ${JSON.stringify(name)} spells no C identifier part (${out})`);
   return out;
 }
 

@@ -9,7 +9,8 @@ name: release
 # and omx-contract, omx-contract-data, libomx-contract-dev, python3-omx-contract and the packs (DEB), the FULL matrix
 # (every release and architecture: owner ruling 2026-11-26), through Open-Mixer/.github's build-rpm.yml and
 # build-deb.yml, signs them, publishes them to the channel and attaches them, and the `npm pack` tarball, to the GitHub
-# release. There is no staging channel and no promotion. npm follows the release, never the bare tag: publish.yml is
+# release. There is no staging channel and no promotion. A tag on devel alone builds only for a devel round: its dependency
+# set is drafted first (devel/<tag>-deps, whose CELLS name what is built), and nothing is published. npm follows the release, never the bare tag: publish.yml is
 # dispatched at the tag by the npm-publish playbook and publishes only when the tag's release run built its RPMs and DEBs.
 #
 # A manual run is a dry run: it builds and publishes nothing (the shared workflows publish on a tag alone).
@@ -37,12 +38,15 @@ jobs:
     name: Prove the release
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      contents: write  # to read the draft devel/<tag>-deps: GitHub shows a draft to a writer alone
+    outputs:
+      on-main: ${{ steps.place.outputs.on-main }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
           fetch-tags: true
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 26
@@ -58,13 +62,18 @@ jobs:
         run: |
           want="v$(node -p 'require("./package.json").version')"
           [ "$TAG" = "$want" ] || { echo "::error::tag $TAG is not $want (package.json)"; exit 1; }
-      # a tag is on main: the branch is fast-forwarded to the commit first, then the tag is pushed
+      # a release's tag is on main: the branch is fast-forwarded to the commit first, then the tag is pushed. A devel
+      # round's tag is on devel, and its dependency set is a draft (the set names the cells); it makes no release
       - name: The tag is on main
         if: github.ref_type == 'tag'
+        id: place
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          git fetch -q origin main
+          git fetch -q origin main devel
           main=$(git rev-parse -q --verify origin/main) || { echo "::error::no origin/main to hold the tag to"; exit 1; }
-          git merge-base --is-ancestor "$GITHUB_SHA" "$main" || { echo "::error::the tag's commit $GITHUB_SHA is not on main ($main): fast-forward main to it first"; exit 1; }
+          if git merge-base --is-ancestor "$GITHUB_SHA" "$main"; then echo "on-main=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          { git merge-base --is-ancestor "$GITHUB_SHA" origin/devel && [ "$(gh release view "devel/$GITHUB_REF_NAME-deps" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = true ]; } || { echo "::error::the tag's commit $GITHUB_SHA is not on main ($main): fast-forward main to it first, or draft its dependency set for a devel round"; exit 1; }
       - run: npm test
       - name: The bump covers every change since the previous tag
         run: |
@@ -124,8 +133,8 @@ jobs:
 
   attach:
     name: Attach the npm tarball to the GitHub release
-    needs: [pack, rpm, deb]
-    if: ${{ !cancelled() && github.ref_type == 'tag' && needs.pack.result == 'success' && needs.rpm.result == 'success' && needs.deb.result == 'success' }}
+    needs: [check, pack, rpm, deb]
+    if: ${{ !cancelled() && github.ref_type == 'tag' && needs.check.outputs.on-main == 'true' && needs.pack.result == 'success' && needs.rpm.result == 'success' && needs.deb.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write

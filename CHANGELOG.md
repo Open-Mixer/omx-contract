@@ -4,6 +4,12 @@ The releases are in `debian/changelog` and `packaging/omx-contract.spec`. `Unrel
 
 ## Unreleased
 
+## 0.33.1
+
+- CHANGED: `release.yml` takes a version tag that is on devel and not on main when its dependency set
+  (`devel/<tag>-deps`) is a draft: it builds the cells that set names, for a devel round, and publishes nothing. A tag on
+  main releases as before; a tag that is neither is refused by name (#65).
+
 ## 0.33.0
 
 - CHANGED: `omx-contract translate --check` is red for an entry whose placeholders are not exactly the source sentence's

@@ -1,6 +1,6 @@
 {
   "name": "@openmixer/omx-contract",
-  "version": "0.33.0",
+  "version": "0.33.1",
   "items": {
     "CONSOLE_WATCH": {
       "rel": "console/console.json",

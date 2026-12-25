@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 Name: omx-contract
-Version: 0.33.0
+Version: 0.33.1
 Release: %{?omx_build}%{!?omx_build:1}%{?dist}
 # the command carries ajv and its dependencies (vendor/): MIT, and BSD-3-Clause for fast-uri
 License: GPL-3.0-or-later AND MIT AND BSD-3-Clause
@@ -320,6 +320,11 @@ the library at a floor, the lowest release whose functions it calls.
 %{_mandir}/man1/omx-domain.1*
 
 %changelog
+* Fri Dec 25 2026 Pau Aliagas <linuxnow@gmail.com> - 0.33.1-1
+- A tag on devel whose dependency set is a draft builds a devel round
+  and makes no public release; a tag on main releases as before, and a
+  tag that is neither is refused by name.
+
 * Thu Dec 24 2026 Pau Aliagas <linuxnow@gmail.com> - 0.33.0-1
 - translate --check refuses an entry whose placeholders are not exactly
   the source sentence's (renamed, dropped, or an arg the source does not

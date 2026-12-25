@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 // release.yml: a v* tag on main builds the full matrix, signs and publishes it and attaches the npm tarball to the release;
-// nothing else starts it but a dry-run dispatch (owner ruling 2026-12-14, ops#120 P2: GitHub = push and tag; devel is built
+// a v* tag on devel builds its drafted dependency set's cells and makes no release; nothing else starts it but a dry-run dispatch (owner ruling 2026-12-14, ops#120 P2: GitHub = push and tag; devel is built
 // on our own hosts, there is no staging channel and no promotion).
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -55,10 +55,17 @@ export function findings(text) {
   if (!/^ {8}options: \[quick, full\]$/m.test(matrix)) out.push('the matrix input does not offer full');
   const check = j.check ?? '';
   if (!/- name: The tag is on main\n {8}if: github\.ref_type == 'tag'\n/.test(check)
-    || !/git rev-parse -q --verify origin\/main/.test(check) || !/git merge-base --is-ancestor "\$GITHUB_SHA" "\$main"/.test(check)) {
+    || !/git rev-parse -q --verify origin\/main/.test(check) || !/ if git merge-base --is-ancestor "\$GITHUB_SHA" "\$main"; then echo "on-main=true" >> "\$GITHUB_OUTPUT"; exit 0; fi\n/.test(check)) {
     out.push('check: no step refuses a tag whose commit is not on main');
   }
-  if (!/^ {4}needs: \[pack, rpm, deb\]$/m.test(j.attach ?? '')) out.push('attach: does not wait for the builds (the release it creates)');
+  // off main a tag builds only for a devel round: on devel, and its dependency set is a draft; it makes no release
+  if (!/ \{ git merge-base --is-ancestor "\$GITHUB_SHA" origin\/devel && \[ "\$\(gh release view "devel\/\$GITHUB_REF_NAME-deps" [^\n]*--jq \.isDraft\)" = true \]; \} \|\| \{[^\n]*exit 1; \}\n/.test(check)) {
+    out.push('check: a tag off main is not held to devel and to a drafted dependency set');
+  }
+  if (!/^ {4}if: [^\n]*needs\.check\.outputs\.on-main == 'true'/m.test(j.attach ?? '') || !/^ {6}on-main: \$\{\{ steps\.place\.outputs\.on-main \}\}$/m.test(check) || !/^ {8}id: place$/m.test(check)) {
+    out.push('attach: a tag that is not on main would make a public release');
+  }
+  if (!/^ {4}needs: \[check, pack, rpm, deb\]$/m.test(j.attach ?? '')) out.push('attach: does not wait for the builds (the release it creates)');
   if (!/needs\.rpm\.result == 'success' && needs\.deb\.result == 'success'/.test(j.attach ?? '')) out.push('attach: does not ask both builds to have succeeded');
   for (const [name, job] of Object.entries(j)) {
     if (/build-(rpm|deb)\.yml/.test(job) && !['rpm', 'deb'].includes(name)) out.push(`${name}: another job builds packages`);
@@ -80,8 +87,12 @@ const ARMS = [
   ['a staged input back', (t) => t.replace('  workflow_dispatch:\n    inputs:\n', '  workflow_dispatch:\n    inputs:\n      staged:\n        type: boolean\n'), /still takes a staging or promotion input/],
   ['quick by default', (t) => t.replace('        default: full\n', '        default: quick\n'), /does not default to full/],
   ['full not offered', (t) => t.replace('        options: [quick, full]\n', '        options: [quick]\n'), /does not offer full/],
-  ['the on-main step gone', (t) => t.replace(/ {6}- name: The tag is on main\n[\s\S]*?first"; exit 1; \}\n/, ''), /check: no step refuses a tag whose commit is not on main/],
-  ['attach not waiting for the builds', (t) => t.replace('needs: [pack, rpm, deb]', 'needs: [pack]'), /attach: does not wait for the builds/],
+  ['the on-main step gone', (t) => t.replace(/ {6}- name: The tag is on main\n[\s\S]*?devel round"; exit 1; \}\n/, ''), /check: no step refuses a tag whose commit is not on main/],
+  ['attach not waiting for the builds', (t) => t.replace('needs: [check, pack, rpm, deb]', 'needs: [check, pack]'), /attach: does not wait for the builds/],
+  ['a tag off main and off devel taken', (t) => t.replace('git merge-base --is-ancestor "$GITHUB_SHA" origin/devel && ', ''), /not held to devel and to a drafted dependency set/],
+  ['a published dependency set taken', (t) => t.replace('--jq .isDraft)" = true ]', '--jq .isDraft)" ]'), /not held to devel and to a drafted dependency set/],
+  ['a public release for a tag off main', (t) => t.replace("needs.check.outputs.on-main == 'true' && ", ''), /a tag that is not on main would make a public release/],
+  ['on-main never said', (t) => t.replace('        id: place\n', ''), /a tag that is not on main would make a public release/],
   ['rpm without its secrets', (t) => t.replace(/(\n {2}rpm:\n[\s\S]*?) {4}secrets: inherit\n/, '$1'), /rpm: no signing secrets/],
 ];
 

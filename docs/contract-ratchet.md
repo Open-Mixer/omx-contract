@@ -34,7 +34,7 @@ A repository leaves out more only by name and with a reason: `--except 'src/copi
 file or folder, and each run prints the reason. An exception that names no file of the tree is refused, so one that has
 moved never stays behind.
 
-Every line a run prints starts with the tool's version, `contract-ratchet 0.32.0`, so a log says which rules judged it. An
+Every line a run prints starts with the tool's version, `contract-ratchet <version>`, so a log says which rules judged it. An
 older tool refuses this command line (exit 64), so a repository whose target uses it cannot be judged by older rules.
 
 Every function the diff touches is judged, internal ones too. A function declared inside another function's body is part

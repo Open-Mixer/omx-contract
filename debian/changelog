@@ -1,3 +1,12 @@
+omx-contract (0.34.0) unstable; urgency=medium
+
+  * The console domain, 0.4.0, declares five numbers that openmixer wrote as
+    literals: the largest step of an autosoundcheck answer's trim, the highest
+    pixel ratio of a canvas, how late a hand usually taps, one press of the
+    less-gain tile, and how long a live picture plays once nobody holds it.
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Sat, 26 Dec 2026 20:10:00 +0100
+
 omx-contract (0.33.1) unstable; urgency=medium
 
   * A tag on devel whose dependency set is a draft builds a devel round

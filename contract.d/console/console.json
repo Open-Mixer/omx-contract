@@ -4,7 +4,7 @@
   "x-omx-contract": "0.23",
   "info": {
     "title": "The console vocabulary: the console server's watch cadences, request limits and measurement constants",
-    "version": "0.3.0",
+    "version": "0.4.0",
     "x-owner": "omx-contract",
     "x-stability": "experimental"
   },
@@ -251,6 +251,71 @@
         },
         "x-docs": {
           "peakCeilingDbfs": "The highest true peak in dBFS a proposed trim may stage such a channel's recording to. Not a limiter's ceiling, and not the lower ceiling a channel without an instrument is held to."
+        }
+      },
+      "CONSOLE_AUTOSOUNDCHECK": {
+        "description": "What the console's automatic soundcheck holds to when it sets a trim.",
+        "x-since": "0.4.0",
+        "x-why": "The console would write this as a literal; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).",
+        "x-kind": "sheet",
+        "x-file": "console.json",
+        "x-value": {
+          "paTrimStepDb": 3
+        },
+        "x-docs": {
+          "paTrimStepDb": "The most one answer raises a trim, in dB, where MAIN feeds a PA: a loud answer is walked up in steps of this size and checked again, never taken in one jump (owner ruling 2026-12-24)."
+        }
+      },
+      "CONSOLE_PIXEL_RATIO": {
+        "description": "How many device pixels the console's canvases draw to one CSS pixel at most.",
+        "x-since": "0.4.0",
+        "x-why": "The console would write this as a literal; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).",
+        "x-kind": "sheet",
+        "x-file": "console.json",
+        "x-value": {
+          "pixelRatioMax": 2
+        },
+        "x-docs": {
+          "pixelRatioMax": "The highest device pixel ratio a canvas rasterises at: a screen that has more still draws at this, because the cost grows with the square and the eye gains nothing."
+        }
+      },
+      "CONSOLE_STUDIO_TAP": {
+        "description": "How the studio fits a hand's taps to the notes of a take.",
+        "x-since": "0.4.0",
+        "x-why": "The console would write this as a literal; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).",
+        "x-kind": "sheet",
+        "x-file": "console.json",
+        "x-value": {
+          "usualLateMs": 50
+        },
+        "x-docs": {
+          "usualLateMs": "How late a hand usually taps, in milliseconds. Over notes closer together than a hand's lateness, one note later fits as well as the right one: of two lateness figures that put as many taps on notes, the one nearer this is the hand's."
+        }
+      },
+      "CONSOLE_FAULT_PAGE": {
+        "description": "What the console's fault page offers as a one-press fix.",
+        "x-since": "0.4.0",
+        "x-why": "The console would write this as a literal; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).",
+        "x-kind": "sheet",
+        "x-file": "console.json",
+        "x-value": {
+          "gainDownDb": 6
+        },
+        "x-docs": {
+          "gainDownDb": "How far one press of the fault page's less-gain tile takes a gain down, in dB. A step of the affordance, held once so every surface that offers the tile moves the same."
+        }
+      },
+      "CONSOLE_STUDIO_PICTURE": {
+        "description": "How long the studio keeps a live picture of a take playing.",
+        "x-since": "0.4.0",
+        "x-why": "The console would write this as a literal; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).",
+        "x-kind": "sheet",
+        "x-file": "console.json",
+        "x-value": {
+          "holdMs": 15000
+        },
+        "x-docs": {
+          "holdMs": "How long a live picture plays once nobody holds it any more, in milliseconds: counted from the close of the root stream its page holds it by, or from a hold asked without one. A client that wants the picture kept asks again within this time."
         }
       },
       "CONSOLE_LAYOUT": {

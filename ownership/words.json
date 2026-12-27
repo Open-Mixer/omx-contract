@@ -6,6 +6,9 @@
     "gate",
     "share"
   ],
+  "CONSOLE_AUTOSOUNDCHECK": [
+    "paTrimStepDb"
+  ],
   "CONSOLE_CLOCK_DRIFT": [
     "nominalHz",
     "spanMinS"
@@ -42,6 +45,9 @@
     "freqHz",
     "on"
   ],
+  "CONSOLE_FAULT_PAGE": [
+    "gainDownDb"
+  ],
   "CONSOLE_INSTRUMENT_LEVEL": [
     "peakCeilingDbfs"
   ],
@@ -75,6 +81,9 @@
     "lufsToleranceLu",
     "roomMagCeilDb",
     "roomMagFloorDb"
+  ],
+  "CONSOLE_PIXEL_RATIO": [
+    "pixelRatioMax"
   ],
   "CONSOLE_RENDER": [
     "miterLimit",
@@ -111,6 +120,12 @@
     "hysteresisDb",
     "releaseMs",
     "thresholdDb"
+  ],
+  "CONSOLE_STUDIO_PICTURE": [
+    "holdMs"
+  ],
+  "CONSOLE_STUDIO_TAP": [
+    "usualLateMs"
   ],
   "CONSOLE_WARN": [
     "notchWarnBelowQ",

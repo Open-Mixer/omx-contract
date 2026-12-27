@@ -27,6 +27,14 @@
 #define OMX_CONSOLE_AES67_REAC_FRAME_SAMPLES 12
 /// @}
 /**
+ * @name CONSOLE_AUTOSOUNDCHECK
+ * What the console's automatic soundcheck holds to when it sets a trim. (since 0.4.0)
+ */
+/// @{
+/** The most one answer raises a trim, in dB, where MAIN feeds a PA: a loud answer is walked up in steps of this size and checked again, never taken in one jump (owner ruling 2026-12-24). */
+#define OMX_CONSOLE_AUTOSOUNDCHECK_PA_TRIM_STEP_DB 3
+/// @}
+/**
  * @name CONSOLE_CLOCK_DRIFT
  * The clock-drift readout: the nominal rate a substream's ppm figure is read against, and the shortest span a figure is offered for. Hertz and seconds. (since 0.1.0)
  */
@@ -63,6 +71,14 @@
 #define OMX_CONSOLE_DRIVER_RING_HEADROOM_DEFAULT 0
 /** The period count a driver ring comes up with (the floor proven clean at quantum 512). */
 #define OMX_CONSOLE_DRIVER_RING_PERIOD_NUM_DEFAULT 8
+/// @}
+/**
+ * @name CONSOLE_FAULT_PAGE
+ * What the console's fault page offers as a one-press fix. (since 0.4.0)
+ */
+/// @{
+/** How far one press of the fault page's less-gain tile takes a gain down, in dB. A step of the affordance, held once so every surface that offers the tile moves the same. */
+#define OMX_CONSOLE_FAULT_PAGE_GAIN_DOWN_DB 6
 /// @}
 /**
  * @name CONSOLE_INSTRUMENT_LEVEL
@@ -151,6 +167,14 @@
 #define OMX_CONSOLE_METER_SCALE_ROOM_MAG_FLOOR_DB -30
 /// @}
 /**
+ * @name CONSOLE_PIXEL_RATIO
+ * How many device pixels the console's canvases draw to one CSS pixel at most. (since 0.4.0)
+ */
+/// @{
+/** The highest device pixel ratio a canvas rasterises at: a screen that has more still draws at this, because the cost grows with the square and the eye gains nothing. */
+#define OMX_CONSOLE_PIXEL_RATIO_PIXEL_RATIO_MAX 2
+/// @}
+/**
  * @name CONSOLE_RENDER
  * How the console's web UI rasterises its GPU-drawn surfaces. Samples and a ratio. (since 0.1.0)
  */
@@ -231,6 +255,22 @@
 #define OMX_CONSOLE_STRIP_GATE_RESET_RELEASE_MS 100
 /** The gate threshold a reset sets. */
 #define OMX_CONSOLE_STRIP_GATE_RESET_THRESHOLD_DB -40
+/// @}
+/**
+ * @name CONSOLE_STUDIO_PICTURE
+ * How long the studio keeps a live picture of a take playing. (since 0.4.0)
+ */
+/// @{
+/** How long a live picture plays once nobody holds it any more, in milliseconds: counted from the close of the root stream its page holds it by, or from a hold asked without one. A client that wants the picture kept asks again within this time. */
+#define OMX_CONSOLE_STUDIO_PICTURE_HOLD_MS 15000
+/// @}
+/**
+ * @name CONSOLE_STUDIO_TAP
+ * How the studio fits a hand's taps to the notes of a take. (since 0.4.0)
+ */
+/// @{
+/** How late a hand usually taps, in milliseconds. Over notes closer together than a hand's lateness, one note later fits as well as the right one: of two lateness figures that put as many taps on notes, the one nearer this is the hand's. */
+#define OMX_CONSOLE_STUDIO_TAP_USUAL_LATE_MS 50
 /// @}
 /**
  * @name CONSOLE_WARN

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 Name: omx-contract
-Version: 0.33.1
+Version: 0.34.0
 Release: %{?omx_build}%{!?omx_build:1}%{?dist}
 # the command carries ajv and its dependencies (vendor/): MIT, and BSD-3-Clause for fast-uri
 License: GPL-3.0-or-later AND MIT AND BSD-3-Clause
@@ -320,6 +320,12 @@ the library at a floor, the lowest release whose functions it calls.
 %{_mandir}/man1/omx-domain.1*
 
 %changelog
+* Sat Dec 26 2026 Pau Aliagas <linuxnow@gmail.com> - 0.34.0-1
+- The console domain, 0.4.0, declares five numbers that openmixer wrote as
+  literals: the largest step of an autosoundcheck answer's trim, the highest
+  pixel ratio of a canvas, how late a hand usually taps, one press of the
+  less-gain tile, and how long a live picture plays once nobody holds it.
+
 * Fri Dec 25 2026 Pau Aliagas <linuxnow@gmail.com> - 0.33.1-1
 - A tag on devel whose dependency set is a draft builds a devel round
   and makes no public release; a tag on main releases as before, and a

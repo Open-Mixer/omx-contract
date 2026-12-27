@@ -4,6 +4,14 @@ The releases are in `debian/changelog` and `packaging/omx-contract.spec`. `Unrel
 
 ## Unreleased
 
+## 0.34.0
+
+- ADDED: the console domain 0.4.0 declares five numbers openmixer wrote as literals: `CONSOLE_AUTOSOUNDCHECK.paTrimStepDb`
+  (3 dB, the most one answer raises a trim where MAIN feeds a PA), `CONSOLE_PIXEL_RATIO.pixelRatioMax` (2, the highest device
+  pixel ratio a canvas draws at), `CONSOLE_STUDIO_TAP.usualLateMs` (50 ms, how late a hand usually taps),
+  `CONSOLE_FAULT_PAGE.gainDownDb` (6 dB, one press of the less-gain tile) and `CONSOLE_STUDIO_PICTURE.holdMs` (15000 ms,
+  how long a live picture plays once nobody holds it).
+
 ## 0.33.1
 
 - CHANGED: `release.yml` takes a version tag that is on devel and not on main when its dependency set

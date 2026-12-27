@@ -1,6 +1,6 @@
 {
   "name": "@openmixer/omx-contract",
-  "version": "0.33.1",
+  "version": "0.34.0",
   "items": {
     "CONSOLE_WATCH": {
       "rel": "console/console.json",
@@ -243,6 +243,71 @@
       },
       "value": {
         "peakCeilingDbfs": -3
+      }
+    },
+    "CONSOLE_AUTOSOUNDCHECK": {
+      "rel": "console/console.json",
+      "kind": "sheet",
+      "doc": "What the console's automatic soundcheck holds to when it sets a trim.",
+      "why": "The console would write this as a literal; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).",
+      "since": "0.4.0",
+      "docs": {
+        "paTrimStepDb": "The most one answer raises a trim, in dB, where MAIN feeds a PA: a loud answer is walked up in steps of this size and checked again, never taken in one jump (owner ruling 2026-12-24)."
+      },
+      "value": {
+        "paTrimStepDb": 3
+      }
+    },
+    "CONSOLE_PIXEL_RATIO": {
+      "rel": "console/console.json",
+      "kind": "sheet",
+      "doc": "How many device pixels the console's canvases draw to one CSS pixel at most.",
+      "why": "The console would write this as a literal; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).",
+      "since": "0.4.0",
+      "docs": {
+        "pixelRatioMax": "The highest device pixel ratio a canvas rasterises at: a screen that has more still draws at this, because the cost grows with the square and the eye gains nothing."
+      },
+      "value": {
+        "pixelRatioMax": 2
+      }
+    },
+    "CONSOLE_STUDIO_TAP": {
+      "rel": "console/console.json",
+      "kind": "sheet",
+      "doc": "How the studio fits a hand's taps to the notes of a take.",
+      "why": "The console would write this as a literal; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).",
+      "since": "0.4.0",
+      "docs": {
+        "usualLateMs": "How late a hand usually taps, in milliseconds. Over notes closer together than a hand's lateness, one note later fits as well as the right one: of two lateness figures that put as many taps on notes, the one nearer this is the hand's."
+      },
+      "value": {
+        "usualLateMs": 50
+      }
+    },
+    "CONSOLE_FAULT_PAGE": {
+      "rel": "console/console.json",
+      "kind": "sheet",
+      "doc": "What the console's fault page offers as a one-press fix.",
+      "why": "The console would write this as a literal; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).",
+      "since": "0.4.0",
+      "docs": {
+        "gainDownDb": "How far one press of the fault page's less-gain tile takes a gain down, in dB. A step of the affordance, held once so every surface that offers the tile moves the same."
+      },
+      "value": {
+        "gainDownDb": 6
+      }
+    },
+    "CONSOLE_STUDIO_PICTURE": {
+      "rel": "console/console.json",
+      "kind": "sheet",
+      "doc": "How long the studio keeps a live picture of a take playing.",
+      "why": "The console would write this as a literal; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).",
+      "since": "0.4.0",
+      "docs": {
+        "holdMs": "How long a live picture plays once nobody holds it any more, in milliseconds: counted from the close of the root stream its page holds it by, or from a hold asked without one. A client that wants the picture kept asks again within this time."
+      },
+      "value": {
+        "holdMs": 15000
       }
     },
     "CONSOLE_LAYOUT": {

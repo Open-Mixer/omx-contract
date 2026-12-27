@@ -170,6 +170,56 @@ export const CONSOLE_INSTRUMENT_LEVEL = {
 };
 
 /**
+ * What the console's automatic soundcheck holds to when it sets a trim.
+ *
+ * Why: The console would write this as a literal; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).
+ * @see contract.d/console/console.json
+ */
+export const CONSOLE_AUTOSOUNDCHECK = {
+  "paTrimStepDb": 3
+};
+
+/**
+ * How many device pixels the console's canvases draw to one CSS pixel at most.
+ *
+ * Why: The console would write this as a literal; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).
+ * @see contract.d/console/console.json
+ */
+export const CONSOLE_PIXEL_RATIO = {
+  "pixelRatioMax": 2
+};
+
+/**
+ * How the studio fits a hand's taps to the notes of a take.
+ *
+ * Why: The console would write this as a literal; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).
+ * @see contract.d/console/console.json
+ */
+export const CONSOLE_STUDIO_TAP = {
+  "usualLateMs": 50
+};
+
+/**
+ * What the console's fault page offers as a one-press fix.
+ *
+ * Why: The console would write this as a literal; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).
+ * @see contract.d/console/console.json
+ */
+export const CONSOLE_FAULT_PAGE = {
+  "gainDownDb": 6
+};
+
+/**
+ * How long the studio keeps a live picture of a take playing.
+ *
+ * Why: The console would write this as a literal; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).
+ * @see contract.d/console/console.json
+ */
+export const CONSOLE_STUDIO_PICTURE = {
+  "holdMs": 15000
+};
+
+/**
  * The console web UI's layout limits and steps: the fader bay's banks, the floating windows, the dock's splits, the strip head's chips, the default step of a pane splitter, an encoder row and a nudge field, and the EQ band an encoder bank selects first. Counts, fractions and steps.
  *
  * Why: The console's web UI wrote these as literals; every default, limit and travel is a declaration in the contract, never a literal, so every consumer reads it from here instead of keeping its own copy (owner ruling 2026-12-04).

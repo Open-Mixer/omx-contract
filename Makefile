@@ -39,6 +39,14 @@ contract-ratchet: build-lib
 	node tools/contract-ratchet.mjs --self-test
 	node tools/contract-ratchet.mjs .
 
+# the clone detector of this repository (tools/clone-detect.mjs, installed as omx-clone-detect): its self-test, then no
+# code changed since the merge base with CLONES_BASE may be a copy of code elsewhere here
+CLONES_BASE ?= origin/devel
+.PHONY: clones
+clones:
+	node tools/clone-detect.mjs --self-test
+	node tools/clone-detect.mjs --changed $(CLONES_BASE)
+
 # The library modules (#15): src/lib/*.mts, built by tsc into lib/*.mjs with their .d.mts, a build product the CLI,
 # the npm package and every checkout caller load from lib/. TSC is the checkout's (npm ci), else the system's
 # (typescript >= 4.8.4, < 7). A package build has no network: when node_modules/ holds no @types/node, the build-only
@@ -140,6 +148,10 @@ install-cli: all build-lib
 	install -m 0755 tools/kernel-recipe.mjs $(DESTDIR)$(CLIDIR)/tools/
 	# the one contract ratchet every OpenMixer repository's check runs (omx-contract-ratchet; docs/contract-ratchet.md)
 	install -m 0755 tools/contract-ratchet.mjs $(DESTDIR)$(CLIDIR)/tools/
+	# the one clone detector (omx-clone-detect; docs/clone-detect.md)
+	install -m 0755 tools/clone-detect.mjs $(DESTDIR)$(CLIDIR)/tools/
+	install -d $(DESTDIR)$(CLIDIR)/tools/clone-detect
+	install -m 0644 tools/clone-detect/*.mjs $(DESTDIR)$(CLIDIR)/tools/clone-detect/
 	install -m 0644 schema/omx-contract.schema.json schema/domain.schema.json $(DESTDIR)$(CLIDIR)/schema/
 	# the naming standard's table (docs/naming.md), read by check-names beside the command
 	install -D -m 0644 naming/modules.json $(DESTDIR)$(CLIDIR)/naming/modules.json
@@ -171,8 +183,11 @@ install-cli: all build-lib
 	chmod 0755 $(DESTDIR)$(BINDIR)/omx-contract
 	printf '#!/bin/sh\nexec node %s/tools/contract-ratchet.mjs "$$@"\n' '$(CLIDIR)' > $(DESTDIR)$(BINDIR)/omx-contract-ratchet
 	chmod 0755 $(DESTDIR)$(BINDIR)/omx-contract-ratchet
+	printf '#!/bin/sh\nexec node %s/tools/clone-detect.mjs "$$@"\n' '$(CLIDIR)' > $(DESTDIR)$(BINDIR)/omx-clone-detect
+	chmod 0755 $(DESTDIR)$(BINDIR)/omx-clone-detect
 	install -m 0644 man/omx-contract.1 $(DESTDIR)$(MANDIR)/man1/
 	install -m 0644 man/omx-contract-ratchet.1 $(DESTDIR)$(MANDIR)/man1/
+	install -m 0644 man/omx-clone-detect.1 $(DESTDIR)$(MANDIR)/man1/
 
 test:
 	npm test

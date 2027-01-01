@@ -56,6 +56,8 @@ schema/omx-contract.schema.json   JSON Schema 2020-12: five kinds (scalar, trave
 bin/omx-contract.mjs         the CLI
 man/omx-contract.1           its man page
 man/omx-contract-ratchet.1   the ratchet's man page
+tools/clone-detect.mjs       omx-clone-detect, the clone detector (docs/clone-detect.md); its readers and classes are in tools/clone-detect/
+man/omx-clone-detect.1       its man page
 vendor/                      the CLI's runtime dependencies, the npm tarballs package-lock.json pins (test/vendor.test.mjs)
 render/                      the c, ts and json renderers
 include/         the committed c render (what omx-contract-devel installs)

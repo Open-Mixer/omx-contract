@@ -1,3 +1,15 @@
+omx-contract (0.35.0) unstable; urgency=medium
+
+  * omx-clone-detect finds the code a repository holds more than once and
+    holds it to a baseline that only shrinks; it lists the clones two
+    repositories share as well.
+  * The package carries one Turtle reader for Node programs, exported as
+    ./turtle.
+  * omx-contract-ratchet no longer takes an added line that begins with "++ "
+    for the name of a file.
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Fri, 01 Jan 2027 10:00:00 +0100
+
 omx-contract (0.34.0) unstable; urgency=medium
 
   * The console domain, 0.4.0, declares five numbers that openmixer wrote as

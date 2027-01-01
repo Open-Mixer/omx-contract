@@ -1,6 +1,6 @@
 {
   "name": "@openmixer/omx-contract",
-  "version": "0.34.0",
+  "version": "0.35.0",
   "description": "The OpenMixer declarations as data: a JSON Schema, the data, and one CLI that renders them into C, TypeScript and JSON",
   "type": "module",
   "license": "GPL-3.0-or-later",
@@ -12,7 +12,8 @@
   },
   "bin": {
     "omx-contract": "bin/omx-contract.mjs",
-    "omx-contract-ratchet": "tools/contract-ratchet.mjs"
+    "omx-contract-ratchet": "tools/contract-ratchet.mjs",
+    "omx-clone-detect": "tools/clone-detect.mjs"
   },
   "exports": {
     ".": {
@@ -23,6 +24,10 @@
     "./scale": {
       "types": "./lib/scale.d.mts",
       "import": "./lib/scale.mjs"
+    },
+    "./turtle": {
+      "types": "./lib/turtle.d.mts",
+      "default": "./lib/turtle.mjs"
     },
     "./scale-vectors.json": "./data/scale-vectors.json",
     "./resolved.json": "./share/omx-contract/omx-contract.json",
@@ -74,6 +79,8 @@
   "files": [
     "bin/",
     "tools/contract-ratchet.mjs",
+    "tools/clone-detect.mjs",
+    "tools/clone-detect/",
     "lib/",
     "render/",
     "data/",

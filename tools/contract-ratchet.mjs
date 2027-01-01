@@ -125,9 +125,11 @@ export const ONE_WRITER_MARK = /omx-contract:\s*one writer:\s*(.*)$/m;
 /** What the finding says: the way out is a value this thread read itself, or a field only this thread writes. */
 export const ATOMIC_HINT = "an atomic read in a check reads the moment, not the function: check the value the function itself read (a local), or a field only this thread writes, declared so at its declaration with `omx-contract: one writer: <thread>`; a read that must be of another thread's value carries `omx-contract: atomic read: <who may write it then, why the check still holds>` on its line or the line above";
 /** A test file: under test/ or tests/, or named one. An exported TS/JS function needs one that names it. */
-const TEST_FILE = /(^|\/)tests?\/|\.(test|spec)\.[a-z]+$|(^|\/)test_[^/]*\.py$|_test\.py$/;
+export const TEST_FILE = /(^|\/)tests?\/|\.(test|spec)\.[a-z]+$|(^|\/)test_[^/]*\.py$|_test\.py$/;
+/** The trees nobody ships or nobody here writes. */
+export const NOT_SHIPPED = /(^|\/)(fixtures|__fixtures__|fuzz|bench|benchmarks?|examples?|vendor|node_modules|build|dist|__pycache__)\//;
 /** The one list of what is not judged, for every language: tests, and trees nobody ships or nobody here writes. */
-export const NOT_JUDGED = new RegExp(`${TEST_FILE.source}|\\.fake\\.[a-z]+$|(^|\\/)(fixtures|__fixtures__|fuzz|bench|benchmarks?|examples?|vendor|node_modules|build|dist|__pycache__)\\/`);
+export const NOT_JUDGED = new RegExp(`${TEST_FILE.source}|\\.fake\\.[a-z]+$|${NOT_SHIPPED.source}`);
 /** The extension of a Vue single-file component. The one place it is written: file names are built from it. */
 const VUE = 'vue';
 /** The languages judged, by file name extension. A `.d.ts` declares and holds no function; of a Vue single-file component the scripts are read. */
@@ -151,15 +153,21 @@ export function changedLines(diff) {
   if (typeof diff !== 'string') throw new TypeError('changedLines: the diff is a string');
   const out = new Map();
   let file = null;
+  let [gone, come] = [0, 0]; // a hunk's lines are passed over by its two counts: an added line may itself begin with `++ `
   for (const line of diff.split('\n')) {
-    if (line.startsWith('+++ ')) { file = line === '+++ /dev/null' ? null : line.replace(/^\+\+\+ b\//, ''); continue; }
-    const m = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/.exec(line);
-    if (!m || file === null) continue;
-    const start = Number(m[1]); const count = m[2] === undefined ? 1 : Number(m[2]);
+    if (gone > 0 && line.startsWith('-')) { gone--; continue; }
+    if (come > 0 && line.startsWith('+')) { come--; continue; }
+    if (line.startsWith('+++ ')) { file = line === '+++ /dev/null' ? null : line.replace(/^\+\+\+ b\//, '').replace(/\t$/, ''); continue; }
+    const m = /^@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/.exec(line);
+    if (!m) continue;
+    const start = Number(m[2]); const count = Number(m[3] ?? 1);
+    [gone, come] = [Number(m[1] ?? 1), count];
+    if (file === null) continue;
     const set = out.get(file) ?? new Set(); out.set(file, set);
     if (count === 0) set.add(Math.max(start, 1));
     for (let i = 0; i < count; i++) set.add(start + i);
   }
+  if ([...out].some(([name, set]) => name === '' || set.has(0))) throw new Error('changedLines: a file without a name, or a line 0');
   return out;
 }
 
@@ -1133,12 +1141,12 @@ function readPy(cwd, paths) {
 /**
  * The files of `dir` git knows (tracked, plus untracked ones not ignored) that `keep` accepts, relative to `dir`: never a
  * walk of the disk, which reads build trees, node_modules and nested worktrees as if they were the repository.
- * PRE: `dir` is inside a git work tree. POST: relative paths that exist on disk.
+ * PRE: none: git's own error outside a work tree. POST: none: relative paths, each asked for on disk.
  * @param {string} dir
  * @param {(rel: string) => boolean} keep
  * @returns {string[]}
  */
-function walk(dir, keep) {
+export function walk(dir, keep) {
   const listed = execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', '.'], { cwd: dir, encoding: 'utf8', maxBuffer: 1 << 28 });
   return [...new Set(listed.split('\0').filter((r) => r && keep(r) && existsSync(join(dir, r))))];
 }
@@ -1733,7 +1741,7 @@ export async function selfTest(mod = { judgeTs, judgeC, judgeStructs, judgePy, c
       if (fns === null) failures.push('python3 does not run, the py arms cannot run');
       else compare('py', PY_WANT, byName(mod.judgePy(fns, new Map([['m.py', lines(PY_FIXTURE, /untouched|UNTOUCHED/)]]))), ['over', 'untouched', 'UPPER', '_PRIVATE_UPPER', 'counted']);
     } finally { rmSync(d, { recursive: true, force: true }); }
-    const cl = mod.changedLines('diff --git a/x b/x\n+++ b/src/x.ts\n@@ -1,0 +3,2 @@\n+a\n+b\n@@ -9 +12,0 @@\n').get('src/x.ts');
+    const cl = mod.changedLines('diff --git a/x b/x\n+++ b/src/x.ts\n@@ -1,0 +3,2 @@\n+a\n+++ b/y\n@@ -9 +12,0 @@\n-z\n').get('src/x.ts');
     if (!cl || [...cl].join(',') !== '3,4,12') failures.push(`changedLines: ${cl ? [...cl] : 'none'}`);
     failures.push(...endToEnd(mod.run, ts));
     if (sabotagedTs !== null) return failures.length > 0 ? 1 : 0;

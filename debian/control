@@ -87,7 +87,8 @@ Description: command that checks and renders the OpenMixer declarations
  install their definitions into as one checked set. It carries the npm
  packages it runs on (ajv and its dependencies). It also holds
  omx-contract-ratchet, the contract check of every OpenMixer repository,
- which reads sources with typescript and python3.
+ which reads sources with typescript and python3, and omx-clone-detect,
+ which finds the code a repository holds more than once.
  .
  Its documentation is on openmixer.org.
 

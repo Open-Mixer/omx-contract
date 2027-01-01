@@ -76,6 +76,24 @@ jobs:
           npm ci --no-audit --no-fund
           make contract-ratchet
 
+  # the clone detector (tools/clone-detect.mjs, installed as omx-clone-detect): its planted cases, then no code this
+  # change adds may be a copy of code that stands elsewhere here
+  clones:
+    name: no added code is a copy
+    runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || vars.OMX_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - run: |
+          set -euo pipefail
+          npm ci --no-audit --no-fund
+          make clones
+
   # the cells the import and package jobs run: check-matrix's answer (Fedora 45 alone; the quick set while a release wave
   # is open, the whole matrix declared here otherwise)
   checks:

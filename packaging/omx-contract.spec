@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 Name: omx-contract
-Version: 0.34.0
+Version: 0.35.0
 Release: %{?omx_build}%{!?omx_build:1}%{?dist}
 # the command carries ajv and its dependencies (vendor/): MIT, and BSD-3-Clause for fast-uri
 License: GPL-3.0-or-later AND MIT AND BSD-3-Clause
@@ -249,9 +249,11 @@ the library at a floor, the lowest release whose functions it calls.
 %doc README.md
 %{_bindir}/omx-contract
 %{_bindir}/omx-contract-ratchet
+%{_bindir}/omx-clone-detect
 %{_prefix}/lib/omx-contract/
 %{_mandir}/man1/omx-contract.1*
 %{_mandir}/man1/omx-contract-ratchet.1*
+%{_mandir}/man1/omx-clone-detect.1*
 
 %files data
 %license LICENSE
@@ -320,6 +322,15 @@ the library at a floor, the lowest release whose functions it calls.
 %{_mandir}/man1/omx-domain.1*
 
 %changelog
+* Fri Jan 01 2027 Pau Aliagas <linuxnow@gmail.com> - 0.35.0-1
+- omx-clone-detect finds the code a repository holds more than once and holds
+  it to a baseline that only shrinks; it lists the clones two repositories
+  share as well.
+- The package carries one Turtle reader for Node programs, exported as
+  ./turtle.
+- omx-contract-ratchet no longer takes an added line that begins with "++ "
+  for the name of a file.
+
 * Sat Dec 26 2026 Pau Aliagas <linuxnow@gmail.com> - 0.34.0-1
 - The console domain, 0.4.0, declares five numbers that openmixer wrote as
   literals: the largest step of an autosoundcheck answer's trim, the highest

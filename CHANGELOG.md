@@ -4,6 +4,16 @@ The releases are in `debian/changelog` and `packaging/omx-contract.spec`. `Unrel
 
 ## Unreleased
 
+## 0.35.0
+
+- ADDED: `omx-clone-detect` finds the code a repository holds more than once and holds it to a `clone-baseline.json` that
+  only shrinks; it lists the clones two repositories share as well (docs/clone-detect.md).
+- FIXED: `omx-contract-ratchet` took an added line that begins with `++ ` for the name of a file, and judged what followed
+  it under that name.
+- ADDED: `@openmixer/omx-contract/turtle`, the one Turtle reader for Node programs: `parseTurtle(text, base?, prefixes?)` gives
+  a text's triples, and a text outside the grammar throws a `TurtleError` with its line and the triples read before it.
+  omx-panel and plugin-qualification each had a reader of their own.
+
 ## 0.34.0
 
 - ADDED: the console domain 0.4.0 declares five numbers openmixer wrote as literals: `CONSOLE_AUTOSOUNDCHECK.paTrimStepDb`
